@@ -1,0 +1,10 @@
+# Builder Decision Log (§086 — routine engineering, builder-decided)
+D-001 Stack: pure Node.js 22, built-ins only. Rationale: clean-room restorable,
+      zero supply chain, matches handoff discipline proven on CyberKidz/HealthKidz.
+D-002 Persistence M0: append-only JSONL event log + in-memory materialized state,
+      snapshot/reload proven at restart. A production DB is a later-wave/external
+      concern; claims stay within builder truth ceiling.
+D-003 IDs: crypto.randomUUID, prefixed per entity (sub_, ply_, ses_, msn_, zon_...).
+D-004 Time: injected clock interface everywhere; wall-clock only at the edge (§040).
+D-005 Age bands (policy config, NOT legal claims, §008/§078): EARLY(4-6),
+      MIDDLE(7-9), OLDER(10-12). Configurable data, no statutory assertions.
