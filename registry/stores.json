@@ -1,0 +1,13 @@
+{"version":"1.0.0","note":"§045/§062 — authority documented per store; existence ≠ authority.",
+ "stores":[
+  {"store":"subjects","writer":"identity module via event log","readers":["policy","session"],"purpose":"internal child subject + age band","retention_class":"account-lifetime","authority":"guardian consent (future real onboarding); synthetic only now"},
+  {"store":"players","writer":"identity","readers":["world","social","cafe"],"purpose":"world-facing identity","retention_class":"account-lifetime","authority":"derived from subject"},
+  {"store":"parents/links","writer":"parentAuthority","readers":["session","social","cafe"],"purpose":"guardian authority + policy","retention_class":"account-lifetime","authority":"guardian"},
+  {"store":"sessions","writer":"session","readers":["world","captain","mission","cafe"],"purpose":"session lifecycle + zone history","retention_class":"short","authority":"system + parent termination"},
+  {"store":"avatars","writer":"avatar","readers":["identity.publicProfile"],"purpose":"lion look","retention_class":"account-lifetime","authority":"child within catalog"},
+  {"store":"social","writer":"socialGraph","readers":["cafe(future)"],"purpose":"governed relationships","retention_class":"account-lifetime","authority":"receiver parent policy"},
+  {"store":"missions/progress","writer":"mission","readers":["square(future UI)"],"purpose":"learning progression","retention_class":"account-lifetime","authority":"system, idempotent grants"},
+  {"store":"reports","writer":"moderation","readers":["human review (external)"],"purpose":"safety reports","retention_class":"review-dependent","authority":"child report right"},
+  {"store":"safety","writer":"parentAuthority/moderation","readers":["session","cafe"],"purpose":"explicit safety states","retention_class":"event-driven","authority":"parent + future human review"},
+  {"store":"events.jsonl","writer":"Store (single-writer lock)","readers":["replay"],"purpose":"canonical event log","retention_class":"platform","authority":"system"}
+ ]}
