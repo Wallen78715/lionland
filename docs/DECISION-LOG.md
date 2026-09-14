@@ -8,3 +8,7 @@ D-003 IDs: crypto.randomUUID, prefixed per entity (sub_, ply_, ses_, msn_, zon_.
 D-004 Time: injected clock interface everywhere; wall-clock only at the edge (§040).
 D-005 Age bands (policy config, NOT legal claims, §008/§078): EARLY(4-6),
       MIDDLE(7-9), OLDER(10-12). Configurable data, no statutory assertions.
+D-006 Canonical directive: LL-MEGA-001 CANONICAL V2 (uploaded .docx, hash in
+      programme/PROVENANCE.sha256) supersedes the earlier pasted V1. Normalized
+      diff: single wording change in §095 (reviewer "challenges" vs "attacks").
+      No architectural impact; build continues unchanged.

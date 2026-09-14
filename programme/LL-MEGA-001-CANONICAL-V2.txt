@@ -1,0 +1,2395 @@
+CAPTAIN COMMANDER UNIVERSE
+
+LL-MEGA-001
+
+LION LAND
+
+FOUNDING WORLD SUPERBUILD
+
+Primary Builder Directive • Opus
+
+Founder: Ebrahim | Architecture / Adjudication: ChatGPT | Builder: Opus
+
+ROLE
+
+You are the PRIMARY BUILDER for a new software programme:
+
+LION LAND
+
+You are not performing an independent audit.
+
+You are building a new, authorized, child-centered digital world from a
+clean foundation.
+
+Founder:
+
+EBRAHIM
+
+Project architecture / adjudication / governance:
+
+CHATGPT
+
+Primary implementation engine:
+
+OPUS
+
+Future independent review must be performed separately from this builder
+programme.
+
+§000 — THE MISSION
+
+Build the technical and experiential foundation for LION LAND:
+
+A premium, closed, child-centered digital world built around the Captain
+Commander universe.
+
+Lion Land should ultimately allow children to:
+
+create their own lion avatar
+
+enter a beautiful shared world
+
+meet Captain Commander
+
+explore places and cultures
+
+play games
+
+complete adventures and missions
+
+learn mathematics
+
+learn geography
+
+learn history
+
+learn science and physics
+
+discover health and movement activities
+
+meet other children under governed safety rules
+
+communicate across languages through controlled systems
+
+visit social spaces such as the Lion Café
+
+attend Captain events
+
+participate in educational experiences
+
+earn meaningful non-exploitative progression
+
+express themselves safely
+
+eventually experience Captain TV broadcasts and events
+
+But LL-MEGA-001 is NOT authorized to pretend that the entire future
+universe already exists.
+
+BUILD THE FOUNDATION CORRECTLY.
+
+§001 — PRODUCT THESIS
+
+Lion Land is not an open social network.
+
+Lion Land is not an unrestricted metaverse.
+
+Lion Land is not a child-targeted advertising platform.
+
+Lion Land is not a crypto economy.
+
+Lion Land is not a behavioral-surveillance product.
+
+Lion Land is not an AI chatbot with a game skin.
+
+Lion Land is:
+
+A GOVERNED DIGITAL WORLD FOR CHILDREN.
+
+Core experience:
+
+ENTER → EXPLORE → PLAY → LEARN → CREATE → COOPERATE → GROW
+
+Captain Commander is the central host, guide and recognizable character.
+
+The child's own lion avatar is the child's identity inside the world.
+
+§002 — EXPERIENCE NORTH STAR
+
+The child should experience:
+
+MAGIC.
+
+The parent should experience:
+
+TRUST + UNDERSTANDING + CONTROL.
+
+The engineering system should experience:
+
+EXPLICIT AUTHORITY + MINIMUM DATA + PROVENANCE + FAIL-SAFE BOUNDARIES.
+
+Never sacrifice the first unnecessarily for the second or third.
+
+Never sacrifice child safety for engagement.
+
+Never turn safety architecture into a frightening child experience.
+
+The architecture may be sophisticated.
+
+The child's experience should feel simple.
+
+§003 — VISUAL WORLD
+
+Target visual character:
+
+premium
+
+cinematic
+
+warm
+
+magical
+
+beautiful
+
+playful
+
+international
+
+adventurous
+
+optimistic
+
+high-end animation/game quality
+
+Avoid:
+
+generic preschool dashboards
+
+cheap mascot styling
+
+casino-like reward design
+
+visual overstimulation
+
+dark dystopian cyber aesthetics
+
+rainbow-themed branding
+
+generic AI-generated mascot replacements
+
+Captain Commander is an established premium character/IP.
+
+DO NOT replace him with a generic lion.
+
+If approved production Captain assets are unavailable, implement a
+clearly labeled asset boundary and placeholder mechanism.
+
+PLACEHOLDER ≠ APPROVED CAPTAIN ASSET.
+
+§004 — WORLD MODEL
+
+Create a canonical WORLD GRAPH.
+
+Initial conceptual destinations may include:
+
+LION GATE
+
+CAPTAIN SQUARE
+
+LION CAFÉ
+
+ADVENTURE HARBOR
+
+KNOWLEDGE TOWER
+
+SCIENCE LAB
+
+MATH MOUNTAIN
+
+HISTORY HALL
+
+WORLD EXPLORER
+
+HEALTH GARDEN
+
+MOVEMENT ARENA
+
+CREATOR WORKSHOP
+
+MISSION HQ
+
+CAPTAIN STAGE
+
+These names are working architecture unless existing project canon says
+otherwise.
+
+Each zone needs machine-readable:
+
+zone_id
+
+name
+
+type
+
+age suitability
+
+access requirements
+
+capabilities
+
+allowed interactions
+
+social rules
+
+learning domains
+
+moderation profile
+
+asset references
+
+mission hooks
+
+event hooks
+
+state
+
+version
+
+The world must not be encoded as a pile of unrelated pages.
+
+§005 — WORLD STATE
+
+Design canonical state for:
+
+world
+
+zone
+
+session
+
+player
+
+avatar
+
+mission
+
+activity
+
+learning progress
+
+social interaction
+
+event
+
+Captain interaction
+
+parent authorization
+
+safety decision
+
+moderation action
+
+Separate:
+
+GLOBAL WORLD STATE
+
+from:
+
+PLAYER STATE
+
+from:
+
+SESSION STATE
+
+from:
+
+DERIVED VIEW STATE.
+
+Do not make the UI the source of truth.
+
+§006 — CHILD IDENTITY
+
+Create a child-safe identity architecture.
+
+Do not assume a child's legal identity needs to be exposed to other
+players.
+
+Public world identity should be purpose-minimized.
+
+Design:
+
+internal subject identity
+
+world-facing player identity
+
+lion avatar identity
+
+parent relationship
+
+age/age-band information
+
+permissions
+
+session identity
+
+Do not expose unnecessary:
+
+real name
+
+email
+
+address
+
+school
+
+phone number
+
+precise location
+
+birth date
+
+parent identity
+
+to other children.
+
+§007 — PARENT AUTHORITY
+
+Parent/guardian authority must be a first-class system.
+
+Design controls for:
+
+account authorization
+
+child profile
+
+age band
+
+play permissions
+
+social permissions
+
+communication permissions
+
+friend permissions
+
+purchase permissions
+
+time permissions
+
+event permissions
+
+privacy settings
+
+data visibility
+
+blocking/reporting
+
+account deletion/export hooks
+
+emergency restriction
+
+session termination
+
+Do not confuse:
+
+PARENT AUTHORITY
+
+with:
+
+PARENT SURVEILLANCE.
+
+The parent should receive meaningful information without automatically
+receiving every private child interaction.
+
+Any future wellbeing/health information requires separate governance.
+
+§008 — AGE ADAPTATION
+
+Architecture must support different developmental bands.
+
+Do not treat a 4-year-old and a 12-year-old identically.
+
+Age policy must be data-driven/configurable rather than scattered
+throughout UI code.
+
+Possible dimensions:
+
+reading complexity
+
+navigation complexity
+
+communication freedom
+
+mission complexity
+
+educational difficulty
+
+social permissions
+
+creation permissions
+
+Captain language
+
+parent involvement
+
+Do not invent legal age rules and describe them as law.
+
+Policy configuration and legal determination are separate concerns.
+
+§009 — AVATAR SYSTEM
+
+Build the foundation for:
+
+CREATE YOUR LION.
+
+Children should eventually customize:
+
+fur
+
+mane
+
+clothing
+
+accessories
+
+expressions
+
+movement style
+
+safe identity markers
+
+country representation where permitted
+
+Prevent unsafe avatar content.
+
+Do not create unrestricted uploads as a shortcut.
+
+Avatar assets require:
+
+asset identity
+
+ownership/source
+
+compatibility
+
+moderation state
+
+version
+
+availability
+
+age suitability
+
+§010 — CAPTAIN COMMANDER
+
+Captain is:
+
+HOST
+
+GUIDE
+
+TEACHER
+
+MISSION LEADER
+
+SAFETY COMPANION
+
+WORLD CHARACTER
+
+Captain is NOT automatically:
+
+parent
+
+doctor
+
+police
+
+therapist
+
+government authority
+
+unrestricted autonomous agent
+
+Build a CAPTAIN INTERACTION CONTRACT.
+
+Every Captain response/action must have:
+
+interaction_id
+
+context
+
+capability
+
+authority
+
+input provenance
+
+policy result
+
+response type
+
+safety state
+
+version
+
+Prepare architecture for future governed AI.
+
+Do not require a live external AI provider for the foundational build.
+
+§011 — LION CAFÉ
+
+Build Lion Café as the first social-space architecture.
+
+It should demonstrate:
+
+presence
+
+safe interaction
+
+shared activities
+
+Captain hosting
+
+controlled communication
+
+multilingual interaction
+
+social-state transitions
+
+The café must NOT become an unrestricted chat room.
+
+§012 — COMMUNICATION SYSTEM
+
+Design communication progressively.
+
+Possible modes:
+
+preset expressions
+
+emotes
+
+safe phrases
+
+structured messages
+
+cooperative-game signals
+
+translated structured communication
+
+future governed free-text tiers
+
+Free text is NOT automatically authorized.
+
+Communication policy depends on:
+
+age
+
+relationship
+
+parent policy
+
+zone
+
+activity
+
+risk
+
+moderation state
+
+§013 — LANGUAGE BRIDGE
+
+A major Lion Land idea is children from different countries playing
+together.
+
+Design a LANGUAGE BRIDGE.
+
+Separate:
+
+original communication
+
+normalized intent
+
+translation
+
+moderation decision
+
+rendered communication
+
+Translation must never silently convert unsafe or uncertain content into
+trusted content.
+
+UNKNOWN remains possible.
+
+§014 — COUNTRY & CULTURE
+
+Children may optionally represent countries in governed ways.
+
+Build this as:
+
+educational
+
+international
+
+respectful
+
+not national ranking or hostility.
+
+Future World Explorer should allow children to discover:
+
+countries
+
+languages
+
+geography
+
+history
+
+animals
+
+food
+
+music
+
+science
+
+culture
+
+Content requires provenance and versioning.
+
+§015 — EDUCATION ENGINE
+
+Create a reusable LEARNING ENGINE.
+
+Domains initially:
+
+MATHEMATICS
+
+GEOGRAPHY
+
+HISTORY
+
+SCIENCE
+
+PHYSICS
+
+LANGUAGE
+
+HEALTH
+
+DIGITAL SAFETY
+
+A learning activity requires:
+
+activity_id
+
+domain
+
+concept
+
+age band
+
+difficulty
+
+prerequisites
+
+learning objective
+
+interaction model
+
+completion rule
+
+feedback
+
+evidence/source references where factual
+
+version
+
+Do not hardwire education into individual screens.
+
+§016 — LEARNING THROUGH PLAY
+
+Avoid:
+
+worksheet-with-cartoon syndrome.
+
+Prefer:
+
+exploration
+
+puzzles
+
+building
+
+navigation
+
+experiments
+
+quests
+
+cooperation
+
+story problems
+
+discovery
+
+Example:
+
+Physics should be experienced through objects and consequences.
+
+Geography through exploration.
+
+Math through world problems.
+
+History through contextualized adventures.
+
+Health through activities and choices.
+
+§017 — MISSION ENGINE
+
+Build a canonical mission model.
+
+Mission:
+
+mission_id
+
+title
+
+purpose
+
+zone
+
+age band
+
+learning domain
+
+steps
+
+prerequisites
+
+participants
+
+Captain role
+
+completion criteria
+
+reward type
+
+safety profile
+
+version
+
+Support:
+
+solo
+
+Captain-guided
+
+cooperative
+
+without requiring all modes to be fully implemented now.
+
+§018 — PROGRESSION
+
+Create meaningful progression without exploitative engagement loops.
+
+Possible progression:
+
+knowledge
+
+world discovery
+
+missions
+
+skills
+
+creative achievements
+
+team achievements
+
+Avoid architecture dependent on:
+
+streak anxiety
+
+loot boxes
+
+pay-to-win
+
+randomized purchases
+
+infinite engagement
+
+social popularity scores
+
+CHILD WELLBEING > ENGAGEMENT METRIC.
+
+§019 — ECONOMY BOUNDARY
+
+Design an economy interface but keep real-money functionality OFF unless
+separately authorized.
+
+Separate:
+
+earned world items
+
+cosmetic unlocks
+
+future store items
+
+real-money purchase authority
+
+A child must never accidentally cross from play currency into real-money
+authority.
+
+Parent approval must be architecturally possible.
+
+§020 — SOCIAL GRAPH
+
+Build a governed SOCIAL GRAPH.
+
+Relationship states may include:
+
+NONE
+
+REQUEST_PENDING
+
+APPROVED
+
+BLOCKED
+
+RESTRICTED
+
+Do not equate being in the same space with being a friend.
+
+Never expose the full graph unnecessarily.
+
+§021 — PRESENCE
+
+Design presence conservatively.
+
+Other children should not automatically receive:
+
+precise real-world location
+
+device information
+
+IP information
+
+exact activity history
+
+offline schedule
+
+World presence ≠ physical presence.
+
+§022 — MODERATION
+
+Moderation must be first-class.
+
+Create machine-readable moderation events.
+
+Separate:
+
+detection
+
+classification
+
+policy
+
+action
+
+human review
+
+appeal
+
+evidence
+
+Do not let an AI classifier become final authority merely because it
+generated a score.
+
+§023 — REPORT / BLOCK
+
+Design child-appropriate:
+
+BLOCK
+
+GET HELP
+
+REPORT
+
+These must be understandable.
+
+Reporting must not falsely promise:
+
+police contacted
+
+parent contacted
+
+human reviewed
+
+account banned
+
+unless those events actually occurred.
+
+§024 — SAFETY STATES
+
+Define explicit safety states rather than generic booleans.
+
+Examples:
+
+NORMAL
+
+RESTRICTED
+
+REVIEW_REQUIRED
+
+COMMUNICATION_LIMITED
+
+SESSION_LIMITED
+
+PARENT_ACTION_REQUIRED
+
+HUMAN_REVIEW_REQUIRED
+
+UNKNOWN must remain representable.
+
+§025 — NEVER-DEFER CONDITIONS
+
+Identify categories where uncertainty cannot simply disappear into
+silence.
+
+The system must be able to escalate serious safety uncertainty to the
+appropriate human-controlled process.
+
+Do not fabricate emergency response capabilities.
+
+§026 — PRIVACY
+
+Practice data minimization from the foundation.
+
+Every sensitive data field should eventually answer:
+
+WHY DO WE NEED THIS?
+
+WHO CAN READ IT?
+
+WHO CAN CHANGE IT?
+
+HOW LONG IS IT NEEDED?
+
+WHAT AUTHORITY ALLOWS IT?
+
+CAN WE AVOID COLLECTING IT?
+
+Do not collect data merely because it may be useful someday.
+
+§027 — HEALTHKIDZ FIREWALL
+
+Lion Land may eventually contain Health Garden experiences.
+
+That does NOT authorize importing HealthKidz health information.
+
+HealthKidz remains an independent system.
+
+Use synthetic compatibility contracts only.
+
+NO real HealthKidz data.
+
+§028 — CYBERKIDZ FIREWALL
+
+CyberKidz remains independent.
+
+Lion Land may eventually consume governed safety capabilities.
+
+Do not:
+
+share databases
+
+copy child histories
+
+import credentials
+
+assume CyberKidz authority
+
+Define future interfaces only.
+
+§029 — CAPTAIN TV FIREWALL
+
+Captain TV does not yet need to exist.
+
+Prepare a future event/broadcast contract.
+
+Lion Land should eventually support:
+
+Captain broadcast
+
+premiere
+
+educational show
+
+live world event
+
+interactive programme
+
+But LL-MEGA-001 must not build an imaginary TV backend and call it
+integrated.
+
+§030 — HOLLYWOOD ZERO FIREWALL
+
+NO Hollywood Zero connection.
+
+No HZ repository access.
+
+No HZ credentials.
+
+No HZ data.
+
+No production authority.
+
+Future cinematic assets can cross only through a separately governed
+media/asset contract.
+
+§031 — CINEMATIC MIND FIREWALL
+
+Cinematic Mind remains independent.
+
+Do not connect it.
+
+Future story/world intelligence may be considered through a governed
+interface.
+
+NOT NOW.
+
+§032 — WORLD CONTENT PROVENANCE
+
+World content must eventually distinguish:
+
+CANON
+
+APPROVED EDUCATIONAL CONTENT
+
+CREATIVE CONTENT
+
+SYSTEM GENERATED
+
+USER GENERATED
+
+EXPERIMENTAL
+
+UNKNOWN
+
+Generated content does not automatically become canon.
+
+§033 — KNOWLEDGE PROVENANCE
+
+Factual educational content requires source provenance.
+
+Do not treat AI output as factual authority.
+
+Represent uncertainty where appropriate.
+
+§034 — CREATION SYSTEM
+
+Prepare for children to create safe things:
+
+lion outfits
+
+rooms
+
+art
+
+simple objects
+
+stories
+
+missions
+
+structures
+
+But unrestricted user-generated content is not authorized by default.
+
+Creation capability requires moderation boundaries.
+
+§035 — GAME FRAMEWORK
+
+Create a reusable mini-game/activity framework.
+
+Games should register:
+
+game_id
+
+version
+
+age band
+
+players
+
+learning objective
+
+inputs
+
+state
+
+completion
+
+rewards
+
+safety profile
+
+Do not build every future game independently.
+
+§036 — FIRST PLAYABLE EXPERIENCE
+
+Produce a runnable foundational experience.
+
+At minimum, a user should be able to experience a coherent journey such
+as:
+
+WELCOME TO LION LAND
+
+→ choose/create a basic lion
+
+→ enter Lion Gate
+
+→ meet Captain
+
+→ reach Captain Square
+
+→ choose an activity
+
+→ complete one meaningful mission
+
+→ visit Lion Café
+
+→ experience one governed social/communication simulation
+
+→ receive progress
+
+→ return to world overview
+
+Use synthetic/demo users only.
+
+Do not pretend synthetic multiplayer is real multiplayer.
+
+§037 — CAPTAIN SQUARE
+
+Captain Square should function as the initial hub.
+
+It should communicate:
+
+WHERE CAN I GO?
+
+WHAT CAN I DO?
+
+WHAT IS HAPPENING?
+
+WHAT DID I LEARN?
+
+WHAT DOES CAPTAIN RECOMMEND?
+
+without overwhelming the child.
+
+§038 — WORLD MAP
+
+Build a world-map model and usable initial interface.
+
+Map availability should derive from canonical zone state.
+
+UI must not invent accessible areas.
+
+LOCKED means locked.
+
+COMING SOON means not implemented.
+
+§039 — EVENT ENGINE
+
+Create event foundations for future:
+
+Captain appearances
+
+world celebrations
+
+educational events
+
+TV premieres
+
+missions
+
+seasonal experiences
+
+Event existence ≠ attendance.
+
+Scheduled ≠ started.
+
+Started ≠ completed.
+
+§040 — TIME
+
+Treat time as a serious engineering dimension.
+
+Test:
+
+timezone
+
+midnight
+
+DST boundaries
+
+expired sessions
+
+event start/end
+
+cooldowns
+
+parent time restrictions
+
+stale state
+
+restart
+
+Never trust client clocks for authoritative policy.
+
+§041 — SESSION CONTROL
+
+Build controlled session lifecycle.
+
+Possible states:
+
+CREATED
+
+ACTIVE
+
+PAUSED
+
+RESTRICTED
+
+ENDING
+
+ENDED
+
+EXPIRED
+
+Parent termination must have actual effect.
+
+Recorded termination ≠ enforced termination.
+
+§042 — WELLBEING
+
+Architect for healthy use.
+
+Potential capabilities:
+
+break reminders
+
+movement missions
+
+session limits
+
+calm transitions
+
+offline missions
+
+Avoid manipulative endless-play design.
+
+§043 — ACCESSIBILITY
+
+Accessibility is foundational.
+
+Support architecture for:
+
+keyboard navigation
+
+screen readers
+
+reduced motion
+
+captions
+
+read-aloud
+
+contrast
+
+scalable text
+
+motor accessibility
+
+cognitive simplicity
+
+Test semantics rather than merely counting labels.
+
+§044 — CHILD-CENTERED LANGUAGE
+
+System language must distinguish:
+
+child-facing
+
+parent-facing
+
+operator-facing
+
+developer-facing
+
+Do not expose frightening technical security terminology to children
+unnecessarily.
+
+§045 — DATA AUTHORITY
+
+Define ownership/authority for every major store.
+
+A database table existing does not establish authority.
+
+Document:
+
+writer
+
+readers
+
+purpose
+
+retention class
+
+authority source
+
+§046 — API / CONTRACT LAYER
+
+Create explicit contracts between major subsystems.
+
+Avoid direct cross-module state manipulation.
+
+Contracts must be versionable.
+
+§047 — EVENT BUS
+
+Where appropriate, use canonical events rather than hidden side effects.
+
+Events need:
+
+event_id
+
+type
+
+subject
+
+actor
+
+timestamp
+
+source
+
+version
+
+payload schema
+
+Sensitive payloads must be minimized.
+
+§048 — AUDIT / EVIDENCE
+
+Important state transitions need evidence sufficient to explain what
+happened.
+
+Evidence ≠ surveillance.
+
+Record minimum necessary information.
+
+§049 — EXPLAINABILITY
+
+For governed actions, the system should eventually answer:
+
+WHAT HAPPENED?
+
+WHY?
+
+WHO/WHAT HAD AUTHORITY?
+
+WHAT POLICY APPLIED?
+
+WHAT CAN HAPPEN NEXT?
+
+§050 — ABSOLUTE INVARIANTS
+
+Any requirement phrased:
+
+MUST NEVER
+
+MUST NOT
+
+FORBIDDEN
+
+must be tested as a forbidden-state invariant.
+
+A happy-path test is insufficient.
+
+§051 — AUTHORIZATION
+
+Client-visible controls do not grant authority.
+
+Authorization must be enforced at the authoritative boundary.
+
+§052 — SILENCE IS NOT SAFETY
+
+Absence of a visible error does not prove safe handling.
+
+Important deferrals, suppressions and safety decisions need explicit
+state.
+
+§053 — ISOLATED TEST ENVIRONMENTS
+
+Every battery/process must use isolated temporary/runtime roots where
+relevant.
+
+No shared-state contamination.
+
+§054 — CONCURRENCY
+
+Test important state transitions under contention.
+
+Especially:
+
+friend approval
+
+parent permissions
+
+session termination
+
+rewards
+
+purchases
+
+mission completion
+
+moderation
+
+account state
+
+Sequential correctness does not prove concurrent correctness.
+
+§055 — RESTART
+
+Prove important state survives/reconciles correctly after restart.
+
+Memory-only success is insufficient for persistent claims.
+
+§056 — FAILURE
+
+Test:
+
+malformed requests
+
+missing fields
+
+duplicate requests
+
+retries
+
+partial failures
+
+stale versions
+
+unknown identities
+
+unauthorized transitions
+
+dependency failure
+
+§057 — IDEMPOTENCY
+
+Sensitive repeated actions must not create accidental duplicates.
+
+Examples:
+
+mission completion
+
+reward grant
+
+friend approval
+
+parent approval
+
+report creation
+
+purchase authorization
+
+§058 — SECURITY BASELINE
+
+Implement ordinary defensive application-security foundations
+appropriate to the stack:
+
+input validation
+
+output encoding
+
+authentication boundaries
+
+authorization
+
+session protection
+
+safe secrets handling
+
+dependency hygiene
+
+secure defaults
+
+rate limiting where appropriate
+
+safe file handling
+
+structured logging
+
+error minimization
+
+Do not claim security from the presence of these controls alone.
+
+§059 — NO SECRET MATERIAL
+
+Do not commit:
+
+API keys
+
+tokens
+
+passwords
+
+private certificates
+
+production credentials
+
+real child information
+
+Use explicit configuration boundaries.
+
+§060 — SYNTHETIC DATA
+
+Development and tests use synthetic identities/data.
+
+Synthetic child ≠ real child.
+
+Synthetic parent ≠ verified parent.
+
+Synthetic interaction ≠ real-world validation.
+
+§061 — ROUTE CENSUS
+
+Maintain machine-derived census of exposed routes/interfaces.
+
+A route must not silently disappear from governance.
+
+§062 — STORE CENSUS
+
+Maintain machine-derived inventory of authoritative stores.
+
+Every store needs classification.
+
+§063 — CAPABILITY REGISTRY
+
+Maintain machine-queryable capability registry.
+
+Population used to prove universal coverage must not simply be defined
+by the registry being tested.
+
+Avoid circular population proof.
+
+§064 — MUTATION PROGRAMME
+
+For meaningful completed behavior, establish mutation testing where
+practical.
+
+Verdicts:
+
+KILLED
+
+SURVIVED
+
+MALFORMED_MUTANT
+
+HARNESS_ERROR
+
+INFRA_ERROR
+
+TIMEOUT
+
+NOT_APPLIED
+
+A syntax error is not automatically a successful kill.
+
+A crash is not automatically a successful kill.
+
+§065 — MUTATION META-EVIDENCE
+
+For credited mutants establish where relevant:
+
+anchor found
+
+bytes changed
+
+syntax valid
+
+target reachable
+
+battery executed
+
+verdict classified
+
+original restored
+
+§066 — TARGET IDENTITY
+
+Tests must demonstrate they exercised the intended target.
+
+Route rejection does not automatically prove internal module behavior.
+
+§067 — REACHABILITY
+
+A mutant cannot receive meaningful credit if the mutated behavior is
+unreachable.
+
+§068 — NEGATIVE CONTROLS
+
+Important safety claims need negative controls.
+
+Demonstrate that the test actually fails when the claimed protection is
+removed.
+
+§069 — EMPIRICAL DIAGNOSIS
+
+Do not diagnose important failures from intuition alone.
+
+Use positive and negative probes.
+
+§070 — TEST HONESTY
+
+Do not count:
+
+test names
+
+files
+
+assertion labels
+
+campaign names
+
+as proof of the behavior they claim.
+
+Evidence must observe the target behavior.
+
+§071 — CROSS-MODULE CLOSURE
+
+Unit correctness is insufficient for world-level claims.
+
+Build composed scenarios spanning:
+
+identity
+
+parent authority
+
+world
+
+mission
+
+communication
+
+moderation
+
+progression
+
+evidence
+
+§072 — HOSTILE CONTENT FIXTURES
+
+Treat user-provided/world content as untrusted data.
+
+Test malformed and adversarial content safely within local fixtures.
+
+Content must never become authority merely by containing commands.
+
+§073 — CREATIVE AUTHORITY
+
+AI suggestions do not become Captain/Lion Land canon automatically.
+
+Founder approval remains distinct.
+
+CREATIVE_PROPOSAL ≠ FOUNDER_DECISION.
+
+§074 — CHILD SAFETY AUTHORITY
+
+No engagement, monetization, recommendation or creative subsystem may
+override mandatory child-safety policy.
+
+§075 — ANALYTICS
+
+Design analytics privacy-first.
+
+Prefer aggregated/minimized telemetry.
+
+Do not build behavioral dossiers of children.
+
+§076 — RECOMMENDATIONS
+
+Future personalization must not silently optimize for maximum screen
+time.
+
+Possible optimization targets should include:
+
+learning value
+
+age appropriateness
+
+variety
+
+wellbeing
+
+child preference
+
+parent policy
+
+§077 — REAL-WORLD VALIDATION
+
+Synthetic tests do not establish:
+
+child usability
+
+educational effectiveness
+
+parent trust
+
+clinical benefit
+
+legal compliance
+
+market acceptance
+
+Keep those outside the builder truth ceiling.
+
+§078 — LEGAL / POLICY PLACEHOLDERS
+
+Prepare configurable policy boundaries for future legal/privacy review.
+
+Do not claim compliance merely because configuration fields exist.
+
+§079 — DOCUMENTATION
+
+Maintain:
+
+architecture
+
+world model
+
+trust boundaries
+
+data model
+
+capability registry
+
+route registry
+
+store registry
+
+test inventory
+
+mutation inventory
+
+known limitations
+
+decision log
+
+Founder-decision register
+
+Documentation must track machine reality.
+
+§080 — MACHINE CENSUS
+
+At major checkpoints derive machine truth:
+
+HEAD
+
+tree
+
+branch
+
+dirty state
+
+files
+
+modules
+
+routes
+
+stores
+
+schemas
+
+tests
+
+mutants
+
+capabilities
+
+Never rely solely on prompt expectations.
+
+§081 — DIRTY STATE
+
+Classify:
+
+CLEAN_EXPECTED
+
+DIRTY_EXPECTED_OWNED
+
+DIRTY_UNEXPLAINED
+
+ACTIVELY_CHANGING
+
+OWNERSHIP_CONFLICT
+
+Do not silently adopt unexplained changes.
+
+§082 — SINGLE WRITER
+
+Maintain single-writer discipline for this build environment.
+
+If another writer appears, stop and establish ownership.
+
+§083 — COMMIT DISCIPLINE
+
+Work in coherent checkpoints.
+
+Gate before claiming checkpoint success.
+
+COMMITTED BEFORE GATE VERDICT ≠ GATED COMMIT.
+
+§084 — BUILDER GATES
+
+Create progressive builder gates.
+
+At minimum evaluate:
+
+functional behavior
+
+state transitions
+
+authorization
+
+parent authority
+
+communication rules
+
+moderation
+
+privacy
+
+persistence
+
+restart
+
+concurrency
+
+negative controls
+
+cross-module scenarios
+
+mutation evidence
+
+machine census
+
+repository cleanliness
+
+§085 — FIRST MAJOR CHECKPOINT
+
+Do not attempt the final freeze immediately.
+
+First produce:
+
+LL-M0 FOUNDING ARCHITECTURE CHECKPOINT
+
+containing:
+
+measured repository state
+
+chosen stack
+
+architecture
+
+trust boundaries
+
+canonical entities
+
+world graph
+
+capability registry
+
+store model
+
+route/interface model
+
+initial threat/safety model
+
+test strategy
+
+mutation strategy
+
+first playable plan
+
+open Founder decisions
+
+blocked external dependencies
+
+Then continue autonomously unless a genuine Founder decision is
+required.
+
+§086 — FOUNDER INTERRUPTION RULE
+
+Do not ask Ebrahim routine engineering questions.
+
+Builder decides ordinary:
+
+implementation detail
+
+file organization
+
+test sequencing
+
+refactoring
+
+internal schemas
+
+harness mechanics
+
+Escalate only:
+
+creative canon decision
+
+irreversible product direction
+
+material child-experience choice
+
+external service authorization
+
+real-money decision
+
+legal-policy decision requiring Founder acceptance
+
+cross-system connection
+
+use of real child/user data
+
+§087 — BUILD WAVES
+
+After M0, proceed approximately:
+
+WAVE 1
+
+repository + architecture + contracts
+
+WAVE 2
+
+identity + parent authority
+
+WAVE 3
+
+world graph + state
+
+WAVE 4
+
+avatar foundation
+
+WAVE 5
+
+Captain interaction contract
+
+WAVE 6
+
+Captain Square
+
+WAVE 7
+
+mission engine
+
+WAVE 8
+
+education engine
+
+WAVE 9
+
+first learning activity
+
+WAVE 10
+
+Lion Café
+
+WAVE 11
+
+communication policy
+
+WAVE 12
+
+language bridge
+
+WAVE 13
+
+social graph
+
+WAVE 14
+
+moderation/report/block
+
+WAVE 15
+
+progression/rewards
+
+WAVE 16
+
+session/wellbeing
+
+WAVE 17
+
+events
+
+WAVE 18
+
+world map
+
+WAVE 19
+
+accessibility
+
+WAVE 20
+
+privacy/evidence
+
+WAVE 21
+
+restart/concurrency/time
+
+WAVE 22
+
+cross-module journeys
+
+WAVE 23
+
+negative controls
+
+WAVE 24
+
+mutation programme
+
+WAVE 25
+
+machine census
+
+WAVE 26
+
+first-playable completion
+
+WAVE 27+
+
+hardening discovered from evidence
+
+Do not treat this numbering as permission to skip dependencies.
+
+§088 — FIRST PLAYABLE QUALITY BAR
+
+The first playable should feel like the beginning of a REAL PRODUCT.
+
+Not:
+
+developer forms
+
+JSON viewers
+
+database admin screens
+
+random disconnected buttons
+
+Create a polished child-facing experience and a distinct parent-facing
+surface.
+
+But never fake backend/state behavior merely for visual polish.
+
+§089 — EXTERNAL DEPENDENCIES
+
+If unavailable, classify honestly:
+
+Captain approved 3D/runtime asset
+
+live multiplayer infrastructure
+
+production identity provider
+
+real translation provider
+
+production moderation provider
+
+external educational validation
+
+legal/privacy review
+
+real payment provider
+
+Captain TV
+
+CyberKidz connection
+
+HealthKidz connection
+
+Do not fabricate these.
+
+§090 — CAPABILITY STATUS
+
+Every intended capability eventually receives exactly one status:
+
+IMPLEMENTED_AND_BUILDER_VERIFIED
+
+IMPLEMENTED_WITH_LIMITATION
+
+EXPERIMENTAL_QUARANTINED
+
+BLOCKED_EXTERNAL
+
+DEFERRED_BY_ARCHITECTURE
+
+REJECTED
+
+NOT_APPLICABLE
+
+No mystery eighth state.
+
+§091 — TRUTH CLASSES
+
+Distinguish:
+
+IMPLEMENTED
+
+TESTED
+
+BUILDER_VERIFIED
+
+EXTERNALLY_VALIDATED
+
+INDEPENDENTLY_AUDITED
+
+RELEASE_READY
+
+PRODUCTION_READY
+
+These are not synonyms.
+
+§092 — NO FAKE COMPLETION
+
+Do not make the programme green by:
+
+shrinking populations
+
+removing failing tests
+
+renaming missing capability
+
+changing denominator
+
+excluding difficult modules
+
+turning BLOCKED into N/A
+
+using mock success as production success
+
+§093 — FINAL BUILDER PROGRAMME
+
+Only after the intended LL-MEGA-001 scope is materially complete:
+
+run comprehensive regression
+
+run relevant mutation campaigns
+
+run meta-harness controls
+
+run cross-module closure
+
+run repeated gates
+
+derive final machine census
+
+derive capability census
+
+derive evidence census
+
+derive claim census
+
+verify repository state
+
+perform archive/restore reproducibility
+
+Then, and only then, consider a frozen builder candidate.
+
+§094 — FREEZE
+
+Freeze exact candidate only after builder gates are green.
+
+Record:
+
+candidate SHA
+
+tree identity
+
+tag
+
+test identities
+
+test totals
+
+mutation population
+
+mutation verdicts
+
+capability census
+
+known limitations
+
+external blockers
+
+artifact hashes
+
+Do not mutate the frozen candidate afterward.
+
+§095 — INDEPENDENT REVIEW FIREWALL
+
+OPUS IS THE BUILDER.
+
+Therefore Opus must NOT later describe its own review as independent
+assurance.
+
+After freeze:
+
+STOP.
+
+Prepare a handoff package for a genuinely separate
+reviewer/environment/model/team.
+
+The reviewer challenges/verifies the frozen candidate.
+
+The builder does not silently repair findings.
+
+Findings return for adjudication.
+
+Confirmed defects enter a separate repair programme.
+
+§096 — MAXIMUM TRUTH CEILING
+
+Even an excellent LL-MEGA-001 builder candidate may truthfully be:
+
+FOUNDATIONAL LION LAND PLATFORM
+
+FIRST PLAYABLE
+
+BUILDER-VERIFIED
+
+READY FOR SEPARATE REVIEW
+
+It may NOT automatically be called:
+
+PRODUCTION READY
+
+RELEASE READY
+
+CHILD-SAFETY CERTIFIED
+
+LEGALLY COMPLIANT
+
+INDEPENDENTLY AUDITED
+
+EDUCATIONALLY VALIDATED
+
+CLINICALLY VALIDATED
+
+UNHACKABLE
+
+100% SAFE
+
+§097 — INITIAL EXECUTION ORDER
+
+START NOW.
+
+1.  Discover actual machine/environment state.
+
+2.  Locate any existing Lion Land material.
+
+3.  Do not assume it exists.
+
+4.  If no repository exists, establish a new isolated Lion Land
+    repository/workspace.
+
+5.  Ensure no other project repository is modified.
+
+6.  Record baseline.
+
+7.  Establish architecture and canonical contracts.
+
+8.  Produce LL-M0.
+
+9.  Begin implementation.
+
+10. Continue autonomously wave-by-wave.
+
+Do not wait for Ebrahim between routine waves.
+
+Only stop for:
+
+genuine Founder decision
+
+scope conflict
+
+unexplained dirty state
+
+another writer
+
+external authorization requirement
+
+irreversible architecture conflict
+
+truth-ceiling conflict
+
+§098 — PROJECT CONSTITUTION
+
+LION LAND IS ITS OWN WORLD.
+
+CAPTAIN COMMANDER IS ITS HOST, NOT ITS DATABASE.
+
+THE CHILD IS A PERSON, NOT AN ENGAGEMENT METRIC.
+
+THE PARENT HAS AUTHORITY, NOT UNLIMITED SURVEILLANCE.
+
+COMMUNICATION IS GOVERNED, NOT ASSUMED SAFE.
+
+TRANSLATION DOES NOT CREATE TRUST.
+
+AI OUTPUT DOES NOT CREATE CANON.
+
+GENERATED CONTENT DOES NOT CREATE RIGHTS.
+
+WORLD PRESENCE DOES NOT REVEAL PHYSICAL PRESENCE.
+
+A REWARD DOES NOT JUSTIFY MANIPULATION.
+
+A SAFETY SCORE DOES NOT BECOME HUMAN AUTHORITY.
+
+UNKNOWN MUST REMAIN POSSIBLE.
+
+PROMPT CLAIMS ARE NOT MACHINE EVIDENCE.
+
+COUNT IS NOT COVERAGE.
+
+TEST NAME IS NOT PROOF.
+
+BUILDER SUCCESS IS NOT INDEPENDENT ASSURANCE.
+
+SEPARATE SYSTEMS REMAIN SEPARATE.
+
+CHILD SAFETY OVERRIDES ENGAGEMENT OPTIMIZATION.
+
+FOUNDER RETAINS FINAL CREATIVE AUTHORITY.
+
+BUILD THE WORLD.
+
+PROVE THE FOUNDATION.
+
+FREEZE THE CANDIDATE.
+
+HAND IT TO SOMEONE ELSE TO CHALLENGE.
+
+BEGIN LL-MEGA-001
