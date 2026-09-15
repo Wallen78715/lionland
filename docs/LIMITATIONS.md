@@ -37,3 +37,8 @@
   averaged away. Known flake sources (recursive gate-in-a-test, random ports)
   were fixed earlier; if this recurs the next step is per-battery temp-root
   isolation.
+- F-023 flake note (§235): during the Grand Kingdom work the full suite reported
+  one failure once. It did not reproduce in a per-battery scan or in four
+  consecutive full runs afterwards. Recorded rather than averaged away; the two
+  previously known flake sources (recursive gate-in-a-test, random port) remain
+  fixed. No unexplained active nondeterminism is known at freeze time.
