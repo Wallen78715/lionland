@@ -47,17 +47,25 @@ test('PERCEIVING IS NOT NOTICING: relevance is against DECLARED concerns', () =>
   }
 });
 
-test('BOUNDED CAPACITY: a character notices one thing, and says what it ignored', () => {
-  const both = at.attend([SEEDS, SONG], { who:'npc_gardener', phase:'NIGHT' });
-  assert.ok(at.CAPACITY === 1, 'attention that notices everything is not attention');
-  assert.ok(both.notices.length <= at.CAPACITY);
-  // whatever it could perceive and score is either noticed or explicitly ignored
-  const accounted = both.notices.length + both.ignored.length;
-  assert.ok(accounted <= both.perceivable.length);
-  // selection is deterministic: same inputs, same answer, whatever the order
-  const a1 = at.attend([SEEDS, SONG], { who:'npc_gardener', phase:'NIGHT' }).notices;
-  const a2 = at.attend([SONG, SEEDS], { who:'npc_gardener', phase:'NIGHT' }).notices;
-  assert.deepEqual(a1, a2, 'event order must not change what is noticed');
+test('BOUNDED CAPACITY: forced to choose, a character notices one and NAMES what it ignored', () => {
+  // TWO events the gardener genuinely perceives AND cares about, so a choice is
+  // forced. Without competition, "selects correctly" and "returns whatever came
+  // first" are indistinguishable.
+  const A = { event_id:'evt_a_growing', source_zone:'zon_lion_cafe', reach:'LOUD', about:['growing'] };
+  const B = { event_id:'evt_b_weather', source_zone:'zon_lion_cafe', reach:'LOUD', about:['weather'] };
+  const forced = at.attend([A, B], { who:'npc_gardener', activity:'IDLE', phase:'NIGHT' });
+  assert.equal(forced.perceivable.length, 2, 'she can perceive both');
+  assert.ok(at.relevance('npc_gardener', A) > 0 && at.relevance('npc_gardener', B) > 0, 'and cares about both');
+  assert.equal(at.CAPACITY, 1, 'attention that notices everything is not attention');
+  assert.equal(forced.notices.length, 1, 'so exactly one is noticed');
+  // the loser is NAMED as ignored, not silently dropped
+  assert.equal(forced.ignored.length, 1, 'the other must be reported as ignored');
+  assert.deepEqual([...forced.notices, ...forced.ignored].sort(), ['evt_a_growing','evt_b_weather']);
+  // and the choice is order-independent, which only means something under competition
+  const fwd = at.attend([A, B], { who:'npc_gardener', activity:'IDLE', phase:'NIGHT' });
+  const rev = at.attend([B, A], { who:'npc_gardener', activity:'IDLE', phase:'NIGHT' });
+  assert.deepEqual(fwd.notices, rev.notices, 'event order must not change what is noticed');
+  assert.deepEqual(fwd.ignored, rev.ignored, 'nor what is ignored');
 });
 
 test('ACTIVITY RESISTS DISTRACTION, and a committed character is not yanked away', () => {
