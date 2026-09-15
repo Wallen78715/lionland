@@ -1580,11 +1580,19 @@ function requireCapability(name){
   if (c.status !== 'ON') throw new Error(`CAPABILITY_${c.status}: ${name}`);
   return c;
 }
-// synthetic expedition harness for the future AR loop — coordinates are EXPLICITLY synthetic
+// §7 — synthetic expedition harness for the future AR loop. The expedition is a
+// CONTEXT around the same discovery engine, never a second authority. All
+// coordinates are EXPLICITLY synthetic; real activation requires LOCATION_CAPABILITY.
 function syntheticExpedition(){
   return { context:'SYNTHETIC_TEST_ONLY', coordinates:{ synthetic:true, x:0, y:0, note:'Not real GPS. LOCATION_CAPABILITY is OFF.' } };
 }
-module.exports = { CAPABILITIES, SAFE_ZONE_POLICY, capability, requireCapability, syntheticExpedition };
+function authorizedExplorationContext(store, session_id){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state !== 'ACTIVE') throw new Error('SESSION_NOT_ACTIVE'); // same session authority as the world
+  // real expeditions would additionally require: parent expedition consent + SAFE_ZONE_POLICY + LOCATION_CAPABILITY=ON
+  return { expedition:'CAPTAIN_EXPEDITION', authority:'SAME_WORLD_SESSION', ...syntheticExpedition() };
+}
+module.exports = { CAPABILITIES, SAFE_ZONE_POLICY, capability, requireCapability, syntheticExpedition, authorizedExplorationContext };
 
 };
 

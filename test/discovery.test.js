@@ -102,3 +102,34 @@ test('reality bridge truth: external capabilities OFF/DEFERRED/BLOCKED, location
   assert.equal(exp.coordinates.synthetic, true);
   assert.match(exp.coordinates.note, /Not real GPS/);
 });
+
+test('§7 SYNTHETIC AR LOOP: expedition context → same discovery engine → world consequence; no second authority', () => {
+  const dir = fs.mkdtempSync('/tmp/ll-ar-');
+  const store = new Store(new FsDriver(dir));
+  const par = parentA.createParent(store);
+  const c = identity.createChildSubject(store, { displayName:'Ari', age:9 });
+  parentA.linkParent(store, par, c.subject_id);
+  avatar.saveAvatarAuthorized(store, c.subject_id, c.player_id, { fur:'sand', mane:'classic', outfit:'explorer', accessory:'none', expression:'curious' }, null);
+  const e = entry.enterLionLand(store, par, c.subject_id);
+  // CAPTAIN EXPEDITION context wraps the SAME session authority with synthetic coordinates
+  const ctx = bridge.authorizedExplorationContext(store, e.session_id);
+  assert.equal(ctx.authority, 'SAME_WORLD_SESSION');
+  assert.equal(ctx.coordinates.synthetic, true);
+  // the encounter/challenge/discovery inside the expedition is the SAME engine (prototype of the AR loop)
+  world.enterZone(store, e.session_id, 'zon_lion_gate');
+  world.enterZone(store, e.session_id, 'zon_captain_square');
+  world.enterZone(store, e.session_id, 'zon_math_mountain');
+  move.walkTo(store, e.session_id, 'spot_bridge');
+  interact(store, e.session_id, 'obj_star_bridge', 'PLACE_STARS', { value:3 });
+  move.walkTo(store, e.session_id, 'spot_summit');
+  const hit = discovery.attempt(store, e.session_id, 'disc_lumen', 8);
+  assert.equal(hit.correct, true);
+  // RETURN TO LION LAND → WORLD CONSEQUENCE: collection + Captain memory changed canonically
+  world.enterZone(store, e.session_id, 'zon_captain_square');
+  assert.equal(collection.discovered(store, e.player_id, 'col_lumen'), true);
+  assert.match(captainMemory.memoryLine(store, e.session_id), /Lumen/);
+  // expedition context dies with the session — parent authority reaches into the "AR" loop
+  session.parentTerminate(store, par, e.session_id);
+  assert.throws(() => bridge.authorizedExplorationContext(store, e.session_id), /SESSION_NOT_ACTIVE/);
+  store.close();
+});
