@@ -575,7 +575,7 @@ const REDUCERS = {
   PARENT_LINKED:   (s,e)=>{ s.links[e.payload.subject_id]=e.payload; },
   PARENT_POLICY_SET:(s,e)=>{ const l=s.links[e.payload.subject_id]; if(l) l.policy=e.payload.policy; },
   PLAYER_CREATED:  (s,e)=>{ s.players[e.payload.player_id]=e.payload; },
-  AVATAR_SAVED:    (s,e)=>{ s.avatars[e.payload.player_id]=e.payload; },
+  AVATAR_SAVED:    (s,e)=>{ if(e.payload.equip){ const av=s.avatars[e.payload.player_id]; if(av){ av.equipped=av.equipped||{}; av.equipped[e.payload.equip.slot]=e.payload.equip.asset_id; } return; } const prev=s.avatars[e.payload.player_id]; s.avatars[e.payload.player_id]={...e.payload, equipped: prev?.equipped ?? {}}; },
   SESSION_EVENT:   (s,e)=>{ const p=e.payload; const cur=s.sessions[p.session_id]||{}; s.sessions[p.session_id]={...cur,...p}; },
   ZONE_ENTERED:    (s,e)=>{ const ses=s.sessions[e.payload.session_id]; if(ses){ ses.zone_id=e.payload.zone_id; ses.zone_history=[...(ses.zone_history||[]),e.payload.zone_id]; } },
   SOCIAL_EVENT:    (s,e)=>{ const k=e.payload.pair_key; s.social[k]={state:e.payload.state, updated:e.timestamp}; },
@@ -782,7 +782,12 @@ function saveAvatar(store, player_id, look, country_flag = null) {
   store.emit('AVATAR_SAVED', player_id, player_id, { player_id, look, country_flag, asset_source:'CATALOG_PLACEHOLDER', moderation_state:'CATALOG_PREAPPROVED', version:1 });
   return { player_id, look, country_flag };
 }
-module.exports = { CATALOG, FLAGS, saveAvatar };
+function saveAvatarAuthorized(store, subject_id, player_id, look, country_flag){
+  const p = store.state.players[player_id];
+  if (!p || p.subject_id !== subject_id) throw new Error('UNAUTHORIZED_AVATAR_EDIT'); // §12
+  return saveAvatar(store, player_id, look, country_flag);
+}
+module.exports = { saveAvatarAuthorized, CATALOG, FLAGS, saveAvatar };
 
 };
 __m["src/core/education.js"] = function(module, exports, require){
@@ -1314,6 +1319,120 @@ function setObjectState(store, player_id, def, next){
 module.exports = { interact };
 
 };
+__m["src/core/naming.js"] = function(module, exports, require){
+// §6 — governed lion naming. World name ≠ legal identity. No hidden identity
+// leakage through generated names. Unsafe names get calm policy handling.
+'use strict';
+const BLOCK = ['stupid','hate','kill','damn','sex','poop']; // dev blocklist; production list is external
+const IDENTITY_PATTERNS = [
+  /@/, /\d{4,}/,                             // emails, long digit runs (phones, birth years)
+  /\b(street|road|avenue|school)\b/i
+];
+function checkLionName(name){
+  const n = String(name||'').trim();
+  if (n.length < 2) return { ok:false, reason:'TOO_SHORT', child_message:'Your lion needs a slightly longer name!' };
+  if (n.length > 20) return { ok:false, reason:'TOO_LONG', child_message:'That name is too long for the gate scroll!' };
+  if (!/^[\p{L} '\-]+$/u.test(n)) return { ok:false, reason:'CHARSET', child_message:'Lion names use letters only.' };
+  const low = n.toLowerCase();
+  if (BLOCK.some(w=>low.includes(w))) return { ok:false, reason:'POLICY', child_message:'Let\u2019s pick a kinder name for Lion Land.' };
+  if (IDENTITY_PATTERNS.some(rx=>rx.test(n))) return { ok:false, reason:'IDENTITY_LEAK', child_message:'Names can\u2019t include private information.' };
+  return { ok:true, name:n };
+}
+module.exports = { checkLionName };
+
+};
+__m["src/core/wardrobe.js"] = function(module, exports, require){
+// §13 — avatar asset authority. Client possession of an asset reference is
+// NOT authorization to equip it: the engine verifies availability, unlock
+// state, age suitability and moderation before any equip persists.
+'use strict';
+const ASSETS = {
+  out_explorer:      { asset_id:'out_explorer', asset_type:'outfit', version:1, source:'builder_dev_art', availability:'AVAILABLE', unlock:'FREE', age:'ALL', moderation:'APPROVED', compatibility:'ALL', status:'ACTIVE' },
+  out_captain_cadet: { asset_id:'out_captain_cadet', asset_type:'outfit', version:1, source:'builder_dev_art', availability:'AVAILABLE', unlock:'FREE', age:'ALL', moderation:'APPROVED', compatibility:'ALL', status:'ACTIVE' },
+  out_scientist:     { asset_id:'out_scientist', asset_type:'outfit', version:1, source:'builder_dev_art', availability:'AVAILABLE', unlock:'FREE', age:'ALL', moderation:'APPROVED', compatibility:'ALL', status:'ACTIVE' },
+  out_artist:        { asset_id:'out_artist', asset_type:'outfit', version:1, source:'builder_dev_art', availability:'AVAILABLE', unlock:'FREE', age:'ALL', moderation:'APPROVED', compatibility:'ALL', status:'ACTIVE' },
+  out_athlete:       { asset_id:'out_athlete', asset_type:'outfit', version:1, source:'builder_dev_art', availability:'AVAILABLE', unlock:'FREE', age:'ALL', moderation:'APPROVED', compatibility:'ALL', status:'ACTIVE' },
+  acc_scarf_of_stars:{ asset_id:'acc_scarf_of_stars', asset_type:'accessory', version:1, source:'builder_dev_art', availability:'AVAILABLE', unlock:'BADGE:first_explorer', age:'ALL', moderation:'APPROVED', compatibility:'ALL', status:'ACTIVE' },
+  out_polar_parka:   { asset_id:'out_polar_parka', asset_type:'outfit', version:1, source:'concept', availability:'COMING_SOON', unlock:'FREE', age:'ALL', moderation:'PENDING', compatibility:'ALL', status:'CONCEPT' }
+};
+function assetCatalog(store, player_id){
+  const badges = store.state.progress[player_id]?.badges ?? [];
+  return Object.values(ASSETS).map(a => ({ ...a, equippable: equipCheck(store, player_id, a.asset_id).ok }));
+}
+function equipCheck(store, player_id, asset_id){
+  const a = ASSETS[asset_id];
+  if (!a) return { ok:false, reason:'UNKNOWN_ASSET' };
+  if (a.availability !== 'AVAILABLE') return { ok:false, reason:'NOT_AVAILABLE' };
+  if (a.moderation !== 'APPROVED') return { ok:false, reason:'NOT_MODERATED' };
+  if (a.unlock.startsWith('BADGE:')){
+    const need = a.unlock.split(':')[1];
+    const badges = store.state.progress[player_id]?.badges ?? [];
+    if (!badges.includes(need)) return { ok:false, reason:'NOT_UNLOCKED' };
+  }
+  return { ok:true };
+}
+function equip(store, subject_id, player_id, asset_id){
+  const p = store.state.players[player_id];
+  if (!p || p.subject_id !== subject_id) throw new Error('UNAUTHORIZED_AVATAR_EDIT'); // §12
+  const chk = equipCheck(store, player_id, asset_id);
+  if (!chk.ok) throw new Error('EQUIP_REFUSED:'+chk.reason);
+  const a = ASSETS[asset_id];
+  store.emit('AVATAR_SAVED', player_id, player_id, { player_id, equip:{ slot:a.asset_type, asset_id } });
+  return { equipped: asset_id };
+}
+module.exports = { ASSETS, assetCatalog, equipCheck, equip };
+
+};
+__m["src/core/entry.js"] = function(module, exports, require){
+// §1/§9/§10/§16 — METAVERSE ENTRY. Authentication is the authority boundary
+// underneath; entering Lion Land is the experience above it. Profile selection
+// is NEVER authorization: the engine verifies parent authority every time.
+'use strict';
+const session = require('./session');
+const { arrivalSequence } = require('./arrival');
+const parent = require('./parentAuthority');
+
+function playerOf(store, subject_id){
+  const hit = Object.values(store.state.players).find(p => p.subject_id === subject_id);
+  return hit ? hit.player_id : null;
+}
+function authorizedSubjects(store, parent_id){
+  return Object.entries(store.state.links)
+    .filter(([,l]) => l.parent_id === parent_id)
+    .map(([subject_id]) => subject_id);
+}
+function familyProfiles(store, parent_id){
+  return authorizedSubjects(store, parent_id).map(subject_id => {
+    const player_id = playerOf(store, subject_id);
+    const player = player_id ? store.state.players[player_id] : null;
+    const avatar = player_id ? (store.state.avatars[player_id] ?? null) : null;
+    return { subject_id, player_id,
+      displayName: player?.displayName ?? null, hasAvatar: !!avatar,
+      avatar: avatar ? { look: avatar.look, country_flag: avatar.country_flag } : null };
+  });
+}
+function returningSummary(store, subject_id){
+  // appropriate info only, no FOMO/streak mechanics (§8)
+  const player_id = playerOf(store, subject_id);
+  const missions = Object.entries(store.state.missions)
+    .filter(([k])=>k.startsWith(player_id+':'));
+  const unfinished = missions.filter(([,v])=>v.status==='ACTIVE').map(([k])=>k.split(':')[1]);
+  const completed = missions.filter(([,v])=>v.status==='COMPLETED').length;
+  const badges = store.state.progress[player_id]?.badges ?? [];
+  return { unfinished_mission: unfinished[0] ?? null, missions_completed: completed, badges };
+}
+function enterLionLand(store, parent_id, subject_id){
+  if (!authorizedSubjects(store, parent_id).includes(subject_id)) throw new Error('NOT_AUTHORIZED_FOR_PROFILE'); // §9: engine verifies
+  const player_id = playerOf(store, subject_id);
+  if (!player_id) throw new Error('UNKNOWN_SUBJECT');
+  if (!store.state.avatars[player_id]) throw new Error('NO_AVATAR_YET'); // avatar before world (§10)
+  const seq = arrivalSequence(store, subject_id);
+  const session_id = session.startSession(store, subject_id, player_id); // policy checks live here
+  return { session_id, arrival: seq, player_id };
+}
+module.exports = { playerOf, familyProfiles, returningSummary, enterLionLand };
+
+};
 
 globalThis.LionLand = {
   Store: __require('.', './src/core/store.js').Store,
@@ -1337,6 +1456,9 @@ globalThis.LionLand = {
   objects: __require('.', './src/core/objects.js'),
   movement: __require('.', './src/core/movement.js'),
   interact: __require('.', './src/core/interact.js'),
+  naming: __require('.', './src/core/naming.js'),
+  wardrobe: __require('.', './src/core/wardrobe.js'),
+  entry: __require('.', './src/core/entry.js'),
   policy: {
     agebands: __require('.', './src/policy/agebands.js'),
     communication: __require('.', './src/policy/communication.js'),

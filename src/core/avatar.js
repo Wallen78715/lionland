@@ -17,4 +17,9 @@ function saveAvatar(store, player_id, look, country_flag = null) {
   store.emit('AVATAR_SAVED', player_id, player_id, { player_id, look, country_flag, asset_source:'CATALOG_PLACEHOLDER', moderation_state:'CATALOG_PREAPPROVED', version:1 });
   return { player_id, look, country_flag };
 }
-module.exports = { CATALOG, FLAGS, saveAvatar };
+function saveAvatarAuthorized(store, subject_id, player_id, look, country_flag){
+  const p = store.state.players[player_id];
+  if (!p || p.subject_id !== subject_id) throw new Error('UNAUTHORIZED_AVATAR_EDIT'); // §12
+  return saveAvatar(store, player_id, look, country_flag);
+}
+module.exports = { saveAvatarAuthorized, CATALOG, FLAGS, saveAvatar };

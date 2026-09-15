@@ -11,7 +11,7 @@ const app = {
   store: new L.Store(new L.MemoryDriver()),
   parent_id: null, subject_id: null, player_id: null, session_id: null,
   look: { fur:'golden', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy' },
-  flag: null, name:'', age:7, tab:'world', screen:'welcome',
+  flag: null, name:'', age:7, tab:'world', screen:'opening', nameNote:null, pose:'stand', facing:1, activeSubject:null,
   cafeGuest:null, lastBubble:null, celebrating:false,
   arrival:null, squareView:'plaza', bridgeFizzle:false, teleLine:null, expState:'pick', expCC:null, expBrief:null
 };
@@ -64,14 +64,15 @@ function lionSVG(look, size=120, flag=null){
     : look.accessory==='flower' ? '<circle cx="88" cy="30" r="4.4" fill="#FF7B6B"/><circle cx="94" cy="35" r="4.4" fill="#FF7B6B"/><circle cx="88" cy="40" r="4.4" fill="#FF7B6B"/><circle cx="82" cy="35" r="4.4" fill="#FF7B6B"/><circle cx="88" cy="35" r="3.2" fill="#FFC94D"/>'
     : '';
   const flagB = flag ? `<text x="103" y="115" font-size="15" text-anchor="middle">${FLAGEMOJI[flag]||''}</text>` : '';
-  return `<svg viewBox="0 0 120 122" width="${size}" height="${size*1.016}" role="img" aria-label="Your lion">
+  const sit = (app.pose==='sit');
+  return `<svg viewBox="0 0 120 122" width="${size}" height="${size*1.016}" role="img" aria-label="Your lion"><g transform="${app.facing<0?'translate(120,0) scale(-1,1)':''} ${sit?'translate(0,8)':''}">
     <g fill="${mane}">${maneShape}</g>${outfit}
     <circle cx="60" cy="58" r="27" fill="${fur}"/>
     <circle cx="41" cy="35" r="7.6" fill="${fur}"/><circle cx="79" cy="35" r="7.6" fill="${fur}"/>
     <circle cx="41" cy="36.5" r="3.6" fill="#F7C8A8"/><circle cx="79" cy="36.5" r="3.6" fill="#F7C8A8"/>
     <ellipse cx="60" cy="66" rx="9.5" ry="7.5" fill="#F2DEC4"/>
     <path d="M56 61 q4 -4 8 0 q-1 4 -4 4 q-3 0 -4 -4" fill="#26323C"/>
-    <g fill="#26323C">${eyes}</g>${mouth}${acc}${flagB}
+    <g fill="#26323C">${eyes}</g>${mouth}${acc}</g>${flagB}
   </svg>`;
 }
 function lionMini(look, x, y, scale=0.42){
@@ -268,17 +269,35 @@ const ui = {
   pick(slot,val){ app.look[slot]=val; render(); },
   pickFlag(f){ app.flag = (app.flag===f? null : f); render(); },
   setAge(a){ app.age=a; render(); },
-  begin(){
-    const name = document.getElementById('nameIn').value.trim();
-    if(!name){ toast('What is your lion called?'); return; }
+  toOpening(){ app.screen='opening'; app.nameNote=null; render(); },
+  newExplorer(){ app.screen='studio'; app.subject_id=null; app.player_id=null; app.name=''; app.nameNote=null;
+    app.look={ fur:'golden', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy' }; app.flag=null; app.pose='stand'; app.facing=1; render(); },
+  turnLion(){ app.facing = -app.facing; render(); },
+  togglePose(){ app.pose = app.pose==='sit'?'stand':'sit'; render(); },
+  selectProfile(subject_id){ app.activeSubject = subject_id; app.screen='returning'; render(); },
+  thisIsMyLion(){
+    const raw = document.getElementById('nameIn').value;
+    const chk = L.naming.checkLionName(raw);
+    if(!chk.ok){ app.nameNote = chk.child_message; app.name = raw; render(); return; }
     try{
-      const c = L.identity.createChildSubject(app.store, { displayName:name, age:app.age });
-      app.subject_id=c.subject_id; app.player_id=c.player_id; app.name=name;
+      const c = L.identity.createChildSubject(app.store, { displayName:chk.name, age:app.age });
+      app.subject_id=c.subject_id; app.player_id=c.player_id; app.name=chk.name; app.nameNote=null;
       L.parent.linkParent(app.store, app.parent_id, app.subject_id);
-      L.avatar.saveAvatar(app.store, app.player_id, {...app.look}, app.flag);
-      const seq = L.arrival.arrivalSequence(app.store, app.subject_id);
-      app.session_id = L.session.startSession(app.store, app.subject_id, app.player_id);
-      startArrival(seq);
+      L.avatar.saveAvatarAuthorized(app.store, app.subject_id, app.player_id, {...app.look}, app.flag);
+      app.activeSubject = app.subject_id;
+      ui.enterWorld();
+    }catch(e){ toast(friendly(e)); }
+  },
+  enterWorld(){
+    try{
+      const e = L.entry.enterLionLand(app.store, app.parent_id, app.activeSubject);
+      app.subject_id = app.activeSubject;
+      app.player_id = e.player_id;
+      app.session_id = e.session_id;
+      const prof = L.entry.familyProfiles(app.store, app.parent_id).find(p=>p.subject_id===app.activeSubject);
+      app.name = prof.displayName; app.look = {...prof.avatar.look}; app.flag = prof.avatar.country_flag;
+      app.pose='stand'; app.facing=1;
+      startArrival(e.arrival);
     }catch(e){ toast(friendly(e)); }
   },
   skipArrival(){ finishArrival(); },
@@ -366,11 +385,17 @@ const ui = {
     catch(e){ toast(e.message); }
   },
   restart(){
-    try{
-      const seq = L.arrival.arrivalSequence(app.store, app.subject_id);
-      app.session_id = L.session.startSession(app.store, app.subject_id, app.player_id);
-      startArrival(seq);
-    }catch(e){ toast(friendly(e)); }
+    try{ app.activeSubject = app.subject_id; ui.enterWorld(); }
+    catch(e){ toast(friendly(e)); }
+  },
+  equipGear(asset_id){
+    try{ L.wardrobe.equip(app.store, app.subject_id, app.player_id, asset_id); toast('Equipped! Your lion wears it proudly.'); render(); }
+    catch(e){ toast(e.message.includes('NOT_UNLOCKED')? 'Earn this at the Star Bridge first!' : friendly(e)); }
+  },
+  switchExplorer(){
+    app.subject_id=null; app.player_id=null; app.session_id=null; app.activeSubject=null; app.tab='world'; app.screen='opening';
+    ['world','lion','parent'].forEach(x=>{ const el=document.getElementById('tab-'+x); if(el) el.setAttribute('aria-selected', String(x==='world')); });
+    render();
   }
 };
 
@@ -398,38 +423,84 @@ function render(){
   }
   if(app.tab==='parent'){ el.innerHTML = viewParent(); return; }
   if(app.tab==='lion'){ el.innerHTML = viewLion(); return; }
-  if(!app.subject_id || app.screen==='welcome'){ el.innerHTML = viewWelcome(); return; }
+  if(app.screen==='opening'){ el.innerHTML = viewOpening(); return; }
+  if(app.screen==='studio'){ el.innerHTML = viewStudio(); return; }
+  if(app.screen==='returning'){ el.innerHTML = viewReturning(); return; }
+  if(!app.subject_id){ el.innerHTML = viewOpening(); return; }
   if(sessionState()!=='ACTIVE'){ el.innerHTML = viewPaused(); return; }
   el.innerHTML = ({gate:viewGate, square:viewSquare, mountain:viewMountain, explorer:viewExplorer, cafe:viewCafe})[app.screen]();
 }
 function chiprow(slot, options){
   return `<div class="row" role="group" aria-label="${slot}">`+options.map(o=>`<button class="chip" aria-pressed="${app.look[slot]===o}" onclick="ui.pick('${slot}','${o}')">${o.replaceAll('_',' ')}</button>`).join('')+`</div>`;
 }
-function viewWelcome(){
-  const C = L.avatar.CATALOG;
-  return `<div class="stage">${sceneShell('Lion Land', `<ellipse cx="215" cy="292" rx="240" ry="34" fill="#6E8F6B"/>
+function viewOpening(){
+  const profiles = app.subject_id||true ? L.entry.familyProfiles(app.store, app.parent_id) : [];
+  const cards = profiles.filter(p=>p.hasAvatar).map(p=>`
+    <button class="guest" onclick="ui.selectProfile('${p.subject_id}')">
+      ${lionSVG(p.avatar.look, 56, p.avatar.country_flag)}
+      <span><span class="gname">${esc(p.displayName)}</span><br><span class="gsub">tap to return</span></span>
+    </button>`).join('');
+  return `<div class="stage">${sceneShell('Lion Land at dusk', `<ellipse cx="215" cy="292" rx="240" ry="34" fill="#6E8F6B"/>
     <path d="M128 122 q87 -60 174 0 l0 20 q-87 -54 -174 0 Z" fill="#E8A83C"/>
     <rect x="140" y="116" width="18" height="156" rx="7" fill="#C4893B"/><rect x="272" y="116" width="18" height="156" rx="7" fill="#C4893B"/>
-    <text x="215" y="112" text-anchor="middle" font-size="18" font-weight="800" fill="#5A3A12" font-family="inherit">LION LAND</text>`)}</div>
-  <h1>Welcome to Lion Land</h1>
-  <p class="soft">Create your lion, then walk through the gate.</p>
+    <text x="215" y="112" text-anchor="middle" font-size="18" font-weight="800" fill="#5A3A12" font-family="inherit">LION LAND</text>
+    ${captainMini(215,248)}`)}</div>
+  <h1>Who is entering Lion Land?</h1>
   <div class="panel">
-    <div class="row center">${lionSVG(app.look, 132, app.flag)}</div>
+    ${cards || '<p class="soft">No lions yet. The land is waiting for its first explorer!</p>'}
+    <div class="row"><button class="grow" onclick="ui.newExplorer()">✨ New explorer — create your lion</button></div>
+    <span class="notice">Demo family · the grown-up authority is synthetic · no accounts, no passwords</span>
+  </div>`;
+}
+function viewReturning(){
+  const prof = L.entry.familyProfiles(app.store, app.parent_id).find(p=>p.subject_id===app.activeSubject);
+  const sum = L.entry.returningSummary(app.store, app.activeSubject);
+  const nextLine = sum.unfinished_mission ? 'An adventure is waiting where you left it.'
+    : sum.missions_completed===0 ? 'Your first adventure is waiting at Math Mountain.'
+    : 'New countries are waiting on the great globe.';
+  return `<div class="stage"><div class="row center" style="padding:26px 0">${lionSVG(prof.avatar.look, 150, prof.avatar.country_flag)}</div></div>
+  <h1>Welcome back, ${esc(prof.displayName)}!</h1>
+  ${captainSays("You're back! " + nextLine)}
+  <div class="panel">
+    <p class="soft">⭐ ${sum.badges.length? 'Badges: '+sum.badges.join(', ').replaceAll('_',' ') : 'No badges yet — adventure awaits!'} · ${sum.missions_completed} missions done</p>
+    <div class="row"><button class="grow" onclick="ui.enterWorld()">Enter Lion Land</button>
+    <button class="quiet" onclick="ui.toOpening()">Not my lion</button></div>
+  </div>`;
+}
+function viewStudio(){
+  const C = L.avatar.CATALOG;
+  const cat = L.wardrobe.assetCatalog(app.store, app.player_id || '');
+  const note = app.nameNote ? `<p class="soft" role="alert">${esc(app.nameNote)}</p>` : '';
+  return `<div class="stage scenewrap">${sceneShell('Avatar Studio', `
+    <ellipse cx="215" cy="270" rx="120" ry="20" fill="#E3D5BB"/>
+    <circle cx="90" cy="80" r="3" fill="#FFF3D6"/><circle cx="340" cy="60" r="2.4" fill="#FFF3D6"/>
+    <foreignObject x="130" y="60" width="170" height="200"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;justify-content:center">${lionSVG(app.look, 168, app.flag)}</div></foreignObject>
+  `)}</div>
+  <div class="ctx"><span class="where">Your lion, center stage</span>
+    <button class="chip" onclick="ui.turnLion()">⇄ Turn</button>
+    <button class="chip" aria-pressed="${app.pose==='sit'}" onclick="ui.togglePose()">${app.pose==='sit'?'Stand up':'Sit'}</button>
+  </div>
+  <h1>Create your lion</h1>
+  <div class="panel">
     <div class="pick">
-      <label>Name your lion</label>
-      <input id="nameIn" type="text" maxlength="20" placeholder="Nora the Brave" value="${esc(app.name)}">
-      <label>How old are you?</label>
-      <div class="row" role="group" aria-label="age">${[4,5,6,7,8,9,10,11,12].map(a=>`<button class="chip" aria-pressed="${app.age===a}" onclick="ui.setAge(${a})">${a}</button>`).join('')}</div>
       <label>Fur</label>${chiprow('fur', C.fur)}
       <label>Mane</label>${chiprow('mane', C.mane)}
+      <label>Mood</label>${chiprow('expression', C.expression)}
       <label>Outfit</label>${chiprow('outfit', C.outfit)}
       <label>Something extra</label>${chiprow('accessory', C.accessory)}
-      <label>Mood</label>${chiprow('expression', C.expression)}
-      <label>Show a country flag? (you choose)</label>
+      <label>Adventure gear — earned in the world</label>
+      <div class="row">${cat.filter(a=>a.asset_type==='accessory'||a.status==='CONCEPT').map(a=>`<button class="chip" disabled style="opacity:.55">${a.asset_id.replace('acc_','').replace('out_','').replaceAll('_',' ')} · ${a.availability!=='AVAILABLE'?'coming soon':'🔒 earn it'}</button>`).join('')}</div>
+      <label>Show a country flag? (you choose — it is not your location)</label>
       <div class="row" role="group" aria-label="flag">${Object.keys(FLAGEMOJI).map(f=>`<button class="chip" aria-pressed="${app.flag===f}" onclick="ui.pickFlag('${f}')">${FLAGEMOJI[f]}</button>`).join('')}</div>
+      <label>Name your lion</label>
+      <input id="nameIn" type="text" maxlength="20" placeholder="Nora the Brave" value="${esc(app.name)}">
+      ${note}
+      <label>How old are you?</label>
+      <div class="row" role="group" aria-label="age">${[4,5,6,7,8,9,10,11,12].map(a=>`<button class="chip" aria-pressed="${app.age===a}" onclick="ui.setAge(${a})">${a}</button>`).join('')}</div>
     </div>
-    <div class="row"><button class="grow" onclick="ui.begin()">Begin the journey</button></div>
-    <span class="notice">Demo world \u00b7 one player \u00b7 pretend friends</span>
+    <div class="row"><button class="grow" onclick="ui.thisIsMyLion()">🦁 This is my lion</button>
+    <button class="quiet" onclick="ui.toOpening()">Back</button></div>
+    <span class="notice">Lion name ≠ real name · other lions only ever meet your lion</span>
   </div>`;
 }
 function viewGate(){
@@ -594,6 +665,14 @@ function viewLion(){
     <h2 style="text-align:center">${esc(app.store.state.players[app.player_id].displayName)}</h2>
     <div class="stars" style="text-align:center">${'\u2b50'.repeat(Math.min(p.stars,5))||'\u2014'}</div>
     <p class="soft" style="text-align:center">${p.badges.length? 'Badges: '+p.badges.join(', ').replaceAll('_',' ') : 'Complete a mission to earn your first badge.'}</p>
+    <h2>Adventure gear</h2>
+    <div class="row">${L.wardrobe.assetCatalog(app.store, app.player_id).filter(a=>a.asset_type==='accessory'||a.status==='CONCEPT').map(a=>{
+      const nm = a.asset_id.replace('acc_','').replace('out_','').replaceAll('_',' ');
+      const worn = av.equipped && Object.values(av.equipped).includes(a.asset_id);
+      if(worn) return `<button class="chip" aria-pressed="true">${nm} \u2713 worn</button>`;
+      if(a.equippable) return `<button class="chip" onclick="ui.equipGear('${a.asset_id}')">Equip ${nm}</button>`;
+      return `<button class="chip" disabled style="opacity:.55">${nm} \u00b7 ${a.availability!=='AVAILABLE'?'coming soon':'\u{1F512} earn it'}</button>`;
+    }).join('')}</div>
   </div>`;
 }
 function viewPaused(){
@@ -602,7 +681,8 @@ function viewPaused(){
     <rect x="140" y="116" width="18" height="156" rx="7" fill="#C4893B"/><rect x="272" y="116" width="18" height="156" rx="7" fill="#C4893B"/>`)}</div>
   <h1>Playtime is paused</h1>
   ${captainSays('See you soon, brave lion! Ask your grown-up when it is time to play again.')}
-  <div class="panel"><p class="soft">A grown-up ended this session from the Parents tab. The engine enforced it \u2014 the world stops answering, not just the screen.</p></div>`;
+  <div class="panel"><p class="soft">A grown-up ended this session from the Parents tab. The engine enforced it \u2014 the world stops answering, not just the screen.</p>
+  <div class="row"><button class="quiet" onclick="ui.switchExplorer()">Back to the gate \u00b7 switch explorer</button></div></div>`;
 }
 function viewParent(){
   if(!app.subject_id) return `<h1>Parents</h1><div class="panel"><p class="soft">Controls appear once a lion is created. This demo links you as the guardian automatically.</p>${truthbox()}</div>`;
