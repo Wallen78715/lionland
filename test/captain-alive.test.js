@@ -125,10 +125,13 @@ test('§16 concurrency attacks: double invite, follow twice, interact mid-walk, 
   move.walkTo(store, w.session_id, 'spot_captain');
   cap.invite(store, w.session_id);
   assert.throws(() => cap.invite(store, w.session_id), /JOURNEY_ALREADY_ACTIVE/);
+  assert.throws(() => cap.advance(store, w.session_id), /CAPTAIN_NOT_WALKING/); // advance before follow refused
   cap.follow(store, w.session_id);
   assert.throws(() => cap.follow(store, w.session_id), /NO_INVITATION_PENDING/);
   cap.advance(store, w.session_id);
   assert.throws(() => cap.resolveJourney(store, w.session_id), /NOTHING_TO_RESOLVE/); // mid-walk resolve refused
+  cap.advance(store, w.session_id); // arrive at the telescope
+  assert.throws(() => cap.advance(store, w.session_id), /CAPTAIN_NOT_WALKING/); // advance past arrival refused
   // parent policy change during the journey bites immediately in the governed world
   parentA.setPolicy(store, w.par, w.subject_id, { play:false });
   assert.throws(() => world.enterZone(store, w.session_id, 'zon_math_mountain'), /PLAY_NOT_PERMITTED|SESSION_NOT_ACTIVE/);
