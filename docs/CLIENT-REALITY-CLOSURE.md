@@ -13,6 +13,8 @@ new seam defect.
 | 6 | Hostile journey + browser matrix | wrong order, junk arguments, degraded browser | 3 — timer leak; unbounded reduced-motion loop; raw-error passthroughs |
 | 7 | Differential | 400 valid presses, client-vs-canon invariants after EVERY step | **0** |
 | 8 | Concurrent + long soak | two clients on ONE store; 3000-press sustained run | **0** |
+| 9 | Accessibility & input truth | colour-only information, timing, motion, labels | 1 — the flagship puzzle was colour-only |
+| 10 | Quiet-soak / adversarial observation | mixed valid+invalid, lifecycle churn, policy changes mid-interaction, six negative controls | 1 — newExplorer leaves the previous child's session addressable |
 | 9 | Accessibility & input truth | colour-only information, timing, motion, labels, keyboard reach | 1 — the flagship puzzle was colour-only |
 
 ## Status: NOT CLOSED — and campaign 9 is why that caution was right
