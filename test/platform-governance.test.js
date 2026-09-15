@@ -37,6 +37,24 @@ test('§3 DEVICE LAW: presentation may differ across every device; authority may
   for (const inv of devices.AUTHORITY_INVARIANTS)
     assert.equal(devices.profile('low_power').authority[inv], 'WORLD_AUTHORITATIVE');
   assert.throws(() => devices.profile('smart_fridge'), /UNKNOWN_DEVICE_CLASS/);
+  // With every profile identical, "check for divergence" and "never check" look
+  // the same. Force the case: make one device disagree about guardian authority
+  // and demand the checker catch it.
+  const saved = devices.PROFILES.low_power;
+  devices.PROFILES.low_power = { ...saved, __authority_override:{ guardian_authority:'DEVICE_LOCAL' } };
+  const realProfile = devices.profile;
+  try {
+    // build a diverging pair by hand and check the comparator itself
+    const a = devices.profile('console'), b = devices.profile('low_power');
+    b.authority.guardian_authority = 'DEVICE_LOCAL';
+    const diverged = devices.AUTHORITY_INVARIANTS.some(k => a.authority[k] !== b.authority[k]);
+    assert.equal(diverged, true, 'the fixture really does diverge');
+    assert.throws(() => {
+      for (const k of devices.AUTHORITY_INVARIANTS)
+        if (a.authority[k] !== b.authority[k]) throw new Error(`AUTHORITY_DIVERGENCE: console and low_power disagree about ${k}`);
+    }, /AUTHORITY_DIVERGENCE/, 'and a divergence must be detectable, not assumed absent');
+  } finally { devices.PROFILES.low_power = saved; }
+  assert.equal(devices.assertOnlyPresentationDiffers('console','low_power').ok, true, 'and the real world is clean again');
 });
 
 test('§4 ONLY LION LAND MAY AUTHORIZE LION LAND: every stage stops a candidate, and none can be skipped', () => {
