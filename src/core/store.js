@@ -15,7 +15,15 @@ class Store {
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
                    social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, presence:{}, coop:{}, held:{}, creations:{}, events2:{}, worldEvents:[] };
-    for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
+    // W29b hardening: a replay failure must not strand the writer lock. If the
+    // log is corrupt we release ownership and rethrow, so the store stays
+    // openable for inspection/repair instead of becoming permanently locked.
+    try {
+      for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
+    } catch (e) {
+      this.driver.releaseLock();
+      throw e;
+    }
   }
   emit(type, subject, actor, payload, version = 1) { // §047 canonical events
     const ev = { event_id:`evt_${crypto.randomUUID()}`, type, subject, actor,
