@@ -7,10 +7,15 @@ const GRAPH = require('../../world/world-graph.json');
 function zones() { return GRAPH.zones.map(z => ({ ...z })); }
 function zone(zone_id) { return GRAPH.zones.find(z => z.zone_id === zone_id) ?? null; }
 
+function zoneState(store, zone_id){ // §13 world consequence: canonical overrides beat static canon
+  const ov = store?.state?.zoneOverrides?.[zone_id];
+  const z = zone(zone_id);
+  return ov ? { ...z, state: ov.state, override_provenance: ov.provenance } : z;
+}
 function enterZone(store, session_id, zone_id) {
   const ses = assertActive(store, session_id); // authority at the boundary (§051)
   require('./session').assertPlayable(store, session_id); // §16 live parent policy
-  const z = zone(zone_id);
+  const z = zoneState(store, zone_id);
   if (!z) throw new Error('UNKNOWN_ZONE');
   if (z.state !== 'OPEN') throw new Error(`ZONE_NOT_OPEN: ${z.state}`); // COMING_SOON means not implemented
   const subj = store.state.subjects[ses.subject_id];
@@ -34,4 +39,4 @@ function worldMap(store, session_id) {
           : 'AVAILABLE'
   }));
 }
-module.exports = { zones, zone, enterZone, worldMap };
+module.exports = { zoneState, zones, zone, enterZone, worldMap };

@@ -32,6 +32,21 @@ const OBJECTS = {
     animation_hook:'drum_bounce', sound_hook:'drum_tap', mission_hook:null,
     learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
   }
+  ,obj_wonder_machine: {
+    object_id:'obj_wonder_machine', zone_id:'zon_science_lab', object_type:'machine',
+    spot:'spot_machine', interaction_capabilities:['ACTIVATE'], age_policy:'ALL',
+    authority:'adventure_engine', required_state:{ ASLEEP:'AWAKE' }, initial:'ASLEEP',
+    animation_hook:'machine_glow', sound_hook:'deep_hum',
+    mission_hook:null, learning_hook:'adv_starlight', evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_lab_prism: {
+    object_id:'obj_lab_prism', zone_id:'zon_science_lab', object_type:'prism',
+    spot:'spot_prism', interaction_capabilities:['TURN'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'rainbow_sweep', sound_hook:'glass_chime',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1,
+    truth:'SIMPLIFIED_MODEL: white light splitting into colors — simplified for children; not a reviewed physics simulation'
+  }
 };
 function objectDef(id){ const o=OBJECTS[id]; if(!o) throw new Error('UNKNOWN_OBJECT'); return o; }
 function objectState(store, session_or_player, object_id){

@@ -6,9 +6,42 @@ const SPOTS = {
   zon_captain_square: ['spot_fountain','spot_captain','spot_cafe_door','spot_mountain_path','spot_globe_portal','spot_stage_steps','spot_telescope'],
   zon_math_mountain:  ['spot_trailhead','spot_bridge','spot_summit'],
   zon_lion_cafe:      ['spot_door','spot_table','spot_drum'],
-  zon_world_explorer: ['spot_globe']
+  zon_world_explorer: ['spot_globe'],
+  zon_science_lab:    ['spot_lab_door','spot_prism','spot_machine']
 };
-const VERBS = ['WALK','SIT','STOP'];
+const VERBS = ['WALK','RUN','SIT','STOP'];
+// LL-F-002E §2 — spot adjacency per zone (node/path world; no fake continuous nav)
+const SPOT_GRAPH = {
+  zon_captain_square: {
+    spot_fountain: ['spot_captain','spot_cafe_door','spot_mountain_path','spot_globe_portal','spot_stage_steps','spot_telescope'],
+    spot_captain: ['spot_fountain'],
+    spot_cafe_door: ['spot_fountain'],
+    spot_mountain_path: ['spot_fountain'],
+    spot_globe_portal: ['spot_fountain','spot_stage_steps'],
+    spot_stage_steps: ['spot_fountain','spot_globe_portal'],
+    spot_telescope: ['spot_fountain']
+  },
+  zon_math_mountain: { spot_trailhead:['spot_bridge'], spot_bridge:['spot_trailhead','spot_summit'], spot_summit:['spot_bridge'] },
+  zon_lion_cafe: { spot_door:['spot_table','spot_drum'], spot_table:['spot_door','spot_drum'], spot_drum:['spot_door','spot_table'] },
+  zon_lion_gate: { spot_arrival:['spot_gate'], spot_gate:['spot_arrival'] },
+  zon_science_lab: { spot_lab_door:['spot_prism','spot_machine'], spot_prism:['spot_lab_door','spot_machine'], spot_machine:['spot_lab_door','spot_prism'] }
+};
+function route(zone_id, from, to){ // BFS over the spot graph — smallest correct routing
+  const g = SPOT_GRAPH[zone_id];
+  if (!g || !g[from] || !g[to] && from!==to) return null;
+  if (from === to) return [from];
+  const prev = { [from]: null }; const q = [from];
+  while (q.length){
+    const cur = q.shift();
+    for (const nxt of (g[cur]||[])){
+      if (nxt in prev) continue;
+      prev[nxt] = cur;
+      if (nxt === to){ const path=[to]; let p=cur; while(p){ path.unshift(p); p=prev[p]; } return path; }
+      q.push(nxt);
+    }
+  }
+  return null;
+}
 function spotsIn(zone_id){ return [...(SPOTS[zone_id]||[])]; }
 function position(store, session_id){
   const ses = store.state.sessions[session_id];
@@ -24,4 +57,4 @@ function walkTo(store, session_id, spot, mode='WALK'){
   store.emit('SESSION_EVENT', session_id, ses.player_id, { session_id, pos:spot, move_mode:mode });
   return { pos:spot, verb:mode };
 }
-module.exports = { spotsIn, walkTo, position, VERBS, SPOTS };
+module.exports = { spotsIn, walkTo, position, route, VERBS, SPOTS, SPOT_GRAPH };

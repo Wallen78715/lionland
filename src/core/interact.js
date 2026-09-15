@@ -43,6 +43,17 @@ function interact(store, session_id, object_id, verb, args = {}){
       world_response:{ animation:def.animation_hook, sound:def.sound_hook,
         line:'Far above Knowledge Tower... something twinkles. Just a story for now.' } };
   }
+  if (object_id === 'obj_lab_prism' && verb === 'TURN'){
+    return { ...result, state_after:'IDLE',
+      world_response:{ animation:def.animation_hook, sound:def.sound_hook,
+        line:'You turn the prism — white light fans into gold, blue and red across the wall! (Simplified science — the real story is even stranger.)' } };
+  }
+  if (object_id === 'obj_wonder_machine' && verb === 'ACTIVATE'){
+    if (cur === 'AWAKE') return { ...result, state_after:'AWAKE', already:true,
+      world_response:{ animation:'machine_glow', line:'The machine hums warmly, wide awake, still pointing at the Starlight Door.' } };
+    return { ...result, state_after:'ASLEEP',
+      world_response:{ line:'The machine sleeps. Three empty color slots blink slowly... it wants a pattern.' } };
+  }
   if (object_id === 'obj_cafe_drum' && verb === 'PLAY'){
     return { ...result, state_after:'IDLE',
       world_response:{ animation:def.animation_hook, sound:def.sound_hook,

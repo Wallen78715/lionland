@@ -3,14 +3,14 @@
 // state (dialogue follows state, never manufactures it); journeys are
 // session-transient by design. Rendering state is never authoritative.
 'use strict';
-const { position, walkTo } = require('./movement');
+const { position, walkTo, route } = require('./movement');
 const collection = require('./collection');
 
 const HOME = { zone_id:'zon_captain_square', spot:'spot_captain' };
 const JOURNEYS = {
   jn_telescope: {
     journey_id:'jn_telescope', zone_id:'zon_captain_square',
-    path:['spot_captain','spot_fountain','spot_telescope'],
+    destination:'spot_telescope',
     invite_known_lumen: 'Lumen told me the sky has been extra twinkly. Come — I want to show you something!',
     invite_known_bridge: 'Ever since you repaired the Star Bridge, the sky has changed. Come — I want to show you something!',
     invite_default: 'I want to show you something wonderful. Will you walk with me?',
@@ -87,7 +87,10 @@ function invite(store, session_id){
   if (c.zone_id !== j.zone_id) throw new Error('JOURNEY_NOT_AVAILABLE_HERE');
   const k = captainKnowledge(store, session_id);
   const line = k.knows_lumen ? j.invite_known_lumen : k.knows_bridge_repaired ? j.invite_known_bridge : j.invite_default;
-  emit(store, session_id, { ...c, activity:'INVITING', journey:{ journey_id:j.journey_id, stage:'INVITED', step:0 } });
+  // §2 routing fix: CURRENT POSITION -> VALID ROUTE GRAPH -> DESTINATION
+  const path = route(c.zone_id, c.spot, j.destination);
+  if (!path) throw new Error('NO_VALID_ROUTE'); // length-1 = already there; follow simply arrives
+  emit(store, session_id, { ...c, activity:'INVITING', journey:{ journey_id:j.journey_id, stage:'INVITED', step:0, path } });
   return output(line, 'CURIOUS', 'beckon');
 }
 function follow(store, session_id){
@@ -96,14 +99,14 @@ function follow(store, session_id){
   emit(store, session_id, { ...c, activity:'WALKING', journey:{ ...c.journey, stage:'WALKING' } });
   return { following:true };
 }
-function advance(store, session_id){ // one governed step along a valid path
+function advance(store, session_id){ // one governed step along the ROUTED path
   const c = captainState(store, session_id);
   if (!c.journey || c.journey.stage !== 'WALKING') throw new Error('CAPTAIN_NOT_WALKING');
   const j = JOURNEYS[c.journey.journey_id];
   const nextStep = c.journey.step + 1;
-  const spot = j.path[nextStep];
+  const spot = c.journey.path[nextStep];
   if (!spot) throw new Error('PATH_EXHAUSTED');
-  const arrived = nextStep === j.path.length - 1;
+  const arrived = nextStep === c.journey.path.length - 1;
   emit(store, session_id, { ...c, spot,
     activity: arrived ? 'AWAITING_CHILD_ACTION' : 'WALKING',
     journey:{ ...c.journey, step: nextStep, stage: arrived ? 'ARRIVED' : 'WALKING' } });

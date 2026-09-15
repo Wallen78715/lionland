@@ -14,7 +14,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, worldEvents:[] };
     for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
   }
   emit(type, subject, actor, payload, version = 1) { // §047 canonical events
@@ -54,7 +54,9 @@ const REDUCERS = {
   COMM_EVENT:      (s,e)=>{ /* evidence only — intent id + decision, no dossier (§075) */ },
   OBJECT_EVENT:    (s,e)=>{ const prev=s.objects[e.payload.key]||{}; s.objects[e.payload.key]={...prev, ...e.payload, at:e.timestamp}; delete s.objects[e.payload.key].key; },
   COLLECTION_EVENT:(s,e)=>{ (s.collections[e.payload.player_id]=s.collections[e.payload.player_id]||{})[e.payload.lion_id]={state:e.payload.state, at:e.timestamp}; },
-  CAPTAIN_EVENT:   (s,e)=>{ s.captain[e.payload.session_id]=e.payload.state; }
+  CAPTAIN_EVENT:   (s,e)=>{ s.captain[e.payload.session_id]=e.payload.state; },
+  ADVENTURE_EVENT: (s,e)=>{ s.adventures[e.payload.key]={status:e.payload.status, stage:e.payload.stage, at:e.timestamp}; },
+  ZONE_OVERRIDE:   (s,e)=>{ s.zoneOverrides[e.payload.zone_id]={state:e.payload.state, provenance:e.payload.provenance, at:e.timestamp}; }
 };
 
 module.exports = { Store };

@@ -551,7 +551,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, worldEvents:[] };
     for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
   }
   emit(type, subject, actor, payload, version = 1) { // §047 canonical events
@@ -591,7 +591,9 @@ const REDUCERS = {
   COMM_EVENT:      (s,e)=>{ /* evidence only — intent id + decision, no dossier (§075) */ },
   OBJECT_EVENT:    (s,e)=>{ const prev=s.objects[e.payload.key]||{}; s.objects[e.payload.key]={...prev, ...e.payload, at:e.timestamp}; delete s.objects[e.payload.key].key; },
   COLLECTION_EVENT:(s,e)=>{ (s.collections[e.payload.player_id]=s.collections[e.payload.player_id]||{})[e.payload.lion_id]={state:e.payload.state, at:e.timestamp}; },
-  CAPTAIN_EVENT:   (s,e)=>{ s.captain[e.payload.session_id]=e.payload.state; }
+  CAPTAIN_EVENT:   (s,e)=>{ s.captain[e.payload.session_id]=e.payload.state; },
+  ADVENTURE_EVENT: (s,e)=>{ s.adventures[e.payload.key]={status:e.payload.status, stage:e.payload.stage, at:e.timestamp}; },
+  ZONE_OVERRIDE:   (s,e)=>{ s.zoneOverrides[e.payload.zone_id]={state:e.payload.state, provenance:e.payload.provenance, at:e.timestamp}; }
 };
 
 module.exports = { Store };
@@ -714,10 +716,15 @@ const GRAPH = require('../../world/world-graph.json');
 function zones() { return GRAPH.zones.map(z => ({ ...z })); }
 function zone(zone_id) { return GRAPH.zones.find(z => z.zone_id === zone_id) ?? null; }
 
+function zoneState(store, zone_id){ // §13 world consequence: canonical overrides beat static canon
+  const ov = store?.state?.zoneOverrides?.[zone_id];
+  const z = zone(zone_id);
+  return ov ? { ...z, state: ov.state, override_provenance: ov.provenance } : z;
+}
 function enterZone(store, session_id, zone_id) {
   const ses = assertActive(store, session_id); // authority at the boundary (§051)
   require('./session').assertPlayable(store, session_id); // §16 live parent policy
-  const z = zone(zone_id);
+  const z = zoneState(store, zone_id);
   if (!z) throw new Error('UNKNOWN_ZONE');
   if (z.state !== 'OPEN') throw new Error(`ZONE_NOT_OPEN: ${z.state}`); // COMING_SOON means not implemented
   const subj = store.state.subjects[ses.subject_id];
@@ -741,7 +748,7 @@ function worldMap(store, session_id) {
           : 'AVAILABLE'
   }));
 }
-module.exports = { zones, zone, enterZone, worldMap };
+module.exports = { zoneState, zones, zone, enterZone, worldMap };
 
 };
 __m["src/core/captain.js"] = function(module, exports, require){
@@ -1103,7 +1110,7 @@ __m["src/core/worldspace.js"] = function(module, exports, require){
 // discovery. Availability truth composed from zone state + player history.
 'use strict';
 const SPACE = require('../../world/world-space.json');
-const { zone } = require('./worldgraph');
+const { zone, zoneState } = require('./worldgraph');
 
 function adjacency(){
   const adj = {};
@@ -1119,7 +1126,7 @@ function spatialMap(store, session_id){
   const visited = new Set(ses.zone_history || []);
   const subj = store.state.subjects[ses.subject_id];
   const placesOut = SPACE.places.map(p => {
-    const z = zone(p.zone_id);
+    const z = zoneState(store, p.zone_id);
     let status;
     if (z.state !== 'OPEN') status = z.state;                       // COMING_SOON honest
     else if (visited.has(p.zone_id)) status = 'DISCOVERED';
@@ -1128,7 +1135,12 @@ function spatialMap(store, session_id){
     return { zone_id:p.zone_id, name:z.name, region:p.region, coords:p.coords,
              landmark:p.landmark, status, here: ses.zone_id===p.zone_id };
   });
-  return { regions: SPACE.regions, places: placesOut, paths: SPACE.paths,
+  // §15/§16: secrets stay hidden until canonically revealed — record existence never reveals
+  const secrets = [];
+  const adv = store.state.adventures[`${ses.player_id}:adv_starlight`];
+  if (adv?.status === 'COMPLETED') secrets.push({ secret_id:'sec_starlight_door', name:'The Starlight Door',
+    state:'VISIBLE', note:'Revealed by The Secret of the Starlight. Not yet enterable.' });
+  return { regions: SPACE.regions, places: placesOut, paths: SPACE.paths, secrets,
            horizon: SPACE.horizon_concepts.map(c=>({ ...c })) }; // CONCEPT_ONLY stays labeled
 }
 module.exports = { spatialMap, neighbors, place, SPACE };
@@ -1235,6 +1247,21 @@ const OBJECTS = {
     animation_hook:'drum_bounce', sound_hook:'drum_tap', mission_hook:null,
     learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
   }
+  ,obj_wonder_machine: {
+    object_id:'obj_wonder_machine', zone_id:'zon_science_lab', object_type:'machine',
+    spot:'spot_machine', interaction_capabilities:['ACTIVATE'], age_policy:'ALL',
+    authority:'adventure_engine', required_state:{ ASLEEP:'AWAKE' }, initial:'ASLEEP',
+    animation_hook:'machine_glow', sound_hook:'deep_hum',
+    mission_hook:null, learning_hook:'adv_starlight', evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_lab_prism: {
+    object_id:'obj_lab_prism', zone_id:'zon_science_lab', object_type:'prism',
+    spot:'spot_prism', interaction_capabilities:['TURN'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'rainbow_sweep', sound_hook:'glass_chime',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1,
+    truth:'SIMPLIFIED_MODEL: white light splitting into colors — simplified for children; not a reviewed physics simulation'
+  }
 };
 function objectDef(id){ const o=OBJECTS[id]; if(!o) throw new Error('UNKNOWN_OBJECT'); return o; }
 function objectState(store, session_or_player, object_id){
@@ -1254,9 +1281,42 @@ const SPOTS = {
   zon_captain_square: ['spot_fountain','spot_captain','spot_cafe_door','spot_mountain_path','spot_globe_portal','spot_stage_steps','spot_telescope'],
   zon_math_mountain:  ['spot_trailhead','spot_bridge','spot_summit'],
   zon_lion_cafe:      ['spot_door','spot_table','spot_drum'],
-  zon_world_explorer: ['spot_globe']
+  zon_world_explorer: ['spot_globe'],
+  zon_science_lab:    ['spot_lab_door','spot_prism','spot_machine']
 };
-const VERBS = ['WALK','SIT','STOP'];
+const VERBS = ['WALK','RUN','SIT','STOP'];
+// LL-F-002E §2 — spot adjacency per zone (node/path world; no fake continuous nav)
+const SPOT_GRAPH = {
+  zon_captain_square: {
+    spot_fountain: ['spot_captain','spot_cafe_door','spot_mountain_path','spot_globe_portal','spot_stage_steps','spot_telescope'],
+    spot_captain: ['spot_fountain'],
+    spot_cafe_door: ['spot_fountain'],
+    spot_mountain_path: ['spot_fountain'],
+    spot_globe_portal: ['spot_fountain','spot_stage_steps'],
+    spot_stage_steps: ['spot_fountain','spot_globe_portal'],
+    spot_telescope: ['spot_fountain']
+  },
+  zon_math_mountain: { spot_trailhead:['spot_bridge'], spot_bridge:['spot_trailhead','spot_summit'], spot_summit:['spot_bridge'] },
+  zon_lion_cafe: { spot_door:['spot_table','spot_drum'], spot_table:['spot_door','spot_drum'], spot_drum:['spot_door','spot_table'] },
+  zon_lion_gate: { spot_arrival:['spot_gate'], spot_gate:['spot_arrival'] },
+  zon_science_lab: { spot_lab_door:['spot_prism','spot_machine'], spot_prism:['spot_lab_door','spot_machine'], spot_machine:['spot_lab_door','spot_prism'] }
+};
+function route(zone_id, from, to){ // BFS over the spot graph — smallest correct routing
+  const g = SPOT_GRAPH[zone_id];
+  if (!g || !g[from] || !g[to] && from!==to) return null;
+  if (from === to) return [from];
+  const prev = { [from]: null }; const q = [from];
+  while (q.length){
+    const cur = q.shift();
+    for (const nxt of (g[cur]||[])){
+      if (nxt in prev) continue;
+      prev[nxt] = cur;
+      if (nxt === to){ const path=[to]; let p=cur; while(p){ path.unshift(p); p=prev[p]; } return path; }
+      q.push(nxt);
+    }
+  }
+  return null;
+}
 function spotsIn(zone_id){ return [...(SPOTS[zone_id]||[])]; }
 function position(store, session_id){
   const ses = store.state.sessions[session_id];
@@ -1272,7 +1332,7 @@ function walkTo(store, session_id, spot, mode='WALK'){
   store.emit('SESSION_EVENT', session_id, ses.player_id, { session_id, pos:spot, move_mode:mode });
   return { pos:spot, verb:mode };
 }
-module.exports = { spotsIn, walkTo, position, VERBS, SPOTS };
+module.exports = { spotsIn, walkTo, position, route, VERBS, SPOTS, SPOT_GRAPH };
 
 };
 __m["src/core/interact.js"] = function(module, exports, require){
@@ -1320,6 +1380,17 @@ function interact(store, session_id, object_id, verb, args = {}){
     return { ...result, state_after:'IDLE',
       world_response:{ animation:def.animation_hook, sound:def.sound_hook,
         line:'Far above Knowledge Tower... something twinkles. Just a story for now.' } };
+  }
+  if (object_id === 'obj_lab_prism' && verb === 'TURN'){
+    return { ...result, state_after:'IDLE',
+      world_response:{ animation:def.animation_hook, sound:def.sound_hook,
+        line:'You turn the prism — white light fans into gold, blue and red across the wall! (Simplified science — the real story is even stranger.)' } };
+  }
+  if (object_id === 'obj_wonder_machine' && verb === 'ACTIVATE'){
+    if (cur === 'AWAKE') return { ...result, state_after:'AWAKE', already:true,
+      world_response:{ animation:'machine_glow', line:'The machine hums warmly, wide awake, still pointing at the Starlight Door.' } };
+    return { ...result, state_after:'ASLEEP',
+      world_response:{ line:'The machine sleeps. Three empty color slots blink slowly... it wants a pattern.' } };
   }
   if (object_id === 'obj_cafe_drum' && verb === 'PLAY'){
     return { ...result, state_after:'IDLE',
@@ -1615,14 +1686,14 @@ __m["src/core/captain-presence.js"] = function(module, exports, require){
 // state (dialogue follows state, never manufactures it); journeys are
 // session-transient by design. Rendering state is never authoritative.
 'use strict';
-const { position, walkTo } = require('./movement');
+const { position, walkTo, route } = require('./movement');
 const collection = require('./collection');
 
 const HOME = { zone_id:'zon_captain_square', spot:'spot_captain' };
 const JOURNEYS = {
   jn_telescope: {
     journey_id:'jn_telescope', zone_id:'zon_captain_square',
-    path:['spot_captain','spot_fountain','spot_telescope'],
+    destination:'spot_telescope',
     invite_known_lumen: 'Lumen told me the sky has been extra twinkly. Come — I want to show you something!',
     invite_known_bridge: 'Ever since you repaired the Star Bridge, the sky has changed. Come — I want to show you something!',
     invite_default: 'I want to show you something wonderful. Will you walk with me?',
@@ -1699,7 +1770,10 @@ function invite(store, session_id){
   if (c.zone_id !== j.zone_id) throw new Error('JOURNEY_NOT_AVAILABLE_HERE');
   const k = captainKnowledge(store, session_id);
   const line = k.knows_lumen ? j.invite_known_lumen : k.knows_bridge_repaired ? j.invite_known_bridge : j.invite_default;
-  emit(store, session_id, { ...c, activity:'INVITING', journey:{ journey_id:j.journey_id, stage:'INVITED', step:0 } });
+  // §2 routing fix: CURRENT POSITION -> VALID ROUTE GRAPH -> DESTINATION
+  const path = route(c.zone_id, c.spot, j.destination);
+  if (!path) throw new Error('NO_VALID_ROUTE'); // length-1 = already there; follow simply arrives
+  emit(store, session_id, { ...c, activity:'INVITING', journey:{ journey_id:j.journey_id, stage:'INVITED', step:0, path } });
   return output(line, 'CURIOUS', 'beckon');
 }
 function follow(store, session_id){
@@ -1708,14 +1782,14 @@ function follow(store, session_id){
   emit(store, session_id, { ...c, activity:'WALKING', journey:{ ...c.journey, stage:'WALKING' } });
   return { following:true };
 }
-function advance(store, session_id){ // one governed step along a valid path
+function advance(store, session_id){ // one governed step along the ROUTED path
   const c = captainState(store, session_id);
   if (!c.journey || c.journey.stage !== 'WALKING') throw new Error('CAPTAIN_NOT_WALKING');
   const j = JOURNEYS[c.journey.journey_id];
   const nextStep = c.journey.step + 1;
-  const spot = j.path[nextStep];
+  const spot = c.journey.path[nextStep];
   if (!spot) throw new Error('PATH_EXHAUSTED');
-  const arrived = nextStep === j.path.length - 1;
+  const arrived = nextStep === c.journey.path.length - 1;
   emit(store, session_id, { ...c, spot,
     activity: arrived ? 'AWAITING_CHILD_ACTION' : 'WALKING',
     journey:{ ...c.journey, step: nextStep, stage: arrived ? 'ARRIVED' : 'WALKING' } });
@@ -1732,6 +1806,149 @@ function resolveJourney(store, session_id){ // call after the child performed th
   return output(k.knows_lumen ? j.react_known_lumen : j.react_default, 'CELEBRATING', 'happy_bounce');
 }
 module.exports = { captainState, near, awareness, captainKnowledge, interactionWheel, talk, invite, follow, advance, resolveJourney, JOURNEYS, defaultState };
+
+};
+__m["src/core/adventure.js"] = function(module, exports, require){
+// LL-F-002E §3/§4 — ADVENTURE ENGINE + "The Secret of the Starlight"
+// (title: CREATIVE PROPOSAL). Reusable stage machine above missions; every
+// consequence is canonical; presentation derives from state; Lumen and
+// Captain participate but NEVER grant progression.
+'use strict';
+const collection = require('./collection');
+const { position } = require('./movement');
+const { assertPlayable } = require('./session');
+
+const ADVENTURES = {
+  adv_starlight: {
+    adventure_id:'adv_starlight',
+    title:'The Secret of the Starlight', title_status:'CREATIVE_PROPOSAL',
+    eligibility: (store, ses) => collection.discovered(store, ses.player_id, 'col_lumen'),
+    stages: [
+      { stage_id:'stg_flicker', zone:'zon_captain_square', spot:'spot_fountain',
+        name:'The Flicker',
+        lumen_at:'spot_fountain',
+        clue:'Lumen circles the fountain, flickering like a worried candle. Its hum has gone wobbly.',
+        action:'COMFORT_LUMEN' },
+      { stage_id:'stg_bridge', zone:'zon_math_mountain', spot:'spot_bridge',
+        name:'The Bridge Listens',
+        lumen_at:'spot_bridge',
+        clue:'At the Star Bridge, Lumen hums three notes at the stars \u2014 and three colors answer: a pattern!',
+        action:'HEAR_PATTERN' },
+      { stage_id:'stg_wonderlab', zone:'zon_science_lab', spot:'spot_machine',
+        name:'The Wonder Machine',
+        lumen_at:'spot_machine',
+        clue:'Inside The Wonder Lab, an old starlight machine wakes when Lumen comes near. It wants the pattern.',
+        action:'SOLVE_EXPERIMENT' }
+    ],
+    completion_badge:'starlight_keeper'
+  }
+};
+// engine-side experiment truth: the pattern NEVER travels to the client (§30)
+const PATTERNS = { YOUNG:['GOLD','BLUE','GOLD'], OLDER:['BLUE','GOLD','RED','BLUE'] };
+const COLORS = ['GOLD','BLUE','RED'];
+
+function key(ses){ return `${ses.player_id}:adv_starlight`; }
+function state(store, session_id){
+  const ses = assertPlayable(store, session_id); // §23 parent authority bites everywhere
+  const a = ADVENTURES.adv_starlight;
+  const rec = store.state.adventures[key(ses)];
+  if (rec) return { ...rec, adventure_id:a.adventure_id, title:a.title, title_status:a.title_status };
+  return { status: a.eligibility(store, ses) ? 'AVAILABLE' : 'INELIGIBLE', stage: null,
+           adventure_id:a.adventure_id, title:a.title, title_status:a.title_status };
+}
+function currentStage(store, session_id){
+  const st = state(store, session_id);
+  if (st.status !== 'STARTED') return null;
+  return ADVENTURES.adv_starlight.stages.find(s => s.stage_id === st.stage) ?? null;
+}
+function lumenPresence(store, session_id){ // §10 presentation state derives from canon
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state !== 'ACTIVE') return null;
+  if (!collection.discovered(store, ses.player_id, 'col_lumen')) return null;
+  const st = state(store, session_id);
+  if (st.status === 'STARTED'){
+    const stg = currentStage(store, session_id);
+    if (stg && ses.zone_id === stg.zone) return { at: stg.lumen_at, mood:'URGENT', stage: stg.stage_id };
+  }
+  if (st.status === 'COMPLETED' && ses.zone_id === 'zon_science_lab') return { at:'spot_machine', mood:'JOYFUL', stage:null };
+  if (ses.zone_id === 'zon_captain_square') return { at:'spot_fountain', mood:'CALM', stage:null };
+  return null;
+}
+function discover(store, session_id){ // Captain notices; the child learns an adventure exists
+  const ses = assertPlayable(store, session_id);
+  const st = state(store, session_id);
+  if (st.status === 'INELIGIBLE') throw new Error('ADVENTURE_NOT_ELIGIBLE');
+  if (st.status !== 'AVAILABLE') return { already:true, status: st.status };
+  store.emit('ADVENTURE_EVENT', 'adv_starlight', ses.player_id, { key:key(ses), status:'DISCOVERED', stage:null });
+  return { status:'DISCOVERED',
+    captain:'Something is wrong with the starlight, little lion. Lumen has been flickering all morning. Will you help us?' };
+}
+function start(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const st = state(store, session_id);
+  if (st.status === 'STARTED') return { already:true, stage: st.stage };
+  if (st.status !== 'DISCOVERED') throw new Error('ADVENTURE_NOT_DISCOVERED');
+  store.emit('ADVENTURE_EVENT', 'adv_starlight', ses.player_id, { key:key(ses), status:'STARTED', stage:'stg_flicker' });
+  return { status:'STARTED', stage:'stg_flicker' };
+}
+function stageAction(store, session_id, action, args = {}){
+  const ses = assertPlayable(store, session_id);
+  const stg = currentStage(store, session_id);
+  if (!stg) throw new Error('NO_ACTIVE_STAGE');
+  if (ses.zone_id !== stg.zone) throw new Error('WRONG_ZONE_FOR_STAGE');
+  if (position(store, session_id) !== stg.spot) throw new Error('TOO_FAR_AWAY: walk closer first');
+  if (action !== stg.action) throw new Error('WRONG_STAGE_ACTION');
+  if (action === 'COMFORT_LUMEN'){
+    return completeStage(store, ses, stg, {
+      lumen:'Lumen presses its warm head against your paw. The flicker steadies... a little. It looks toward the mountains.',
+      captain:'It wants to show us something at the Star Bridge. Lead on, brave lion!' });
+  }
+  if (action === 'HEAR_PATTERN'){
+    const band = store.state.subjects[ses.subject_id].band;
+    const pat = PATTERNS[band === 'OLDER' ? 'OLDER' : 'YOUNG'];
+    const r = completeStage(store, ses, stg, {
+      lumen:'Lumen hums, and the stars answer in colors!',
+      captain:'A color pattern! The old Wonder Lab has a machine that speaks starlight. It has been asleep for years \u2014 let us wake it!' });
+    return { ...r, pattern_shown: pat }; // shown ONCE here as world behavior; the machine itself never echoes it
+  }
+  if (action === 'SOLVE_EXPERIMENT'){
+    const band = store.state.subjects[ses.subject_id].band;
+    const pat = PATTERNS[band === 'OLDER' ? 'OLDER' : 'YOUNG'];
+    const guess = args.sequence ?? [];
+    if (guess.length !== pat.length || !guess.every(c => COLORS.includes(c))) {
+      return { correct:false, safe_response:'The machine burps a friendly cloud of sparkles and resets. Try a full pattern!' }; // §21 failure is play
+    }
+    if (!guess.every((c,i) => c === pat[i])) {
+      return { correct:false, safe_response:'Colors swirl, mix into a silly rainbow puddle of light, and drain away. Lumen giggles. Try again!' };
+    }
+    const r = completeStage(store, ses, stg, {
+      lumen:'Lumen spins through the beam, blazing like a tiny sun!',
+      captain:'You woke the starlight machine! Look \u2014 it is pointing at something... a door made of starlight, past the mist!' });
+    return { correct:true, ...r };
+  }
+  throw new Error('UNKNOWN_STAGE_ACTION');
+}
+function completeStage(store, ses, stg, reactions){
+  const a = ADVENTURES.adv_starlight;
+  const idx = a.stages.findIndex(s => s.stage_id === stg.stage_id);
+  const next = a.stages[idx+1];
+  if (next){
+    store.emit('ADVENTURE_EVENT', 'adv_starlight', ses.player_id, { key:key(ses), status:'STARTED', stage:next.stage_id });
+    // §13 world consequence: completing the bridge stage OPENS The Wonder Lab canonically
+    if (stg.stage_id === 'stg_bridge' && !store.state.zoneOverrides['zon_science_lab']){
+      store.emit('ZONE_OVERRIDE', 'zon_science_lab', ses.player_id, { zone_id:'zon_science_lab', state:'OPEN', provenance:'ADVENTURE_UNLOCK:adv_starlight' });
+    }
+    return { stage_completed: stg.stage_id, next_stage: next.stage_id, reactions };
+  }
+  store.emit('ADVENTURE_EVENT', 'adv_starlight', ses.player_id, { key:key(ses), status:'COMPLETED', stage:null });
+  // machine stays awake forever (object consequence) + reward via the CANONICAL
+  // idempotent grant path (§057 grants map — duplicate grant impossible)
+  store.emit('OBJECT_EVENT', 'obj_wonder_machine', ses.player_id, { key:`${ses.player_id}:obj_wonder_machine`, state:'AWAKE' });
+  store.emit('PROGRESS_GRANTED', ses.player_id, 'system', { player_id:ses.player_id,
+    grant_id:`grant_${ses.player_id}_adv_starlight`, stars:2, badge:a.completion_badge });
+  return { stage_completed: stg.stage_id, adventure_completed:true, reactions };
+}
+module.exports = { ADVENTURES, state, currentStage, lumenPresence, discover, start, stageAction, COLORS };
 
 };
 
@@ -1764,6 +1981,7 @@ globalThis.LionLand = {
   discovery: __require('.', './src/core/discovery.js'),
   realityBridge: __require('.', './src/core/reality-bridge.js'),
   captainPresence: __require('.', './src/core/captain-presence.js'),
+  adventure: __require('.', './src/core/adventure.js'),
   policy: {
     agebands: __require('.', './src/policy/agebands.js'),
     communication: __require('.', './src/policy/communication.js'),
