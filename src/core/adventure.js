@@ -137,4 +137,13 @@ function completeStage(store, ses, stg, reactions){
     grant_id:`grant_${ses.player_id}_adv_starlight`, stars:2, badge:a.completion_badge });
   return { stage_completed: stg.stage_id, adventure_completed:true, reactions };
 }
-module.exports = { ADVENTURES, state, currentStage, lumenPresence, discover, start, stageAction, COLORS };
+// §22 accessibility: memory must not gate the adventure — Lumen re-hums the
+// pattern, but ONLY while the lab stage is active (earned, governed re-show).
+function hummedPattern(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const stg = currentStage(store, session_id);
+  if (!stg || stg.stage_id !== 'stg_wonderlab') throw new Error('LUMEN_HAS_NOTHING_TO_HUM');
+  const band = store.state.subjects[ses.subject_id].band;
+  return { pattern: PATTERNS[band === 'OLDER' ? 'OLDER' : 'YOUNG'] };
+}
+module.exports = { ADVENTURES, state, currentStage, lumenPresence, discover, start, stageAction, hummedPattern, COLORS };

@@ -86,6 +86,7 @@ test('GOLDEN GREAT ADVENTURE: notice → Lumen → discover → stages across th
   assert.equal(miss.correct, false);
   assert.match(miss.safe_response, /silly rainbow/);
   assert.equal(objectState(store, w.player_id, 'obj_wonder_machine'), 'ASLEEP'); // nothing changed
+  assert.deepEqual(adv.hummedPattern(store, w.session_id).pattern, ['GOLD','BLUE','GOLD']); // §22 re-hum during lab stage only
   const hit = adv.stageAction(store, w.session_id, 'SOLVE_EXPERIMENT', { sequence:['GOLD','BLUE','GOLD'] });
   assert.equal(hit.correct, true);
   assert.equal(hit.adventure_completed, true);
@@ -99,6 +100,7 @@ test('GOLDEN GREAT ADVENTURE: notice → Lumen → discover → stages across th
   const sec = worldspace.spatialMap(store, w.session_id).secrets;
   assert.equal(sec[0].secret_id, 'sec_starlight_door');
   assert.throws(() => adv.stageAction(store, w.session_id, 'SOLVE_EXPERIMENT', { sequence:['GOLD','BLUE','GOLD'] }), /NO_ACTIVE_STAGE/);
+  assert.throws(() => adv.hummedPattern(store, w.session_id), /LUMEN_HAS_NOTHING_TO_HUM/); // re-hum dies with the stage
   assert.equal(store.state.progress[w.player_id].stars, starsAfter);
 
   // §24 restart: adventure COMPLETED, lab still OPEN, machine still AWAKE, secret still visible

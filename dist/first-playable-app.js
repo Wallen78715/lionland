@@ -13,7 +13,7 @@ const app = {
   look: { fur:'golden', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy' },
   flag: null, name:'', age:7, tab:'world', screen:'opening', nameNote:null, pose:'stand', facing:1, activeSubject:null,
   cafeGuest:null, lastBubble:null, celebrating:false,
-  arrival:null, squareView:'plaza', bridgeFizzle:false, discPanel:null, discFizzle:false, capLine:null, capBusy:false, moveMode:'WALK', teleLine:null, expState:'pick', expCC:null, expBrief:null
+  arrival:null, squareView:'plaza', bridgeFizzle:false, discPanel:null, discFizzle:false, capLine:null, capBusy:false, moveMode:'WALK', advSeq:[], advFizzle:false, advNote:null, patternPeek:null, teleLine:null, expState:'pick', expCC:null, expBrief:null
 };
 app.parent_id = L.parent.createParent(app.store);
 
@@ -131,6 +131,26 @@ function silhouetteSVG(size=84){
     <text x="60" y="66" text-anchor="middle" font-size="26" fill="#26323C" font-weight="800">?</text>
   </svg>`;
 }
+function lumenMini(x, y, mood){
+  const glow = mood==='JOYFUL' ? '#FFD97A' : mood==='URGENT' ? '#FFE9A8' : '#FFF3D6';
+  const cls = mood==='URGENT' ? 'fadein' : '';
+  return `<g class="${cls}" transform="translate(${x},${y}) scale(.34)" aria-label="Lumen the Star Lion">
+    <circle cx="0" cy="0" r="34" fill="${glow}" opacity=".45"/>
+    <circle cx="0" cy="0" r="24" fill="#FFE9A8"/><circle cx="0" cy="2" r="15" fill="#FFF7E8"/>
+    <circle cx="-6" cy="-2" r="2.6" fill="#B98A2E"/><circle cx="6" cy="-2" r="2.6" fill="#B98A2E"/>
+    <path d="M-5 7 q5 5 10 0" stroke="#B98A2E" stroke-width="2.6" fill="none"/>
+    <path d="M0 -32 l2.5 6 h6 l-5 4 1.5 6 -5 -3.5 -5 3.5 1.5 -6 -5 -4 h6 Z" fill="#FFC94D"/>
+  </g>`;
+}
+function lumenInScene(zone){
+  try{
+    const lp = L.adventure.lumenPresence(app.store, app.session_id);
+    if (!lp) return '';
+    const xy = SPOTXY[zone] && SPOTXY[zone][lp.at];
+    if (!xy) return '';
+    return lumenMini(xy[0]+22, xy[1]-26, lp.mood);
+  }catch(e){ return ''; }
+}
 function captainSays(text){
   return `<div class="captain-says">${captainSVG(56)}<div><span class="who">Captain Commander</span><div class="words">${esc(text)}</div></div></div>`;
 }
@@ -141,7 +161,8 @@ const SPOTXY = {
   zon_captain_square: { spot_fountain:[215,262], spot_captain:[188,238], spot_cafe_door:[92,258], spot_mountain_path:[62,170], spot_globe_portal:[368,132], spot_stage_steps:[342,262], spot_telescope:[300,180] },
   zon_math_mountain:  { spot_trailhead:[110,265], spot_bridge:[232,196], spot_summit:[152,120] },
   zon_lion_cafe:      { spot_door:[215,268], spot_table:[140,250], spot_drum:[300,250] },
-  zon_world_explorer: { spot_globe:[215,250] }
+  zon_world_explorer: { spot_globe:[215,250] },
+  zon_science_lab: { spot_lab_door:[215,272], spot_prism:[110,226], spot_machine:[290,214] }
 };
 /* what you can do where you stand (labels only — the engine decides) */
 const SPOTACTIONS = {
@@ -154,15 +175,20 @@ const SPOTACTIONS = {
   spot_globe_portal:[{label:'Sail to World Explorer', run:"ui.goZone('zon_world_explorer')"}],
   spot_stage_steps: [{label:'Peek at Captain Stage', run:"ui.tryLocked('Captain Stage','COMING_SOON')"}],
   spot_telescope:   [{label:'Look through the telescope', run:"ui.useObject('obj_square_telescope','LOOK')"}],
-  spot_fountain:    [{label:'Make a wish', run:"ui.wish()"}],
-  spot_bridge:      [],
+  spot_fountain:    [{label:'Make a wish', run:"ui.wish()"},
+                     {label:'\u{1F31F} Comfort Lumen', run:"ui.advAction('COMFORT_LUMEN')", when:()=>{try{const st=L.adventure.currentStage(app.store, app.session_id); return st && st.stage_id==='stg_flicker';}catch(e){return false;}}}],
+  spot_bridge:      [{label:'\u{1F31F} Listen with Lumen', run:"ui.advAction('HEAR_PATTERN')", when:()=>{try{const st=L.adventure.currentStage(app.store, app.session_id); return st && st.stage_id==='stg_bridge';}catch(e){return false;}}}],
   spot_summit:      [{label:'Look at the glitter', run:"ui.openEncounter()", when:()=>!!L.discovery.activeClue(app.store, app.session_id)},
                      {label:'Visit Lumen', run:"ui.greetLumen()", when:()=>L.collection.discovered(app.store, app.player_id, 'col_lumen')}],
-  spot_trailhead:   [{label:'Walk to the Star Bridge', run:"ui.walk('spot_bridge')"}],
+  spot_trailhead:   [{label:'Walk to the Star Bridge', run:"ui.walk('spot_bridge')"},
+                     {label:'Path to The Wonder Lab', run:"ui.goZone('zon_science_lab')", when:()=>{try{return L.world.zoneState(app.store,'zon_science_lab').state==='OPEN';}catch(e){return false;}}}],
   spot_door:        [{label:'Find a table', run:"ui.walk('spot_table')"}],
   spot_table:       [],
   spot_drum:        [{label:'Play the drum', run:"ui.useObject('obj_cafe_drum','PLAY')"}],
-  spot_globe:       []
+  spot_globe:       [],
+  spot_lab_door:    [],
+  spot_prism:       [{label:'Turn the prism', run:"ui.useObject('obj_lab_prism','TURN')"}],
+  spot_machine:     [{label:'Touch the machine', run:"ui.useObject('obj_wonder_machine','ACTIVATE')", when:()=>{try{return !L.adventure.currentStage(app.store, app.session_id) || L.adventure.currentStage(app.store, app.session_id).stage_id!=='stg_wonderlab';}catch(e){return true;}}}]
 };
 
 /* ---------- scenes ---------- */
@@ -220,7 +246,7 @@ function squareScene(){
     <rect x="74" y="232" width="20" height="26" rx="4" fill="#5A3A12"/>
     <rect x="316" y="212" width="52" height="48" rx="9" fill="#2C5568"/><path d="M310 214 l32 -26 l32 26 Z" fill="#1B3A4B"/><circle cx="342" cy="232" r="8" fill="#FFC94D"/>
     <g transform="translate(300,180)"><rect x="-3" y="-2" width="6" height="26" rx="3" fill="#5A6B7A"/><rect x="-14" y="-16" width="30" height="10" rx="5" transform="rotate(-30)" fill="#2C5568"/><circle cx="0" cy="26" r="4" fill="#43535F"/></g>
-    ${L.collection.discovered(app.store, app.player_id, 'col_lumen') ? '<g transform="translate(240,236) scale(.4)"><circle cx="0" cy="0" r="30" fill="#FFE9A8"/><circle cx="0" cy="2" r="20" fill="#FFF7E8"/><circle cx="-7" cy="-2" r="3" fill="#B98A2E"/><circle cx="7" cy="-2" r="3" fill="#B98A2E"/><path d="M-6 8 q6 6 12 0" stroke="#B98A2E" stroke-width="3" fill="none"/><path d="M0 -34 l2 5 h5 l-4 3 1 5 -4 -3 -4 3 1 -5 -4 -3 h5 Z" fill="#FFC94D"/></g>' : ''}
+    ${lumenInScene('zon_captain_square')}
     ${(function(){
       try{
         const c = L.captainPresence.captainState(app.store, app.session_id);
@@ -246,9 +272,32 @@ function mountainScene(){
     ${L.collection.discovered(app.store, app.player_id, 'col_lumen')
       ? '<g transform="translate(150,96) scale(.45)"><circle cx="0" cy="0" r="30" fill="#FFE9A8"/><circle cx="0" cy="2" r="20" fill="#FFF7E8"/><circle cx="-7" cy="-2" r="3" fill="#B98A2E"/><circle cx="7" cy="-2" r="3" fill="#B98A2E"/><path d="M-6 8 q6 6 12 0" stroke="#B98A2E" stroke-width="3" fill="none"/></g>'
       : (L.discovery.activeClue(app.store, app.session_id) ? '<g class="fadein"><circle cx="150" cy="98" r="7" fill="#FFC94D" opacity=".9"/><circle cx="150" cy="98" r="13" fill="none" stroke="#FFC94D" stroke-width="2" opacity=".5"/></g>' : '')}
-    ${spotMarker('zon_math_mountain','spot_summit')}${spotMarker('zon_math_mountain','spot_bridge')}${spotMarker('zon_math_mountain','spot_trailhead')}
+    ${lumenInScene('zon_math_mountain')}${spotMarker('zon_math_mountain','spot_summit')}${spotMarker('zon_math_mountain','spot_bridge')}${spotMarker('zon_math_mountain','spot_trailhead')}
     ${lionAt('zon_math_mountain')}
   `);
+}
+function labScene(){
+  const awake = objState('obj_wonder_machine')==='AWAKE';
+  return `<svg viewBox="0 0 430 300" aria-label="The Wonder Lab">
+    <rect width="430" height="300" fill="#141F2E"/>
+    <path d="M55 120 a160 120 0 0 1 320 0 l0 160 l-320 0 Z" fill="#1C2C40"/>
+    <path d="M75 122 a140 104 0 0 1 280 0" fill="none" stroke="#3D5A78" stroke-width="4"/>
+    <circle cx="120" cy="60" r="2" fill="#FFF3D6"/><circle cx="300" cy="44" r="2.4" fill="#FFF3D6"/><circle cx="215" cy="30" r="1.8" fill="#FFF3D6"/>
+    <g transform="translate(110,226)"><path d="M-16 12 L0 -18 L16 12 Z" fill="#9FD4E8" opacity=".9"/><path d="M0 -18 L16 12 L8 12 Z" fill="#CFEFFB" opacity=".7"/></g>
+    ${awake? '<path d="M126 216 L180 190 L260 196" stroke="#FFF7E8" stroke-width="3" opacity=".8"/><path d="M180 190 L200 170" stroke="#FFC94D" stroke-width="3"/><path d="M180 190 L206 186" stroke="#6FA8FF" stroke-width="3"/><path d="M180 190 L204 200" stroke="#FF7B6B" stroke-width="3"/>' : ''}
+    <g transform="translate(290,214)">
+      <rect x="-34" y="-38" width="68" height="66" rx="12" fill="#2C4258"/>
+      <circle cx="0" cy="-10" r="16" fill="${awake?'#FFE9A8':'#22344A'}" stroke="#3D5A78" stroke-width="3"/>
+      <circle cx="-18" cy="16" r="6" fill="${awake?'#FFC94D':'#33475F'}"/>
+      <circle cx="0" cy="16" r="6" fill="${awake?'#6FA8FF':'#33475F'}"/>
+      <circle cx="18" cy="16" r="6" fill="${awake?'#FF7B6B':'#33475F'}"/>
+      ${awake? '<path d="M0 -26 L34 -78 L60 -66" stroke="#FFF3D6" stroke-width="2.5" stroke-dasharray="2 5" opacity=".9"/><g transform="translate(64,-74)"><path d="M-8 10 a8 10 0 0 1 16 0 Z" fill="none" stroke="#FFE9A8" stroke-width="2.5"/><path d="M0 10 v-8" stroke="#FFE9A8" stroke-width="2"/></g>' : ''}
+    </g>
+    <ellipse cx="215" cy="288" rx="180" ry="16" fill="#22344A"/>
+    ${lumenInScene('zon_science_lab')}
+    ${Object.keys(SPOTXY.zon_science_lab).map(sp=>spotMarker('zon_science_lab',sp)).join('')}
+    ${lionAt('zon_science_lab')}
+  </svg>`;
 }
 function cafeScene(){
   return sceneShell('Lion Caf\u00e9', `
@@ -366,6 +415,43 @@ const ui = {
     }catch(e){ toast(friendly(e)); }
   },
   capBye(){ app.capLine = null; toast('Captain waves: "Adventure well, little lion!"'); render(); },
+  advDiscover(){
+    try{
+      const d = L.adventure.discover(app.store, app.session_id);
+      if(d.captain) app.capLine = { text:d.captain, expression:'CONCERNED' };
+      L.adventure.start(app.store, app.session_id);
+      app.advNote = 'The Secret of the Starlight has begun. Follow the clues!';
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  advAction(action){
+    try{
+      const r = L.adventure.stageAction(app.store, app.session_id, action);
+      app.capLine = r.reactions ? { text:r.reactions.captain, expression:'ENCOURAGING' } : null;
+      app.advNote = r.reactions ? r.reactions.lumen : null;
+      if(r.pattern_shown){ app.patternPeek = r.pattern_shown; }
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  advColor(c){
+    app.advSeq.push(c);
+    try{
+      const need = L.adventure.hummedPattern(app.store, app.session_id).pattern.length;
+      if(app.advSeq.length >= need){
+        const r = L.adventure.stageAction(app.store, app.session_id, 'SOLVE_EXPERIMENT', { sequence: app.advSeq });
+        app.advSeq = [];
+        if(!r.correct){ app.advFizzle=true; toast(r.safe_response); render(); setTimeout(()=>{app.advFizzle=false; render();},500); return; }
+        app.capLine = { text:r.reactions.captain, expression:'CELEBRATING' };
+        app.advNote = r.reactions.lumen; app.patternPeek=null;
+      }
+      render();
+    }catch(e){ app.advSeq=[]; toast(friendly(e)); }
+  },
+  advClearSeq(){ app.advSeq=[]; render(); },
+  advHum(){
+    try{ app.patternPeek = L.adventure.hummedPattern(app.store, app.session_id).pattern; render(); }
+    catch(e){ toast(friendly(e)); }
+  },
   useObject(id, verb, args){
     try{
       const r = L.interact.interact(app.store, app.session_id, id, verb, args||{});
@@ -408,7 +494,7 @@ const ui = {
   goZone(zid){
     try{
       L.world.enterZone(app.store, app.session_id, zid);
-      app.screen = zid==='zon_captain_square'?'square': zid==='zon_math_mountain'?'mountain': zid==='zon_world_explorer'?'explorer': zid==='zon_lion_cafe'?'cafe': zid==='zon_lion_gate'?'gate':'square';
+      app.screen = zid==='zon_captain_square'?'square': zid==='zon_math_mountain'?'mountain': zid==='zon_world_explorer'?'explorer': zid==='zon_lion_cafe'?'cafe': zid==='zon_lion_gate'?'gate': zid==='zon_science_lab'?'lab':'square';
       const first = Object.keys(SPOTXY[zid]||{})[0];
       if(first){ try{ L.movement.walkTo(app.store, app.session_id, first); }catch(e){} }
       if(zid==='zon_world_explorer'){ app.expState='pick'; }
@@ -513,7 +599,7 @@ function render(){
   if(app.screen==='returning'){ el.innerHTML = viewReturning(); return; }
   if(!app.subject_id){ el.innerHTML = viewOpening(); return; }
   if(sessionState()!=='ACTIVE'){ el.innerHTML = viewPaused(); return; }
-  el.innerHTML = ({gate:viewGate, square:viewSquare, mountain:viewMountain, explorer:viewExplorer, cafe:viewCafe})[app.screen]();
+  el.innerHTML = ({gate:viewGate, square:viewSquare, mountain:viewMountain, explorer:viewExplorer, cafe:viewCafe, lab:viewLab})[app.screen]();
 }
 function chiprow(slot, options){
   return `<div class="row" role="group" aria-label="${slot}">`+options.map(o=>`<button class="chip" aria-pressed="${app.look[slot]===o}" onclick="ui.pick('${slot}','${o}')">${o.replaceAll('_',' ')}</button>`).join('')+`</div>`;
@@ -601,6 +687,12 @@ function viewSquare(){
   const clue = L.discovery.activeClue(app.store, app.session_id);
   let recLine = 'Where shall we go? Walk to a glowing circle!';
   if(clue) recLine = clue.clue;
+  let advBtn = '';
+  try{
+    const ast = L.adventure.state(app.store, app.session_id);
+    if(ast.status==='AVAILABLE') { recLine = 'Lumen keeps flickering by the fountain... something is not right.'; advBtn = `<div class="row"><button class="grow" onclick="ui.advDiscover()">\u{1F31F} "What's wrong with Lumen?"</button></div>`; }
+    else if(ast.status==='STARTED'){ const stg=L.adventure.currentStage(app.store, app.session_id); if(stg) recLine = stg.clue; }
+  }catch(e){}
   try{
     const rec = L.recommend.recommendNext(app.store, app.session_id);
     if(rec && rec.domain==='GEOGRAPHY') recLine = 'How about the great globe? New countries are waiting!';
@@ -618,6 +710,7 @@ function viewSquare(){
     return `<div class="panel" style="padding:8px"><svg viewBox="0 0 430 268" aria-label="Map of Lion Land">
       <rect x="0" y="0" width="430" height="32" fill="var(--surface-2)" rx="10" opacity=".85"/>${mists}
       ${sp.paths.map(path).join('')}${sp.places.map(dot).join('')}
+      ${(sp.secrets||[]).map(x=>`<g><text x="330" y="248" font-size="14">\u2728</text><text x="330" y="262" text-anchor="middle" font-size="9" fill="var(--gold)" font-weight="800" font-family="inherit">${x.name}</text></g>`).join('')}
     </svg><div class="legend"><span class="leg-disc">discovered</span><span class="leg-open">open</span><span class="leg-soon">locked / coming soon</span></div></div>`;
   })();
   return `${app.squareView==='plaza' ? `<div class="stage scenewrap">${squareScene()}</div>${contextBar()}` : mapView}
@@ -626,6 +719,7 @@ function viewSquare(){
   ${app.capLine? `<div class="bubble">${esc(app.capLine.text)}<span class="prov">Captain \u00b7 ${esc((app.capLine.expression||'').toLowerCase())}</span></div>`:''}
   ${app.teleLine? `<div class="bubble">\u{1F52D} ${esc(app.teleLine)}</div>`:''}
   <div class="panel">
+    ${advBtn}
     <div class="row">
       <button class="chip" aria-pressed="${app.squareView==='plaza'}" onclick="ui.setSquareView('plaza')">The Square</button>
       <button class="chip" aria-pressed="${app.squareView==='map'}" onclick="ui.setSquareView('map')">World Map</button>
@@ -685,9 +779,15 @@ function viewMountain(){
     panel = `${captainSays('The Star Bridge is broken! Walk up to it and we will fix it together.')}
     <div class="panel"><div class="row"><button class="quiet" onclick="ui.goZone('zon_captain_square')">Back to Square</button><button class="paw" onclick="ui.paw()">\u{1F43E} Help</button></div></div>`;
   }
+  const COLORHEX2 = { GOLD:'#FFC94D', BLUE:'#6FA8FF', RED:'#FF7B6B' };
+  const patternShow = app.patternPeek && (function(){try{const st=L.adventure.currentStage(app.store, app.session_id); return st && st.stage_id==='stg_wonderlab';}catch(e){return false;}})()
+    ? `<div class="bubble">The stars answered: ${app.patternPeek.map(c=>`<span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${COLORHEX2[c]};margin:0 2px;vertical-align:middle"></span>`).join('')}<span class="prov">remember the order \u00b7 Lumen can hum it again at the lab</span></div>` : '';
   return `<div class="stage scenewrap">${mountainScene()}</div>
   ${contextBar()}
   <h1>The Star Bridge</h1>
+  ${app.capLine? `<div class="bubble">${esc(app.capLine.text)}<span class="prov">Captain</span></div>`:''}
+  ${app.advNote? `<div class="bubble">\u2728 ${esc(app.advNote)}</div>`:''}
+  ${patternShow}
   ${panel}`;
 }
 function viewExplorer(){
@@ -735,6 +835,38 @@ function viewExplorer(){
     <p class="soft" style="margin-top:8px">Facts written by the builder \u2014 not yet checked by outside teachers.</p>
     <div class="row"><button class="quiet" onclick="ui.goZone('zon_captain_square')">Back to Square</button><button class="paw" onclick="ui.paw()">\u{1F43E} Help</button></div>
   </div>`;
+}
+function viewLab(){
+  const stg = (function(){ try{ return L.adventure.currentStage(app.store, app.session_id); }catch(e){ return null; } })();
+  const inExperiment = stg && stg.stage_id==='stg_wonderlab' && pos()==='spot_machine';
+  const awake = objState('obj_wonder_machine')==='AWAKE';
+  const COLORHEX = { GOLD:'#FFC94D', BLUE:'#6FA8FF', RED:'#FF7B6B' };
+  let panel;
+  if(inExperiment){
+    const dots = app.advSeq.map(c=>`<span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:${COLORHEX[c]};margin:0 3px"></span>`).join('') || '<span class="soft">Tap the colors in Lumen\u2019s order...</span>';
+    const peek = app.patternPeek? `<div class="row" style="margin-top:6px">${app.patternPeek.map(c=>`<span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:${COLORHEX[c]};margin:0 2px;opacity:.85"></span>`).join('')}<span class="soft" style="margin-left:6px">Lumen hums it again</span></div>` : '';
+    panel = `${captainSays('The machine wants the starlight pattern. What did the stars answer at the bridge?')}
+    <div class="panel ${app.advFizzle?'shake':''}">
+      <h2>Sing the pattern to the machine</h2>
+      <div class="row">${['GOLD','BLUE','RED'].map(c=>`<button style="background:${COLORHEX[c]};min-width:64px" aria-label="${c.toLowerCase()}" onclick="ui.advColor('${c}')">\u25CF</button>`).join('')}</div>
+      <div style="margin:8px 0">${dots}</div>
+      ${peek}
+      <div class="row"><button class="chip" onclick="ui.advHum()">\u{1F3B5} Ask Lumen to hum it again</button><button class="chip" onclick="ui.advClearSeq()">Start over</button></div>
+      <div class="row"><button class="quiet" onclick="ui.goZone('zon_math_mountain')">Back to the mountain</button><button class="paw" onclick="ui.paw()">\u{1F43E} Help</button></div>
+    </div>`;
+  } else {
+    panel = `${captainSays(awake ? 'The starlight machine hums happily \u2014 and keeps pointing past the mist. A door of starlight... one day we will find it.' : 'Welcome to The Wonder Lab! Old machines, sleeping light. Walk around \u2014 touch things. That is what a lab is for!')}
+    ${app.advNote? `<div class="bubble">\u2728 ${esc(app.advNote)}</div>`:''}
+    <div class="panel">
+      <p class="soft">Turning the prism splits light into colors \u2014 a simplified picture of real science, made for young explorers.</p>
+      <div class="row"><button class="quiet" onclick="ui.goZone('zon_math_mountain')">Back to the mountain</button><button class="paw" onclick="ui.paw()">\u{1F43E} Help</button></div>
+    </div>`;
+  }
+  return `<div class="stage scenewrap">${labScene()}</div>
+  ${contextBar()}
+  <h1>The Wonder Lab</h1>
+  ${app.capLine? `<div class="bubble">${esc(app.capLine.text)}<span class="prov">Captain \u00b7 ${esc((app.capLine.expression||'').toLowerCase())}</span></div>`:''}
+  ${panel}`;
 }
 function viewCafe(){
   const atTable = pos()==='spot_table';
