@@ -66,3 +66,11 @@ Their ACTUAL status at v0.3.0 was:
 v0.3.0 (a4f0bcf) therefore remains a legitimate historical builder checkpoint
 and is NOT the candidate for independent review. LL-METAVERSE-002 closes these
 four areas and produces the candidate that goes forward.
+
+## STATUS AFTER LL-METAVERSE-002 (second correction, again by addition)
+| Area | Status now |
+|---|---|
+| W16 learning-by-doing | IMPLEMENTED_AND_BUILDER_VERIFIED — PREDICT -> ACT -> OBSERVE across maths (bridge), science (prism, carrying its SIMPLIFIED_MODEL label), nature (garden) and geography (bearing). Closed option sets; guessing grants and costs nothing; predictions are session-transient. LIMITATION: synthetic battery completion is NOT evidence of educational efficacy and is never described as such. |
+| W17 quest system 2.0 | IMPLEMENTED_AND_BUILDER_VERIFIED — reusable quest graph (identity, availability, prerequisites, stage prerequisites, branching, retry, evidence, completion, deterministic reward, versioning, provenance). The Secret of the Starlight is PROJECTED through it with the 002E adventure engine still the sole authority: no migration, no behaviour change. Branching proven by a SYNTHETIC_FIXTURE quest that never appears in a child's catalogue. |
+| W18 travel & vehicles 2.0 | IMPLEMENTED_AND_BUILDER_VERIFIED — generalized vehicle contract, deck presence with real deck spots, deck free-play that pays nothing, steering that requires standing at the wheel, passenger bound at boarding, canonical disembarkation, separated vehicle view. LIMITATION: one vehicle exists; no new vehicles were invented merely to demonstrate generality. |
+| W24 safety engine & help paths | IMPLEMENTED_AND_BUILDER_VERIFIED — kind-first classification (ordinary gameplay refusal / policy restriction / safety block / uncertainty / review required / technical failure) with outcomes applied only where they belong; WHY CAN'T I and WHAT CAN I DO INSTEAD for every refusal including the unmapped fallback; HELP topics; BLOCK that now bites messaging AND co-op; REPORT recorded locally with delivered_externally:false. EXTERNAL HANDOFF: BLOCKED_EXTERNAL — no external moderation or human review service exists in this build and nothing is ever presented as delivered to one. |
