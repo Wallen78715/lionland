@@ -12,8 +12,8 @@ assertions are weak, closure rests on sand.
 | C: break the matchMedia guard | SURVIVED | KILLED |
 | C: make a non-essential element load-bearing | KILLED | KILLED |
 | D: let a guardian reach another family's child | KILLED | KILLED |
-| D: attribute a report to the wrong child | SURVIVED | **STILL OPEN** |
-| E: let an ended session act again | SURVIVED | **STILL OPEN** |
+| D: attribute a report to the wrong child | SURVIVED | **EQUIVALENT — re-cast, then KILLED** |
+| E: let an ended session act again | SURVIVED | **EQUIVALENT (defence in depth) — both guards removed, then KILLED** |
 | A/E: blind the classifier to incoherent authority | SURVIVED | KILLED |
 | E: make the recorder always claim full coverage | KILLED | KILLED |
 | F17: reopen the authority tunnel | KILLED | KILLED |
@@ -41,9 +41,34 @@ a child a failure message during ordinary onboarding. Classified, not repaired.
 **A mutation campaign that strengthens an assertion and then re-runs it clean is
 a good way to find the defect the assertion was always missing.**
 
+## The two survivors were bad mutants, not weak guards
+Both took three attempts to resolve honestly, and both were worth the time:
+
+- **D's report mutant** wrote the misattributed id from
+  `Object.keys(store.state.progress)[0]` — and `progress` is EMPTY at report
+  time, so the fallback resolved to the original player and the mutant changed
+  nothing. Re-cast to take a player id from another live session, it died at
+  once: Campaign D's report guard was sound all along.
+- **E's ended-session mutant** removed the state check from `assertPlayable` —
+  but `enterZone` calls BOTH `assertActive` AND `assertPlayable`. Removing one
+  of two redundant guards is unobservable. Removing BOTH killed it immediately.
+  That is defence in depth working exactly as intended, and the campaign was
+  never blind to it.
+
+Along the way E did gain a real improvement: the coverage-directed driver
+switched explorers immediately after ending a session, so no action ever landed
+on a dead one. It now presses once before moving on, which is the Campaign A
+path-coverage lesson applied for the third time.
+
+**A SURVIVING MUTANT IS A QUESTION, NOT A VERDICT.** Two of these five accused
+the tests of weakness when the fault was in the mutant. Reporting them as open
+gaps would have been as wrong as ignoring them.
+
 ## Consequence for closure
-The four clean campaigns B–E were clean partly because three of them could not
-have seen the regressions they claim to prevent. That is now corrected for three
-of five. **Two mutants remain open and one genuine product defect is
-unrepaired**, so the closure evidence is NOT complete and the clean streak does
-not stand as previously reported.
+Three of the five survivors were GENUINE guard weaknesses (B's existence-only
+colour check, C's code-shaped-only message check, A's single-branch classifier
+check) and are now closed. Two were bad mutants and are resolved.
+
+**One genuine product defect remains unrepaired: FINDING 19.** Until it is
+repaired or explicitly accepted, the closure evidence is incomplete and the
+clean streak does not stand as previously reported.

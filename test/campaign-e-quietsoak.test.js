@@ -126,6 +126,13 @@ test('CAMPAIGN E: 2000 steps, every invariant after every step, every door opene
   for (let step = 1; step <= 2000; step++){
     // every sixth step walks toward an unopened door; the rest is ordinary play
     if (step % 6 === 0){ openADoor(c, new Set(rec.report().transitions_visited)); }
+    // After ending a session, PRESS ONCE before moving on. The door-directed
+    // driver used to switch explorers immediately, so no action ever landed on
+    // a dead session and the whole 'an ended session still acts' class was
+    // unwatched here — exactly the path-coverage failure Campaign A exists for.
+    if (c.app.session_id && c.app.store.state.sessions[c.app.session_id]?.state !== 'ACTIVE'){
+      c.ui.goZone('zon_lion_cafe'); c.ui.emote(); c.ui.openHelp();
+    }
     else { PLAY[Math.floor(r()*PLAY.length)](c); }
     if (c.app.player_id && ctx.reports[c.app.player_id] === undefined) ctx.reports[c.app.player_id] = 0;
     if (r() < 0.02 && c.app.session_id && c.app.store.state.sessions[c.app.session_id]?.state === 'ACTIVE'){
