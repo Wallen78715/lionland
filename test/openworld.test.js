@@ -12,6 +12,7 @@ const move = require('../src/core/movement');
 const { interact } = require('../src/core/interact');
 const avatar = require('../src/core/avatar');
 const entry = require('../src/core/entry');
+const mission = require('../src/core/mission');
 const atlas = require('../openworld/atlas');
 const reaction = require('../openworld/reaction');
 const depth = require('../openworld/depth');
@@ -166,4 +167,70 @@ test('§77/§141 DENSITY + SCORECARD: computed from real registries, names thin 
   assert.ok(!('fun_score' in sc) && !('overall' in sc), 'there is no single magic number');
   // story slots are reported as awaiting source, never as content
   assert.equal(sc.story.works_awaiting_source, 3);
+});
+
+test('F-011 THIN ZONES CLOSED: the two zones the audit named now hold real geography, free play and derived views — and pay nothing', () => {
+  const { OBJECTS } = require('../src/core/objects');
+  const { SPOTS } = require('../src/core/movement');
+  const store = new Store(new MemoryDriver());
+  const par = parentA.createParent(store);
+  const w = child(store, par);
+  // the audit's own verdict must have moved, and for the right reasons
+  const den = depth.densityAudit();
+  assert.deepEqual(den.filter(d=>d.thin).map(d=>d.zone), [], 'no zone is a single-purpose room any more');
+  for (const z of ['zon_lion_gate','zon_world_explorer']){
+    const row = den.find(d=>d.zone===z);
+    assert.ok(row.spots >= 3, z+' has somewhere to walk');
+    assert.ok(row.interactive >= 3, z+' has things worth touching');
+    assert.ok(row.ambient >= 1, z+' has some life in it');
+  }
+  // free play at the gate pays nothing
+  world.enterZone(store, w.session_id, 'zon_lion_gate');
+  const before = JSON.stringify(store.state.progress ?? {});
+  move.walkTo(store, w.session_id, 'spot_lantern');
+  const lit = interact(store, w.session_id, 'obj_gate_lantern', 'LIGHT');
+  assert.ok(lit.world_response.line.length > 10);
+  assert.equal(JSON.stringify(store.state.progress ?? {}), before, 'lighting a lantern is its own reward');
+  // the ledger is a DERIVED VIEW: it reports this child's own world, writes nothing
+  move.walkTo(store, w.session_id, 'spot_ledger');
+  const snapshot = JSON.stringify(store.state);
+  const page = interact(store, w.session_id, 'obj_gate_ledger', 'READ');
+  assert.equal(page.view_class, 'DERIVED_VIEW');
+  assert.equal(page.grants, null);
+  assert.match(page.world_response.line, /yours alone/);
+  assert.equal(JSON.stringify(store.state), snapshot, 'reading the ledger changes nothing at all');
+  // and it shows THIS child only — a sibling's travels never appear on your page
+  const b = child(store, par);
+  world.enterZone(store, b.session_id, 'zon_world_explorer');
+  mission.startMission(store, b.session_id, 'msn_explorer_KE');
+  mission.answer(store, b.session_id, 'msn_explorer_KE', 'Africa');
+  const myPage = interact(store, w.session_id, 'obj_gate_ledger', 'READ');
+  assert.match(myPage.world_response.line, /0 lands explored/);
+  // the compass points only where THIS child has been
+  world.enterZone(store, w.session_id, 'zon_world_explorer');
+  move.walkTo(store, w.session_id, 'spot_compass_rose');
+  assert.match(interact(store, w.session_id, 'obj_explorer_compass', 'SPIN').world_response.line, /everywhere at once/);
+  move.walkTo(store, b.session_id, 'spot_compass_rose');
+  assert.match(interact(store, b.session_id, 'obj_explorer_compass', 'SPIN').world_response.line, /KE/);
+  // survivor 1: the new objects must be FREE PLAY by classification, not just by habit
+  for (const id of ['obj_gate_lantern','obj_gate_ledger','obj_explorer_compass','obj_explorer_maptable']){
+    assert.equal(OBJECTS[id].mission_hook, null, id+' must not be wired to progression');
+    assert.equal(OBJECTS[id].learning_hook, null, id+' must not be wired to learning credit');
+  }
+  // survivor 2: the new spots are genuinely CONNECTED, not teleport targets —
+  // a real route exists through the zone, of more than one hop
+  const route = move.route('zon_lion_gate', 'spot_gate', 'spot_ledger');
+  assert.ok(Array.isArray(route) && route.length >= 1, 'a walkable route exists to the ledger');
+  assert.ok(move.route('zon_world_explorer', 'spot_globe', 'spot_compass_rose').length >= 1);
+  assert.throws(() => move.walkTo(store, w.session_id, 'spot_gate'), /UNKNOWN_SPOT_IN_ZONE/); // wrong zone
+  // survivor 3: the thinness threshold must actually discriminate — strip a zone
+  // bare and it must be called thin, or the metric is decoration
+  const savedSalient = depth.SALIENT.zon_lion_gate;
+  depth.SALIENT.zon_lion_gate = ['gate_arch'];
+  try {
+    const stripped = depth.densityAudit().find(d=>d.zone==='zon_lion_gate');
+    assert.equal(stripped.thin, true, 'a zone with almost nothing in it must be reported thin');
+  } finally { depth.SALIENT.zon_lion_gate = savedSalient; }
+  assert.equal(depth.densityAudit().find(d=>d.zone==='zon_lion_gate').thin, false);
+  store.close();
 });

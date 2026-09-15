@@ -8,23 +8,25 @@ const AFFORDANCE = ['INTERACTIVE','INSPECTABLE','DECORATIVE_BY_DESIGN','BLOCKED'
 // affordance is something that LOOKS usable and does nothing — the most
 // frustrating thing a world can contain, so it gets counted, not hand-waved.
 const SALIENT = { // hand-maintained: what a child's eye lands on, per zone
-  zon_lion_gate:        ['obj_gate_doors','gate_arch','banner'],
+  zon_lion_gate:        ['obj_gate_doors','obj_gate_lantern','obj_gate_ledger','gate_arch','banner'],
   zon_captain_square:   ['obj_square_fountain','obj_square_telescope','stage_steps','cafe_door','globe_portal','mountain_path'],
   zon_math_mountain:    ['obj_star_bridge','summit_glitter','trail_leaves'],
   zon_science_lab:      ['obj_lab_prism','obj_wonder_machine','dust_beam'],
-  zon_world_explorer:   ['world_globe'],
+  zon_world_explorer:   ['world_globe','obj_explorer_compass','obj_explorer_maptable','wall_maps'],
   zon_lion_cafe:        ['obj_cafe_drum','obj_cafe_chair','cafe_steam','workshop_table'],
   zon_health_garden:    ['garden_plots','garden_well','obj_garden_tree','butterflies'],
   zon_adventure_harbor: ['harbor_bell','obj_harbor_water','obj_ship_ropes','the_wavesong','horizon_lands','lighthouse'],
   zon_isle_whispers:    ['tide_pool','whisper_stones','island_vegetation']
 };
 const CLASSIFIED = { // the truth about each one
-  obj_gate_doors:'INTERACTIVE', gate_arch:'DECORATIVE_BY_DESIGN', banner:'DECORATIVE_BY_DESIGN',
+  obj_gate_doors:'INTERACTIVE', obj_gate_lantern:'INTERACTIVE', obj_gate_ledger:'INTERACTIVE',
+  gate_arch:'DECORATIVE_BY_DESIGN', banner:'DECORATIVE_BY_DESIGN',
   obj_square_fountain:'INTERACTIVE', obj_square_telescope:'INTERACTIVE', stage_steps:'INTERACTIVE',
   cafe_door:'INTERACTIVE', globe_portal:'INTERACTIVE', mountain_path:'INTERACTIVE',
   obj_star_bridge:'INTERACTIVE', summit_glitter:'INTERACTIVE', trail_leaves:'DECORATIVE_BY_DESIGN',
   obj_lab_prism:'INTERACTIVE', obj_wonder_machine:'INTERACTIVE', dust_beam:'DECORATIVE_BY_DESIGN',
-  world_globe:'INTERACTIVE', obj_cafe_drum:'INTERACTIVE', obj_cafe_chair:'INTERACTIVE',
+  world_globe:'INTERACTIVE', obj_explorer_compass:'INTERACTIVE', obj_explorer_maptable:'INTERACTIVE',
+  wall_maps:'DECORATIVE_BY_DESIGN', obj_cafe_drum:'INTERACTIVE', obj_cafe_chair:'INTERACTIVE',
   cafe_steam:'DECORATIVE_BY_DESIGN', workshop_table:'INTERACTIVE',
   garden_plots:'INTERACTIVE', garden_well:'INTERACTIVE', obj_garden_tree:'INTERACTIVE', butterflies:'DECORATIVE_BY_DESIGN',
   harbor_bell:'INTERACTIVE', obj_harbor_water:'INTERACTIVE', obj_ship_ropes:'INTERACTIVE',

@@ -111,7 +111,12 @@ test('DIAGNOSTICS: read-only, honest readiness, UNKNOWN dependency is not ready,
 
 test('LIVE SERVER: boots on loopback, serves the world, health split is real, second start refuses the port', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'ll-serve-'));
-  const port = 45000 + Math.floor(Math.random()*500);
+  // pick a port the OS confirms is free, rather than hoping a random one is:
+  // a test that fails once in a while teaches people to ignore failures.
+  const port = Number(execFileSync('node',['-e',
+    "const n=require('node:net');const s=n.createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>console.log(p))})"],
+    { encoding:'utf8' }).trim());
+  assert.ok(port > 1024, 'obtained a free port from the OS');
   const env = { ...process.env, LIONLAND_PORT:String(port), LIONLAND_DATA_DIR:dir, LIONLAND_PROFILE:'local' };
   const { spawn } = require('node:child_process');
   const logPath = path.join(dir,'server.log');
@@ -151,38 +156,52 @@ test('SERVE REFUSES a contract-only profile: staging-contract and production-dis
   }
 });
 
-test('§5 POPULATION SHRINKAGE: the gate self-guard notices deleted, renamed, concatenated and extension-changed batteries', () => {
+test('§5 POPULATION SHRINKAGE: the gate self-guard notices deleted, renamed, concatenated and ghost batteries', () => {
+  // The attack targets the GUARD, not the suite. Earlier this test copied the
+  // whole tree and ran the full gate inside itself — a recursive full-suite run
+  // that was slow and intermittently flaky. It now builds a tiny, consistent
+  // workspace: two real batteries, wired exactly, so every verdict is fast and
+  // deterministic and the guard is still judged on real behaviour.
   const work = fs.mkdtempSync(path.join(os.tmpdir(),'ll-shrink-'));
-  execFileSync('bash',['-c',`cp -r ${ROOT}/tools ${ROOT}/test ${ROOT}/src ${ROOT}/world ${ROOT}/policy ${work}/ 2>/dev/null || true`]);
+  fs.mkdirSync(path.join(work,'tools')); fs.mkdirSync(path.join(work,'test'));
+  const SMALL = ['alpha.test.js','beta.test.js'];
+  for (const f of SMALL)
+    fs.writeFileSync(path.join(work,'test',f),
+      "const {test}=require('node:test');const a=require('node:assert');test('ok',()=>a.ok(true));\n");
+  const realGate = fs.readFileSync(path.join(ROOT,'tools','gate.js'),'utf8');
+  const gateSrc = realGate.replace(/const BATTERIES = \[.*?\];/s,
+    "const BATTERIES = ['test/alpha.test.js','test/beta.test.js'];");
   const gate = path.join(work,'tools','gate.js');
-  const gateSrc = fs.readFileSync(gate,'utf8');
   const run = () => spawnSync('node',[gate],{ cwd:work, encoding:'utf8' });
-  // attack 1: delete a battery from the wiring but leave it on disk
-  fs.writeFileSync(gate, gateSrc.replace("'test/garden.test.js',",''));
-  let r = run(); assert.equal(r.status, 2, 'unwired battery must fail the gate');
+  // baseline: a consistent workspace passes its own guard
+  fs.writeFileSync(gate, gateSrc);
+  let r = run();
+  assert.ok(!/HARNESS_DEFECT/.test(r.stderr), 'a consistent population raises no defect');
+  // attack 1: a battery exists on disk but is dropped from the wiring
+  fs.writeFileSync(gate, gateSrc.replace("'test/beta.test.js'",''));
+  r = run();
+  assert.equal(r.status, 2, 'unwired battery must fail the gate');
   assert.match(r.stderr, /HARNESS_DEFECT/);
-  assert.match(r.stderr, /garden/, 'and must name the battery it lost');
-  // attack 2: space-concatenated paths (the historical 77-vs-81 defect).
-  // derive a genuinely adjacent pair from the file rather than assuming one —
-  // an attack that fails to apply is not evidence.
-  const pair = gateSrc.match(/'(test\/[^']+)','(test\/[^']+)'/);
-  assert.ok(pair, 'found an adjacent battery pair to concatenate');
-  fs.writeFileSync(gate, gateSrc.replace(`'${pair[1]}','${pair[2]}'`, `'${pair[1]} ${pair[2]}'`));
+  assert.match(r.stderr, /beta/, 'and must name the battery it lost');
+  // attack 2: space-concatenated paths — the historical 77-vs-81 defect
+  fs.writeFileSync(gate, gateSrc.replace("'test/alpha.test.js','test/beta.test.js'","'test/alpha.test.js test/beta.test.js'"));
   r = run();
   assert.equal(r.status, 2, 'concatenated paths must fail the gate');
   assert.match(r.stderr, /HARNESS_DEFECT/);
-  // attack 3: nonexistent path added (population inflated with a ghost)
+  // attack 3: a ghost battery inflates the wiring with a file that does not exist
   fs.writeFileSync(gate, gateSrc.replace("const BATTERIES = [","const BATTERIES = ['test/ghost.test.js',"));
-  r = run(); assert.notEqual(r.status, 0, 'a ghost battery must not pass');
-  // and the gate stays usable outside a git workspace instead of crashing
+  r = run();
+  assert.notEqual(r.status, 0, 'a ghost battery must not pass');
+  // attack 4: a battery renamed on disk so the wiring points at nothing
   fs.writeFileSync(gate, gateSrc);
+  fs.renameSync(path.join(work,'test','beta.test.js'), path.join(work,'test','beta.test.js.disabled'));
+  r = run();
+  assert.notEqual(r.status, 0, 'renamed/disabled battery must not silently vanish');
+  // and the gate stays usable outside a git workspace instead of crashing
+  fs.renameSync(path.join(work,'test','beta.test.js.disabled'), path.join(work,'test','beta.test.js'));
   const noGit = run();
   assert.ok(noGit.stdout.includes('UNKNOWN_NOT_A_GIT_WORKSPACE'), 'missing git is reported, not crashed');
   assert.ok(!noGit.stdout.includes('"verdict": "GATE_GREEN"'), 'unknown cleanliness is not green');
-  // attack 4: battery renamed on disk so the wiring points at nothing
-  fs.writeFileSync(gate, gateSrc);
-  fs.renameSync(path.join(work,'test','garden.test.js'), path.join(work,'test','garden.test.js.disabled'));
-  r = run(); assert.notEqual(r.status, 0, 'renamed/disabled battery must not silently vanish');
   fs.rmSync(work, { recursive:true, force:true });
 });
 

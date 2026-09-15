@@ -46,6 +46,34 @@ const OBJECTS = {
     animation_hook:'splash_ring', sound_hook:'soft_splash',
     mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
   },
+  obj_gate_lantern: {
+    object_id:'obj_gate_lantern', zone_id:'zon_lion_gate', object_type:'lantern',
+    spot:'spot_lantern', interaction_capabilities:['LIGHT'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'warm_flare', sound_hook:'soft_whoosh',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_gate_ledger: {
+    object_id:'obj_gate_ledger', zone_id:'zon_lion_gate', object_type:'travellers_ledger',
+    spot:'spot_ledger', interaction_capabilities:['READ'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'page_turn', sound_hook:'paper_rustle', view_class:'DERIVED_VIEW',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_explorer_compass: {
+    object_id:'obj_explorer_compass', zone_id:'zon_world_explorer', object_type:'compass_rose',
+    spot:'spot_compass_rose', interaction_capabilities:['SPIN'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'needle_spin', sound_hook:'brass_tick',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_explorer_maptable: {
+    object_id:'obj_explorer_maptable', zone_id:'zon_world_explorer', object_type:'map_table',
+    spot:'spot_map_table', interaction_capabilities:['READ'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'map_unroll', sound_hook:'paper_rustle', view_class:'DERIVED_VIEW',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
   obj_cafe_chair: {
     object_id:'obj_cafe_chair', zone_id:'zon_lion_cafe', object_type:'cozy_chair',
     spot:'spot_table', interaction_capabilities:['SIT_ON'], age_policy:'ALL',

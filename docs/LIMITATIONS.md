@@ -16,3 +16,12 @@
 - 002E cosmetic: Lumen sprite can overlap the player avatar at shared spots (e.g. spot_machine); offset tuning deferred.
 - 002H world time: one world day = 24 real minutes (demo rhythm, documented in worldtime.js). Phases/weather are cosmetic only — mutation-tested to never gate content.
 - W36 harness self-guard added: the gate now refuses to pass if any test/*.test.js exists but is unwired (prevents silent battery-population shrinkage). Found one real instance at the social-wave commit (77 vs 81).
+- F-011 flake investigation (W36): the full suite intermittently reported one
+  failure that never reproduced when batteries ran individually. Root cause was
+  the §5 shrinkage battery, which copied the whole tree and ran the ENTIRE gate
+  (every battery) recursively inside a single test — slow, and racing with the
+  parallel live-server battery. Fixed by building a tiny consistent workspace
+  (two trivial batteries wired exactly) so the guard is judged on real behaviour
+  without a recursive full-suite run. The live-server battery also now obtains a
+  free port from the OS instead of guessing a random one. Five consecutive clean
+  full runs after the fix; recorded here rather than averaged away.

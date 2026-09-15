@@ -18,7 +18,8 @@ const EXPECTED_ZONES = ['zon_lion_gate','zon_captain_square','zon_math_mountain'
   'zon_captain_stage'];
 const EXPECTED_INTERACTIVE_OBJECTS = ['obj_gate_doors','obj_square_fountain','obj_square_telescope',
   'obj_star_bridge','obj_lab_prism','obj_wonder_machine','obj_cafe_drum','obj_cafe_chair',
-  'obj_harbor_water','obj_ship_ropes','obj_garden_tree'];
+  'obj_harbor_water','obj_ship_ropes','obj_garden_tree',
+  'obj_gate_lantern','obj_gate_ledger','obj_explorer_compass','obj_explorer_maptable'];
 const EXPECTED_STORES = ['subjects','players','parents','links','sessions','avatars','social','missions',
   'progress','reports','safety','objects','collections','captain','adventures','zoneOverrides','travel',
   'destinations','expeditions','garden','expressions','presence','coop','held','creations','events2','safetyReports','quests','predictions','timelines','worldEvents'];

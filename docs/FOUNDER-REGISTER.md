@@ -59,3 +59,12 @@ the synthetic/no-network firewall, and §60 lists couch co-op as an approved
 architecture hook. No new canon, lore or characters are created. Seat mechanics
 ship as CREATIVE_PROPOSAL pending Founder ruling. Starlight Door, Northern Mist
 and Boreas remain untouched.
+
+## F-011 (LOGGED): Extension A freeze lifted by Founder instruction "Continue build"
+Scope chosen from the programme's own evidence: the §77 density audit named
+zon_lion_gate and zon_world_explorer as THIN ZONES (single-purpose rooms). This
+continuation deepens exactly those two, then re-runs the audit so the metric
+moves for real reasons. No new canon, lore, characters or places: only objects,
+spots and derived views inside two zones that already exist. Mechanics ship as
+CREATIVE_PROPOSAL. Starlight Door, Northern Mist, Boreas untouched; trilogy
+slots remain AWAITING_FOUNDER_SOURCE.
