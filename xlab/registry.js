@@ -99,6 +99,41 @@ const CARDS = {
     failure_mode:'No situation matched -> the generic greeting, never an invented task.',
     graduation_criteria:'Counterfactual passes; static no-metrics proof passes; mutations killed.',
     non_claims:['this is not adaptive difficulty','it does not detect struggling','it models no child'] }
+  ,xp_animation: {
+    experiment_id:'xp_animation', title:'Procedural Animation Intelligence', order:6, state:'HELD',
+    hypothesis:'Procedurally blended animation would make characters read as physically present rather than as sprites playing clips.',
+    baseline:'Named animation hooks consumed by a 2D SVG presentation layer.',
+    differentiator:'UNMEASURABLE IN THIS BUILD. There is no animation runtime here to blend anything, so any claim would be a diagram rather than a result.',
+    authority_touched:'NONE (presentation only).',
+    data_touched:'NONE.', safety_class:'NO_AUTHORITY',
+    deterministic_core:'n/a in this build.', generative_surface:'n/a in this build.',
+    test_oracle:'n/a \u2014 nothing here could fail, which is precisely why it is held.',
+    negative_control:'n/a \u2014 no baseline exists to distinguish from.',
+    mutation_targets:[], performance_budget:'n/a',
+    rollback:'n/a \u2014 nothing was built.',
+    failure_mode:'n/a',
+    graduation_criteria:'Requires a real animation runtime (BLOCKED_EXTERNAL). Revisit when one exists.',
+    non_claims:['nothing was built','no animation capability is claimed','this is HELD, not done'],
+    hold_reason:'A COOL DEMO WITHOUT A DISTINGUISHING TEST IS A DEMO, NOT A PROVEN TECHNOLOGY. Building an animation director with no runtime to animate would have produced impressive-looking code and zero evidence. Held rather than faked.' }
+  ,xp_society: {
+    experiment_id:'xp_society', title:'Living NPC Micro-Societies', order:7, state:'ATTACKED',
+    hypothesis:'If inhabitants have relationships with EACH OTHER and meet when their routines coincide, the world has a social life the child can walk into \u2014 with no modelling of the child at all.',
+    baseline:'Inhabitants exist in parallel, each aware only of the child.',
+    differentiator:'Two residents hold a scene because their hours happen to overlap, and the child witnesses it rather than causing it.',
+    authority_touched:'NONE.',
+    data_touched:'Character routines only. NO child data reaches this module \u2014 statically proven.',
+    safety_class:'NO_AUTHORITY',
+    deterministic_core:'co-presence from existing routines \u00d7 authored affinities. Pure, derived, no store.',
+    generative_surface:'none.',
+    test_oracle:'A scene exists exactly when both residents are in the same place at the same hour and an affinity is authored between them.',
+    negative_control:'A pair whose routines never coincide produces no scene at any hour \u2014 exhaustively checked across all four phases.',
+    counterfactual_control:'The SAME pair at two different hours: together -> a scene; apart -> nothing. Co-presence is doing the work.',
+    mutation_targets:['scene without co-presence','affinity invented','child data reaches the society','society gains a store'],
+    performance_budget:'full society scan under 10ms.',
+    rollback:'delete xlab/society.js.',
+    failure_mode:'No affinity or no overlap yields nothing, never a generic scene.',
+    graduation_criteria:'Counterfactual and exhaustive negative control pass; no store added; no child data.',
+    non_claims:['nobody simulates anybody','characters learn nothing','the child is never part of this'] }
 };
 function card(id){ const c = CARDS[id]; if (!c) throw new Error('UNKNOWN_EXPERIMENT'); return c; }
 function complete(id){
