@@ -462,6 +462,23 @@ __m["world/world-graph.json"] = function(module){ module.exports = {
    ],
    "state": "COMING_SOON",
    "note": "Captain TV firewall \u00a7029 \u2014 future event/broadcast contract only"
+  },
+  {
+   "zone_id": "zon_isle_whispers",
+   "name": "The Island of Whispers",
+   "state": "OPEN",
+   "type": "EXPEDITION_DESTINATION",
+   "name_status": "CREATIVE_PROPOSAL",
+   "age_bands": [
+    "EARLY",
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "expedition_arrival"
+    ]
+   }
   }
  ]
 }; };
@@ -551,7 +568,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, worldEvents:[] };
     for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
   }
   emit(type, subject, actor, payload, version = 1) { // §047 canonical events
@@ -593,7 +610,10 @@ const REDUCERS = {
   COLLECTION_EVENT:(s,e)=>{ (s.collections[e.payload.player_id]=s.collections[e.payload.player_id]||{})[e.payload.lion_id]={state:e.payload.state, at:e.timestamp}; },
   CAPTAIN_EVENT:   (s,e)=>{ s.captain[e.payload.session_id]=e.payload.state; },
   ADVENTURE_EVENT: (s,e)=>{ s.adventures[e.payload.key]={status:e.payload.status, stage:e.payload.stage, at:e.timestamp}; },
-  ZONE_OVERRIDE:   (s,e)=>{ s.zoneOverrides[e.payload.zone_id]={state:e.payload.state, provenance:e.payload.provenance, at:e.timestamp}; }
+  ZONE_OVERRIDE:   (s,e)=>{ s.zoneOverrides[e.payload.zone_id]={state:e.payload.state, provenance:e.payload.provenance, at:e.timestamp}; },
+  TRAVEL_EVENT:    (s,e)=>{ if(e.payload.travel===null){ delete s.travel[e.payload.session_id]; } else { s.travel[e.payload.session_id]=e.payload.travel; } },
+  DESTINATION_EVENT:(s,e)=>{ s.destinations[`${e.payload.player_id}:${e.payload.destination}`]={status:e.payload.status, at:e.timestamp}; },
+  EXPEDITION_EVENT:(s,e)=>{ s.expeditions[e.payload.key]={status:e.payload.status, at:e.timestamp}; }
 };
 
 module.exports = { Store };
@@ -732,6 +752,10 @@ function enterZone(store, session_id, zone_id) {
   if (subj.band === 'UNKNOWN' && z.type !== 'ENTRY') throw new Error('UNKNOWN_BAND_RESTRICTED'); // UNKNOWN stays possible, handled conservatively
   for (const req of z.access.requires) {
     if (req === 'entered_gate' && !(ses.zone_history||[]).includes('zon_lion_gate')) throw new Error('ACCESS_REQUIREMENT_NOT_MET: entered_gate');
+    if (req === 'expedition_arrival'){
+      const t = store.state.travel?.[session_id];
+      if (!t || t.state !== 'ARRIVED' || t.destination !== zone_id) throw new Error('ACCESS_REQUIREMENT_NOT_MET: arrive by ship'); // walking onto a deck is not authority
+    }
   }
   store.emit('ZONE_ENTERED', session_id, ses.player_id, { session_id, zone_id });
   return { zone_id, name: z.name };
@@ -1283,7 +1307,8 @@ const SPOTS = {
   zon_lion_cafe:      ['spot_door','spot_table','spot_drum'],
   zon_world_explorer: ['spot_globe'],
   zon_science_lab:    ['spot_lab_door','spot_prism','spot_machine'],
-  zon_adventure_harbor: ['spot_docks','spot_pier','spot_bell']
+  zon_adventure_harbor: ['spot_docks','spot_pier','spot_bell','spot_berth'],
+  zon_isle_whispers:    ['spot_shore','spot_tidepool','spot_stones']
 };
 const VERBS = ['WALK','RUN','SIT','STOP'];
 // LL-F-002E §2 — spot adjacency per zone (node/path world; no fake continuous nav)
@@ -1301,7 +1326,8 @@ const SPOT_GRAPH = {
   zon_lion_cafe: { spot_door:['spot_table','spot_drum'], spot_table:['spot_door','spot_drum'], spot_drum:['spot_door','spot_table'] },
   zon_lion_gate: { spot_arrival:['spot_gate'], spot_gate:['spot_arrival'] },
   zon_science_lab: { spot_lab_door:['spot_prism','spot_machine'], spot_prism:['spot_lab_door','spot_machine'], spot_machine:['spot_lab_door','spot_prism'] },
-  zon_adventure_harbor: { spot_docks:['spot_pier','spot_bell'], spot_pier:['spot_docks'], spot_bell:['spot_docks'] }
+  zon_adventure_harbor: { spot_docks:['spot_pier','spot_bell','spot_berth'], spot_pier:['spot_docks'], spot_bell:['spot_docks'], spot_berth:['spot_docks'] },
+  zon_isle_whispers: { spot_shore:['spot_tidepool','spot_stones'], spot_tidepool:['spot_shore'], spot_stones:['spot_shore'] }
 };
 function route(zone_id, from, to){ // BFS over the spot graph — smallest correct routing
   const g = SPOT_GRAPH[zone_id];
@@ -1544,7 +1570,7 @@ const LIONS = {
     story:'Coral collects lost buttons and true stories from every shore. It smells like salt and sunshine.',
     learning_association:'GEOGRAPHY', abilities:['SPLASH'],
     unlock_conditions:{ zone_open:'zon_adventure_harbor' },
-    provenance:'FOUNDER_APPROVED_CONCEPT', discovery_mechanics:'PROPOSED_NOT_FOUNDER_RULED',
+    provenance:'FOUNDER_APPROVED_CANON', discovery_mechanics:'FOUNDER_APPROVED_CANON (F-007)',
     version:1, availability:'DISCOVERABLE',
     interaction_capabilities:['GREET']
   },
@@ -1615,7 +1641,8 @@ const OPPORTUNITIES = {
     clue: 'The sailors at the harbor say something splashes under the pier whenever an explorer walks by. You HAVE explored... shall we look?',
     encounter: 'A blue-green lion surfaces with a happy splash, balancing a lost button on its nose! It hums a sailing song about a hot, golden land of savannas and drums.',
     challenge: { kind:'COMPASS', prompt:'Where do the savanna ships sail? Which continent is Coral singing about?', answer:'Africa', wrong:'Coral splashes you gently. Think of lions, savannas and the great drum songs!' },
-    captain_reaction: 'CORAL! The harbor lion of a hundred voyages! It only surfaces for true explorers.'
+    captain_reaction: 'CORAL! The harbor lion of a hundred voyages! It only surfaces for true explorers.',
+    truth_note:'LION_LAND_FICTION: the savanna song is one voyage\u2019s story \u2014 Africa holds 54 countries and countless landscapes.'
   }
 };
 function activeClue(store, session_id){
@@ -1894,18 +1921,9 @@ function currentStage(store, session_id){
   if (st.status !== 'STARTED') return null;
   return ADVENTURES.adv_starlight.stages.find(s => s.stage_id === st.stage) ?? null;
 }
-function lumenPresence(store, session_id){ // §10 presentation state derives from canon
-  const ses = store.state.sessions[session_id];
-  if (!ses || ses.state !== 'ACTIVE') return null;
-  if (!collection.discovered(store, ses.player_id, 'col_lumen')) return null;
-  const st = state(store, session_id);
-  if (st.status === 'STARTED'){
-    const stg = currentStage(store, session_id);
-    if (stg && ses.zone_id === stg.zone) return { at: stg.lumen_at, mood:'URGENT', stage: stg.stage_id };
-  }
-  if (st.status === 'COMPLETED' && ses.zone_id === 'zon_science_lab') return { at:'spot_machine', mood:'JOYFUL', stage:null };
-  if (ses.zone_id === 'zon_captain_square') return { at:'spot_fountain', mood:'CALM', stage:null };
-  return null;
+function lumenPresence(store, session_id){ // delegates to the generalized companion architecture (§11)
+  const hit = require('./companions').present(store, session_id).find(p => p.lion_id === 'col_lumen');
+  return hit ?? null;
 }
 function discover(store, session_id){ // Captain notices; the child learns an adventure exists
   const ses = assertPlayable(store, session_id);
@@ -1993,6 +2011,241 @@ function hummedPattern(store, session_id){
 module.exports = { ADVENTURES, state, currentStage, lumenPresence, discover, start, stageAction, hummedPattern, COLORS };
 
 };
+__m["src/core/companions.js"] = function(module, exports, require){
+// LL-F-002G §10/§11 — GENERALIZED COMPANION ARCHITECTURE. Character data
+// drives legitimate differences; engines never branch on lion identity.
+// Each config derives presence and voice from canonical state only.
+'use strict';
+const collection = require('./collection');
+
+const COMPANIONS = {
+  col_lumen: {
+    lion_id:'col_lumen', voice:'starlight hum', cue_style:'number-rhythm light',
+    presence(store, ses, ctx){ // ctx: { adventureStage, travel }
+      if (ctx.adventureStage){
+        return { at: ctx.adventureStage.lumen_at, mood:'URGENT', via:'adventure' };
+      }
+      if (ctx.adventureCompleted && ses.zone_id === 'zon_science_lab') return { at:'spot_machine', mood:'JOYFUL' };
+      if (ses.zone_id === 'zon_captain_square') return { at:'spot_fountain', mood:'CALM' };
+      return null;
+    },
+    lines: { greet:'Lumen glows warmly and hums: "2, 4, 6, 8!" \u2728' }
+  },
+  col_coral: {
+    lion_id:'col_coral', voice:'sea-song and splash patterns', cue_style:'navigation reactions',
+    presence(store, ses, ctx){
+      if (ctx.travel && ['BOARDING','DEPARTED','IN_TRANSIT'].includes(ctx.travel.state))
+        return { at:'aboard', mood:'NAVIGATING', via:'travel' }; // Coral rides the bow wave
+      if (ses.zone_id === 'zon_adventure_harbor') return { at:'spot_pier', mood:'PLAYFUL' };
+      if (ses.zone_id === 'zon_isle_whispers') return { at:'spot_shore', mood:'CURIOUS' };
+      return null;
+    },
+    lines: { greet:'Coral surfaces, balances a lost button on its nose, and winks. \u{1F30A}',
+             nav_right:'Coral leaps clean over the bow \u2014 splash-splash! The right way!',
+             nav_drift:'Coral circles the ship slowly, tail flat. Hmm... the water says otherwise.' }
+  }
+};
+function present(store, session_id){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state !== 'ACTIVE') return [];
+  let ctx = { travel: store.state.travel?.[session_id] ?? null };
+  try{
+    const adv = require('./adventure');
+    ctx.adventureStage = (function(){ const st = adv.currentStage(store, session_id); return st && ses.zone_id === st.zone ? st : null; })();
+    ctx.adventureCompleted = adv.state(store, session_id).status === 'COMPLETED';
+  }catch(e){}
+  const out = [];
+  for (const cfg of Object.values(COMPANIONS)){
+    if (!collection.discovered(store, ses.player_id, cfg.lion_id)) continue; // presence follows canon, always
+    const p = cfg.presence(store, ses, ctx);
+    if (p) out.push({ lion_id: cfg.lion_id, name: collection.displayName(cfg.lion_id), ...p });
+  }
+  return out;
+}
+function line(lion_id, key){ return COMPANIONS[lion_id]?.lines?.[key] ?? null; }
+module.exports = { COMPANIONS, present, line };
+
+};
+__m["src/core/travel.js"] = function(module, exports, require){
+// LL-F-002G §2-§5/§9 — TRAVEL ENGINE. Smallest correct model. Travel state is
+// session-transient (restart during transit recovers to the origin dock; only
+// true ARRIVED facts persist). Animation cannot create DEPARTED. Captain rides
+// the same governed transitions — no teleporting between scenes.
+'use strict';
+const { position } = require('./movement');
+const { assertPlayable } = require('./session');
+
+const VEHICLES = {
+  veh_wavesong: {
+    vehicle_id:'veh_wavesong', type:'harbor_ship', name:'The Wavesong', name_status:'CREATIVE_PROPOSAL',
+    location:'zon_adventure_harbor', berth:'spot_berth', availability:'AVAILABLE',
+    capacity:'PLAYER_PLUS_CHARACTERS', routes:['rt_isle_whispers'],
+    interaction_capabilities:['RING_BELL','LOOK_HORIZON','SET_BEARING'],
+    access_policy:'EXPEDITION_ELIGIBLE', presentation:'dev_svg_ship', state:'MOORED', version:1
+  }
+};
+const ROUTES = {
+  rt_isle_whispers: { route_id:'rt_isle_whispers', origin:'zon_adventure_harbor', destination:'zon_isle_whispers',
+    mode:'SHIP', bearing:'EAST', bearings:['NORTH','EAST','SOUTH','WEST'] }
+};
+function travelState(store, session_id){ return store.state.travel?.[session_id] ?? null; }
+function emit(store, session_id, t){ store.emit('TRAVEL_EVENT', 'travel', session_id, { session_id, travel: t }); }
+
+function board(store, session_id, vehicle_id, route_id, eligibility){
+  const ses = assertPlayable(store, session_id);
+  const v = VEHICLES[vehicle_id]; if (!v) throw new Error('UNKNOWN_VEHICLE');
+  const r = ROUTES[route_id]; if (!r || !v.routes.includes(route_id)) throw new Error('UNKNOWN_ROUTE');
+  if (ses.zone_id !== v.location) throw new Error('VEHICLE_NOT_HERE');
+  if (position(store, session_id) !== v.berth) throw new Error('TOO_FAR_AWAY: walk to the berth');
+  if (travelState(store, session_id)) throw new Error('ALREADY_TRAVELLING');
+  if (!eligibility) throw new Error('BOARDING_NOT_AUTHORIZED'); // walking onto a visual deck is not authority (§4)
+  emit(store, session_id, { vehicle_id, route_id, origin:r.origin, destination:r.destination,
+    state:'BOARDING', bearing_set:false });
+  return { state:'BOARDING', vehicle:v.name };
+}
+function depart(store, session_id){
+  assertPlayable(store, session_id);
+  const t = travelState(store, session_id);
+  if (!t || t.state !== 'BOARDING') throw new Error('NOT_BOARDED');
+  emit(store, session_id, { ...t, state:'IN_TRANSIT' }); // DEPARTED collapses into IN_TRANSIT (smallest correct)
+  return { state:'IN_TRANSIT', presentation:{ bell:'harbor_bell', gulls:'scatter', sails:'unfurl', water:'wake' } };
+}
+function setBearing(store, session_id, bearing){ // Coral's navigation moment — wrong = gentle drift, never punishment
+  assertPlayable(store, session_id);
+  const t = travelState(store, session_id);
+  if (!t || t.state !== 'IN_TRANSIT') throw new Error('NOT_IN_TRANSIT');
+  const r = ROUTES[t.route_id];
+  if (!r.bearings.includes(bearing)) throw new Error('UNKNOWN_BEARING');
+  if (bearing !== r.bearing){
+    return { correct:false, companion_line_key:'nav_drift' }; // no state change; the sea just waits
+  }
+  emit(store, session_id, { ...t, bearing_set:true });
+  return { correct:true, companion_line_key:'nav_right' };
+}
+function arrive(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const t = travelState(store, session_id);
+  if (!t || t.state !== 'IN_TRANSIT') throw new Error('ARRIVAL_WITHOUT_TRANSIT');
+  if (!t.bearing_set) throw new Error('NO_BEARING_SET: Coral is still circling');
+  emit(store, session_id, { ...t, state:'ARRIVED' });
+  // durable world memory: the destination is now VISITED for this player, forever
+  store.emit('DESTINATION_EVENT', t.destination, ses.player_id, { player_id:ses.player_id, destination:t.destination, status:'VISITED' });
+  return { state:'ARRIVED', destination:t.destination };
+}
+function returnVoyage(store, session_id){ // §19 — return is architecture, not a page reload
+  const ses = assertPlayable(store, session_id);
+  const t = travelState(store, session_id);
+  if (!t || t.state !== 'ARRIVED') throw new Error('NO_RETURN_WITHOUT_VALID_EXPEDITION');
+  if (ses.zone_id !== t.destination) throw new Error('RETURN_FROM_WRONG_PLACE');
+  emit(store, session_id, null); // travel record closes; the harbor takes you back through the normal world
+  return { state:'RETURNED', to:t.origin };
+}
+function destinationStatus(store, player_id, destination){
+  return store.state.destinations?.[`${player_id}:${destination}`]?.status ?? 'RUMORED';
+}
+module.exports = { VEHICLES, ROUTES, travelState, board, depart, setBearing, arrive, returnVoyage, destinationStatus };
+
+};
+__m["src/core/expedition.js"] = function(module, exports, require){
+// LL-F-002G §6/§7 — EXPEDITION ENGINE above travel. "The Island of Whispers"
+// (name: CREATIVE_PROPOSAL). Expedition facts persist; transit does not.
+'use strict';
+const { assertPlayable } = require('./session');
+const collection = require('./collection');
+const travel = require('./travel');
+const { position } = require('./movement');
+
+const EXPEDITIONS = {
+  exp_isle_whispers: {
+    expedition_id:'exp_isle_whispers', title:'The Island of Whispers', title_status:'CREATIVE_PROPOSAL',
+    route_id:'rt_isle_whispers', vehicle_id:'veh_wavesong',
+    eligibility: (store, ses) => collection.discovered(store, ses.player_id, 'col_coral'),
+    brief:'Coral keeps looking east and singing the same three notes. The sailors say there is an island out there where the rocks whisper. Shall we find it?',
+    objective:'Listen to the whisper stones',
+    // fictional Lion Land symbol — labeled fiction, never fact (§17)
+    stones_riddle: { YOUNG:'The stones whisper: "We face where the sun wakes up." Which way is that?',
+                     OLDER:'The stones whisper: "We face where the sun climbs out of the sea each morning." Which way do they face?' },
+    answer:'EAST', wrong:'The stones hum softly and wait. Watch the morning sun over the water...',
+    fiction_label:'LION_LAND_FICTION: whisper stones and their markings are invented for this world',
+    optional:{ id:'opt_tidepool_shell', at:'spot_tidepool',
+      line:'In the tide pool you find a spiral shell that fits your paw perfectly. Coral taps it \u2014 it sings one soft sea-note! Yours to keep.' }
+  }
+};
+function key(p){ return `${p}:exp_isle_whispers`; }
+function state(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const rec = store.state.expeditions[key(ses.player_id)];
+  const x = EXPEDITIONS.exp_isle_whispers;
+  if (rec) return { ...rec, expedition_id:x.expedition_id, title:x.title, title_status:x.title_status };
+  return { status: x.eligibility(store, ses) ? 'AVAILABLE' : 'INELIGIBLE', expedition_id:x.expedition_id, title:x.title, title_status:x.title_status };
+}
+function emitS(store, ses, status, extra={}){
+  store.emit('EXPEDITION_EVENT', 'exp_isle_whispers', ses.player_id, { key:key(ses.player_id), status, ...extra });
+}
+function prepare(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const st = state(store, session_id);
+  if (st.status === 'INELIGIBLE') throw new Error('EXPEDITION_NOT_ELIGIBLE');
+  if (!['AVAILABLE'].includes(st.status)) return { already:true, status:st.status };
+  emitS(store, ses, 'PREPARING');
+  return { status:'PREPARING', brief: EXPEDITIONS.exp_isle_whispers.brief };
+}
+function boardShip(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const st = state(store, session_id);
+  const eligible = ['PREPARING','OBJECTIVE_DISCOVERED'].includes(st.status); // outbound or return leg
+  const x = EXPEDITIONS.exp_isle_whispers;
+  if (st.status === 'PREPARING'){
+    const b = travel.board(store, session_id, x.vehicle_id, x.route_id, eligible);
+    emitS(store, ses, 'TRAVELLING');
+    return b;
+  }
+  throw new Error('EXPEDITION_NOT_PREPARED');
+}
+function arriveIsland(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const a = travel.arrive(store, session_id);
+  emitS(store, ses, 'EXPLORING');
+  return a;
+}
+function listenToStones(store, session_id, direction){
+  const ses = assertPlayable(store, session_id);
+  const st = state(store, session_id);
+  if (st.status !== 'EXPLORING') throw new Error('NOT_EXPLORING');
+  if (ses.zone_id !== 'zon_isle_whispers') throw new Error('WRONG_ZONE');
+  if (position(store, session_id) !== 'spot_stones') throw new Error('TOO_FAR_AWAY: walk to the stones');
+  const x = EXPEDITIONS.exp_isle_whispers;
+  if (direction !== x.answer) return { correct:false, feedback:x.wrong }; // safe, no change
+  emitS(store, ses, 'OBJECTIVE_DISCOVERED');
+  return { correct:true,
+    whisper:'The stones sigh together: "...the starlight sleeps beyond the northern mist..." and fall silent.',
+    coral_reaction:'Coral goes very still, listening \u2014 then splashes twice, solemnly. It heard something it knows.',
+    fiction: x.fiction_label };
+}
+function findOptional(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const st = state(store, session_id);
+  if (!['EXPLORING','OBJECTIVE_DISCOVERED'].includes(st.status)) throw new Error('NOT_ON_ISLAND');
+  if (ses.zone_id !== 'zon_isle_whispers' || position(store, session_id) !== 'spot_tidepool') throw new Error('TOO_FAR_AWAY: walk to the tide pool');
+  const x = EXPEDITIONS.exp_isle_whispers;
+  const gid = `grant_${ses.player_id}_shell_of_one_note`;
+  store.emit('PROGRESS_GRANTED', ses.player_id, 'system', { player_id:ses.player_id, grant_id:gid, stars:0, badge:'shell_of_one_note' });
+  return { found:true, line:x.optional.line }; // idempotent by grant key; finding twice is just as nice
+}
+function returnHome(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const st = state(store, session_id);
+  if (st.status !== 'OBJECTIVE_DISCOVERED') throw new Error('OBJECTIVE_NOT_DONE');
+  const r = travel.returnVoyage(store, session_id);
+  emitS(store, ses, 'COMPLETED');
+  store.emit('PROGRESS_GRANTED', ses.player_id, 'system', { player_id:ses.player_id,
+    grant_id:`grant_${ses.player_id}_exp_isle_whispers`, stars:2, badge:'island_listener' });
+  return { ...r, completed:true,
+    captain:'Back safe, with a secret in our pockets! "Beyond the northern mist..." \u2014 one day, little lion. One day.' };
+}
+module.exports = { EXPEDITIONS, state, prepare, boardShip, arriveIsland, listenToStones, findOptional, returnHome };
+
+};
 
 globalThis.LionLand = {
   Store: __require('.', './src/core/store.js').Store,
@@ -2024,6 +2277,9 @@ globalThis.LionLand = {
   realityBridge: __require('.', './src/core/reality-bridge.js'),
   captainPresence: __require('.', './src/core/captain-presence.js'),
   adventure: __require('.', './src/core/adventure.js'),
+  companions: __require('.', './src/core/companions.js'),
+  travel: __require('.', './src/core/travel.js'),
+  expedition: __require('.', './src/core/expedition.js'),
   policy: {
     agebands: __require('.', './src/policy/agebands.js'),
     communication: __require('.', './src/policy/communication.js'),

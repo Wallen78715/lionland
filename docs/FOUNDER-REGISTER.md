@@ -24,10 +24,16 @@ F-005 Country representation rules (§014) — educational framing implemented;
 ## F-001 (UNCHANGED): Captain production asset still external/unresolved.
 Captain Asset Adapter + honest development representation continue.
 
-## F-007 (PROPOSED, builder-continuation after 002E): Coral discovery mechanics
+## F-007 (CLOSED — FOUNDER_APPROVED_CANON, LL-F-002G): Coral discovery design
 Coral is deployed as DISCOVERABLE at Adventure Harbor (pier), gated on completing
 at least one World Explorer country, challenge = identify Africa from the sailing
 song. All of this is PROPOSED_NOT_FOUNDER_RULED (flag lives in canon on the
 collectible record). Approve, adjust, or veto; the engine swaps mechanics without
 touching the collection contract. Adventure Harbor zone itself is now genuinely
 built (scene, spots, bell, pier) and honestly marked OPEN in world canon.
+
+F-007 closure note (cultural/geographic truth): the savanna association belongs
+to THIS adventure context only. Africa is 54 countries and countless cultures,
+landscapes and identities; Lion Land never claims Africa = savanna. World
+Explorer content carries per-country provenance; Coral's sailing song is Lion
+Land fiction referencing one journey, labeled as such.

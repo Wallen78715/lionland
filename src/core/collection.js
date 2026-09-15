@@ -18,7 +18,7 @@ const LIONS = {
     story:'Coral collects lost buttons and true stories from every shore. It smells like salt and sunshine.',
     learning_association:'GEOGRAPHY', abilities:['SPLASH'],
     unlock_conditions:{ zone_open:'zon_adventure_harbor' },
-    provenance:'FOUNDER_APPROVED_CONCEPT', discovery_mechanics:'PROPOSED_NOT_FOUNDER_RULED',
+    provenance:'FOUNDER_APPROVED_CANON', discovery_mechanics:'FOUNDER_APPROVED_CANON (F-007)',
     version:1, availability:'DISCOVERABLE',
     interaction_capabilities:['GREET']
   },

@@ -26,7 +26,8 @@ const OPPORTUNITIES = {
     clue: 'The sailors at the harbor say something splashes under the pier whenever an explorer walks by. You HAVE explored... shall we look?',
     encounter: 'A blue-green lion surfaces with a happy splash, balancing a lost button on its nose! It hums a sailing song about a hot, golden land of savannas and drums.',
     challenge: { kind:'COMPASS', prompt:'Where do the savanna ships sail? Which continent is Coral singing about?', answer:'Africa', wrong:'Coral splashes you gently. Think of lions, savannas and the great drum songs!' },
-    captain_reaction: 'CORAL! The harbor lion of a hundred voyages! It only surfaces for true explorers.'
+    captain_reaction: 'CORAL! The harbor lion of a hundred voyages! It only surfaces for true explorers.',
+    truth_note:'LION_LAND_FICTION: the savanna song is one voyage\u2019s story \u2014 Africa holds 54 countries and countless landscapes.'
   }
 };
 function activeClue(store, session_id){

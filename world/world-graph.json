@@ -433,6 +433,23 @@
    ],
    "state": "COMING_SOON",
    "note": "Captain TV firewall \u00a7029 \u2014 future event/broadcast contract only"
+  },
+  {
+   "zone_id": "zon_isle_whispers",
+   "name": "The Island of Whispers",
+   "state": "OPEN",
+   "type": "EXPEDITION_DESTINATION",
+   "name_status": "CREATIVE_PROPOSAL",
+   "age_bands": [
+    "EARLY",
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "expedition_arrival"
+    ]
+   }
   }
  ]
 }

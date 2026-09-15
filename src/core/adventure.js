@@ -50,18 +50,9 @@ function currentStage(store, session_id){
   if (st.status !== 'STARTED') return null;
   return ADVENTURES.adv_starlight.stages.find(s => s.stage_id === st.stage) ?? null;
 }
-function lumenPresence(store, session_id){ // §10 presentation state derives from canon
-  const ses = store.state.sessions[session_id];
-  if (!ses || ses.state !== 'ACTIVE') return null;
-  if (!collection.discovered(store, ses.player_id, 'col_lumen')) return null;
-  const st = state(store, session_id);
-  if (st.status === 'STARTED'){
-    const stg = currentStage(store, session_id);
-    if (stg && ses.zone_id === stg.zone) return { at: stg.lumen_at, mood:'URGENT', stage: stg.stage_id };
-  }
-  if (st.status === 'COMPLETED' && ses.zone_id === 'zon_science_lab') return { at:'spot_machine', mood:'JOYFUL', stage:null };
-  if (ses.zone_id === 'zon_captain_square') return { at:'spot_fountain', mood:'CALM', stage:null };
-  return null;
+function lumenPresence(store, session_id){ // delegates to the generalized companion architecture (§11)
+  const hit = require('./companions').present(store, session_id).find(p => p.lion_id === 'col_lumen');
+  return hit ?? null;
 }
 function discover(store, session_id){ // Captain notices; the child learns an adventure exists
   const ses = assertPlayable(store, session_id);

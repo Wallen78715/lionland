@@ -23,6 +23,10 @@ function enterZone(store, session_id, zone_id) {
   if (subj.band === 'UNKNOWN' && z.type !== 'ENTRY') throw new Error('UNKNOWN_BAND_RESTRICTED'); // UNKNOWN stays possible, handled conservatively
   for (const req of z.access.requires) {
     if (req === 'entered_gate' && !(ses.zone_history||[]).includes('zon_lion_gate')) throw new Error('ACCESS_REQUIREMENT_NOT_MET: entered_gate');
+    if (req === 'expedition_arrival'){
+      const t = store.state.travel?.[session_id];
+      if (!t || t.state !== 'ARRIVED' || t.destination !== zone_id) throw new Error('ACCESS_REQUIREMENT_NOT_MET: arrive by ship'); // walking onto a deck is not authority
+    }
   }
   store.emit('ZONE_ENTERED', session_id, ses.player_id, { session_id, zone_id });
   return { zone_id, name: z.name };
