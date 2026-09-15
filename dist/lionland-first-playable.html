@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lion Land — First Playable</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
+<style>
+:root{
+  --dusk:#1B3A4B; --dusk-deep:#122733; --gold:#FFC94D; --coral:#FF7B6B;
+  --meadow:#7BC96F; --cream:#FFF7E8; --ink:#26323C;
+  --bg:#F3E9D7; --surface:#FFF7E8; --surface-2:#FBEED4; --text:#26323C; --text-soft:#5B6B77;
+  --line:#E3D5BB; --locked:#B9AA8F; --shadow:0 6px 0 rgba(38,50,60,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F2029; --surface:#16303D; --surface-2:#1C3947; --text:#F4EEDF; --text-soft:#A9BAC4;
+    --line:#28495A; --locked:#4E6472; --shadow:0 6px 0 rgba(0,0,0,.30);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F2029; --surface:#16303D; --surface-2:#1C3947; --text:#F4EEDF; --text-soft:#A9BAC4;
+  --line:#28495A; --locked:#4E6472; --shadow:0 6px 0 rgba(0,0,0,.30);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0; padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:"Baloo 2", "Comic Sans MS", "Segoe UI", system-ui, sans-serif;
+  font-weight:600; min-height:100vh; display:flex; justify-content:center;
+}
+.app{width:100%; max-width:460px; min-height:100vh; display:flex; flex-direction:column; padding:0 14px 96px}
+.stage{
+  position:relative; border-radius:26px; overflow:hidden; margin-top:14px;
+  background:linear-gradient(180deg, var(--dusk) 0%, #2C5568 55%, #6E8F6B 100%);
+  box-shadow:var(--shadow);
+}
+.stage svg{display:block; width:100%; height:auto}
+.panel{background:var(--surface); border:2px solid var(--line); border-radius:22px; padding:16px; margin-top:14px; box-shadow:var(--shadow)}
+h1{font-size:30px; font-weight:800; margin:14px 4px 2px; line-height:1.1}
+h2{font-size:21px; font-weight:800; margin:0 0 8px}
+p{margin:6px 0; line-height:1.45}
+.soft{color:var(--text-soft); font-size:14.5px; font-weight:500}
+.captain-says{
+  display:flex; gap:10px; align-items:flex-start; background:var(--surface-2);
+  border:2px solid var(--line); border-radius:18px; padding:12px 14px; margin-top:12px;
+}
+.captain-says .who{font-size:13px; color:var(--text-soft); font-weight:700}
+.captain-says .words{font-size:17px; line-height:1.4}
+button{
+  font-family:inherit; font-weight:700; font-size:17px; border:none; cursor:pointer;
+  border-radius:16px; padding:13px 18px; color:var(--dusk-deep); background:var(--gold);
+  box-shadow:0 4px 0 rgba(38,50,60,.22); transition:transform .08s ease;
+}
+button:active{transform:translateY(2px); box-shadow:0 2px 0 rgba(38,50,60,.22)}
+button.quiet{background:var(--surface-2); color:var(--text); border:2px solid var(--line); box-shadow:none}
+button.paw{background:var(--coral); color:#fff}
+button:focus-visible{outline:3px solid var(--coral); outline-offset:2px}
+.row{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+.row.center{justify-content:center}
+.grow{flex:1}
+.chip{
+  border-radius:999px; padding:9px 14px; font-size:15px; background:var(--surface-2);
+  border:2px solid var(--line); color:var(--text); box-shadow:none;
+}
+.chip[aria-pressed="true"]{background:var(--gold); color:var(--dusk-deep); border-color:var(--gold)}
+.notice{
+  display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700;
+  background:var(--surface-2); border:1.5px dashed var(--line); color:var(--text-soft);
+  border-radius:999px; padding:4px 11px; margin-top:10px;
+}
+.mapgrid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px}
+.zone{
+  text-align:left; background:var(--surface-2); border:2px solid var(--line); border-radius:18px;
+  padding:12px; box-shadow:none; color:var(--text); display:flex; flex-direction:column; gap:3px;
+}
+.zone .zname{font-size:16.5px; font-weight:800}
+.zone .zstat{font-size:12.5px; font-weight:700; color:var(--text-soft)}
+.zone.available{border-color:var(--meadow)}
+.zone.available .zstat{color:var(--meadow)}
+.zone.blocked{opacity:.62}
+.zone.blocked .zname{color:var(--locked)}
+.stars{font-size:26px; letter-spacing:4px; margin-top:4px}
+input[type=text]{
+  font-family:inherit; font-weight:700; font-size:18px; width:100%;
+  border:2px solid var(--line); border-radius:14px; padding:12px 14px;
+  background:var(--surface-2); color:var(--text);
+}
+input[type=text]:focus-visible{outline:3px solid var(--gold); outline-offset:1px}
+select{
+  font-family:inherit; font-weight:700; font-size:16px; border:2px solid var(--line);
+  border-radius:12px; padding:10px 12px; background:var(--surface-2); color:var(--text);
+}
+.tabs{
+  position:fixed; bottom:0; left:0; right:0; display:flex; justify-content:center;
+  background:var(--surface); border-top:2px solid var(--line);
+}
+.tabs .inner{width:100%; max-width:460px; display:flex}
+.tabs button{
+  flex:1; border-radius:0; background:none; box-shadow:none; color:var(--text-soft);
+  font-size:14px; padding:11px 4px 13px; display:flex; flex-direction:column; align-items:center; gap:2px;
+}
+.tabs button .ico{font-size:21px}
+.tabs button[aria-selected="true"]{color:var(--text)}
+.toast{
+  position:fixed; left:50%; transform:translateX(-50%); bottom:88px; z-index:50;
+  background:var(--dusk-deep); color:#FFF3D6; font-weight:700; font-size:15px;
+  padding:11px 18px; border-radius:999px; opacity:0; pointer-events:none; transition:opacity .25s;
+  max-width:88vw; text-align:center;
+}
+.toast.show{opacity:1}
+.pick label{display:block; font-size:14px; font-weight:700; color:var(--text-soft); margin:10px 0 5px}
+.guest{
+  display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+  background:var(--surface-2); border:2px solid var(--line); border-radius:16px;
+  padding:10px 12px; box-shadow:none; color:var(--text); margin-top:8px;
+}
+.guest[aria-pressed="true"]{border-color:var(--gold)}
+.guest .gname{font-weight:800; font-size:16px}
+.guest .gsub{font-size:12.5px; color:var(--text-soft); font-weight:700}
+.bubble{
+  background:var(--surface-2); border:2px solid var(--meadow); border-radius:16px;
+  padding:10px 13px; margin-top:10px; font-size:16px;
+}
+.bubble .prov{display:block; font-size:12px; color:var(--text-soft); font-weight:700; margin-top:3px}
+.parentrow{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 0; border-bottom:1.5px solid var(--line)}
+.parentrow:last-child{border-bottom:none}
+.parentrow .pl{font-size:16px; font-weight:700}
+.parentrow .ps{font-size:13px; color:var(--text-soft); font-weight:600}
+.truthbox{background:var(--surface-2); border:2px solid var(--line); border-radius:16px; padding:12px 14px; margin-top:12px}
+.truthbox li{font-size:14px; color:var(--text-soft); font-weight:600; margin:4px 0}
+.truthbox ul{margin:6px 0 0; padding-left:18px}
+.hidden{display:none !important}
+@media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important} }
+@keyframes pop{0%{transform:scale(.4); opacity:0} 70%{transform:scale(1.12)} 100%{transform:scale(1); opacity:1}}
+.pop{animation:pop .5s ease both}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="tabs" role="tablist" aria-label="Lion Land">
+  <div class="inner">
+    <button id="tab-world" role="tab" aria-selected="true" onclick="ui.showTab('world')"><span class="ico">🗺️</span>World</button>
+    <button id="tab-lion" role="tab" aria-selected="false" onclick="ui.showTab('lion')"><span class="ico">🦁</span>My Lion</button>
+    <button id="tab-parent" role="tab" aria-selected="false" onclick="ui.showTab('parent')"><span class="ico">🛡️</span>Parents</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* Lion Land engine bundle — generated by tools/bundle.js from the canonical repo.
+   LOCAL DEMO RUNTIME: MemoryDriver, single player, synthetic world (§036/§060). */
+(function(){
+'use strict';
+const __m = {};
+const __cache = {};
+const __shims = {
+  'node:crypto': { randomUUID: () => globalThis.crypto.randomUUID() },
+  './driver-fs': { get FsDriver(){ throw new Error('FS driver unavailable in demo runtime'); } }
+};
+function __resolve(from, req){
+  if (__shims[req]) return req;
+  const parts = (from.split('/').slice(0,-1)).concat(req.split('/'));
+  const stack = [];
+  for (const p of parts){ if(p==='.'||p==='') continue; if(p==='..') stack.pop(); else stack.push(p); }
+  let key = stack.join('/');
+  if (__m[key]) return key;
+  if (__m[key + '.js']) return key + '.js';
+  throw new Error('Cannot resolve ' + req + ' from ' + from);
+}
+function __require(from, req){
+  const key = __resolve(from, req);
+  if (__shims[key]) return __shims[key];
+  if (__cache[key]) return __cache[key].exports;
+  const mod = { exports: {} };
+  __cache[key] = mod;
+  __m[key](mod, mod.exports, r => __require(key, r));
+  return mod.exports;
+}
+__m["world/world-graph.json"] = function(module){ module.exports = {
+  "version": "1.0.0",
+  "graph_id": "lionland-founding-world",
+  "zones": [
+    {"zone_id":"zon_lion_gate","name":"Lion Gate","type":"ENTRY","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":[]},"capabilities":["welcome","avatar_intro","captain_greeting"],"interactions":["captain"],"social_rules":"NONE","learning_domains":[],"moderation_profile":"standard","asset_ref":"placeholder:lion_gate","mission_hooks":[],"event_hooks":[],"state":"OPEN"},
+    {"zone_id":"zon_captain_square","name":"Captain Square","type":"HUB","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["navigation","recommendations","progress_view","event_board"],"interactions":["captain","presence"],"social_rules":"PRESENCE_ONLY","learning_domains":[],"moderation_profile":"standard","asset_ref":"placeholder:captain_square","mission_hooks":["msn_first_adventure"],"event_hooks":["captain_appearance"],"state":"OPEN"},
+    {"zone_id":"zon_lion_cafe","name":"Lion Café","type":"SOCIAL","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["presence","structured_communication","shared_activity","captain_hosting"],"interactions":["captain","players_governed"],"social_rules":"GOVERNED_COMMUNICATION","learning_domains":["LANGUAGE"],"moderation_profile":"elevated","asset_ref":"placeholder:lion_cafe","mission_hooks":[],"event_hooks":[],"state":"OPEN"},
+    {"zone_id":"zon_math_mountain","name":"Math Mountain","type":"LEARNING","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["learning_activity","missions"],"interactions":["captain"],"social_rules":"NONE","learning_domains":["MATHEMATICS"],"moderation_profile":"standard","asset_ref":"placeholder:math_mountain","mission_hooks":["msn_first_adventure"],"event_hooks":[],"state":"OPEN"},
+    {"zone_id":"zon_world_explorer","name":"World Explorer","type":"LEARNING","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["learning_activity","country_discovery"],"interactions":["captain"],"social_rules":"NONE","learning_domains":["GEOGRAPHY","LANGUAGE"],"moderation_profile":"standard","asset_ref":"placeholder:world_explorer","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
+    {"zone_id":"zon_knowledge_tower","name":"Knowledge Tower","type":"LEARNING","age_bands":["MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["learning_activity"],"interactions":["captain"],"social_rules":"NONE","learning_domains":["HISTORY","SCIENCE"],"moderation_profile":"standard","asset_ref":"placeholder:knowledge_tower","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
+    {"zone_id":"zon_science_lab","name":"Science Lab","type":"LEARNING","age_bands":["MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["learning_activity","experiments"],"interactions":["captain"],"social_rules":"NONE","learning_domains":["SCIENCE","PHYSICS"],"moderation_profile":"standard","asset_ref":"placeholder:science_lab","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
+    {"zone_id":"zon_history_hall","name":"History Hall","type":"LEARNING","age_bands":["MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["learning_activity"],"interactions":["captain"],"social_rules":"NONE","learning_domains":["HISTORY"],"moderation_profile":"standard","asset_ref":"placeholder:history_hall","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
+    {"zone_id":"zon_health_garden","name":"Health Garden","type":"LEARNING","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["learning_activity","movement"],"interactions":["captain"],"social_rules":"NONE","learning_domains":["HEALTH"],"moderation_profile":"standard","asset_ref":"placeholder:health_garden","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON","note":"No HealthKidz data or connection (§027)"},
+    {"zone_id":"zon_movement_arena","name":"Movement Arena","type":"ACTIVITY","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["movement","games"],"interactions":["captain"],"social_rules":"PRESENCE_ONLY","learning_domains":["HEALTH"],"moderation_profile":"standard","asset_ref":"placeholder:movement_arena","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
+    {"zone_id":"zon_adventure_harbor","name":"Adventure Harbor","type":"ADVENTURE","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["missions"],"interactions":["captain"],"social_rules":"NONE","learning_domains":[],"moderation_profile":"standard","asset_ref":"placeholder:adventure_harbor","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
+    {"zone_id":"zon_creator_workshop","name":"Creator Workshop","type":"CREATION","age_bands":["MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["creation_governed"],"interactions":["captain"],"social_rules":"NONE","learning_domains":[],"moderation_profile":"elevated","asset_ref":"placeholder:creator_workshop","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
+    {"zone_id":"zon_mission_hq","name":"Mission HQ","type":"MISSIONS","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["mission_board"],"interactions":["captain"],"social_rules":"NONE","learning_domains":[],"moderation_profile":"standard","asset_ref":"placeholder:mission_hq","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
+    {"zone_id":"zon_captain_stage","name":"Captain Stage","type":"EVENTS","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["events"],"interactions":["captain"],"social_rules":"PRESENCE_ONLY","learning_domains":[],"moderation_profile":"standard","asset_ref":"placeholder:captain_stage","mission_hooks":[],"event_hooks":["captain_broadcast_future"],"state":"COMING_SOON","note":"Captain TV firewall §029 — future event/broadcast contract only"}
+  ]
+}; };
+__m["src/policy/agebands.js"] = function(module, exports, require){
+// §008 — data-driven age policy. Configuration, NOT legal determination (§078).
+'use strict';
+const BANDS = {
+  EARLY:  { range:[4,6],  reading:'minimal', navigation:'guided',  communication:'PRESETS_ONLY',      missionComplexity:1, captainLanguage:'simple',  parentInvolvement:'high'  },
+  MIDDLE: { range:[7,9],  reading:'basic',   navigation:'assisted',communication:'PRESETS_AND_PHRASES',missionComplexity:2, captainLanguage:'friendly',parentInvolvement:'medium'},
+  OLDER:  { range:[10,12],reading:'full',    navigation:'free',    communication:'STRUCTURED_MESSAGES',missionComplexity:3, captainLanguage:'engaging',parentInvolvement:'standard'}
+};
+function bandForAge(age){
+  if (!Number.isInteger(age)) return 'UNKNOWN';
+  for (const [k,v] of Object.entries(BANDS)) if (age>=v.range[0]&&age<=v.range[1]) return k;
+  return 'UNKNOWN'; // UNKNOWN must remain possible (§024, §098)
+}
+module.exports = { BANDS, bandForAge };
+
+};
+__m["src/policy/safety.js"] = function(module, exports, require){
+// §024 — explicit safety states, never generic booleans.
+'use strict';
+const SAFETY_STATES = ['NORMAL','RESTRICTED','REVIEW_REQUIRED','COMMUNICATION_LIMITED','SESSION_LIMITED','PARENT_ACTION_REQUIRED','HUMAN_REVIEW_REQUIRED','UNKNOWN'];
+const CAPABILITY_STATUS = ['IMPLEMENTED_AND_BUILDER_VERIFIED','IMPLEMENTED_WITH_LIMITATION','EXPERIMENTAL_QUARANTINED','BLOCKED_EXTERNAL','DEFERRED_BY_ARCHITECTURE','REJECTED','NOT_APPLICABLE']; // §090 — no mystery eighth state
+const TRUTH_CLASSES = ['IMPLEMENTED','TESTED','BUILDER_VERIFIED','EXTERNALLY_VALIDATED','INDEPENDENTLY_AUDITED','RELEASE_READY','PRODUCTION_READY']; // §091 — not synonyms
+module.exports = { SAFETY_STATES, CAPABILITY_STATUS, TRUTH_CLASSES };
+
+};
+__m["src/policy/communication.js"] = function(module, exports, require){
+// §012/§013 — progressive, governed communication. Free text NOT authorized.
+'use strict';
+const PRESETS = [
+  { id:'p_hello',   text:{en:'Hello!',sv:'Hej!',fr:'Bonjour!',ar:'مرحبا!'} },
+  { id:'p_play',    text:{en:'Want to play together?',sv:'Vill du leka tillsammans?',fr:'On joue ensemble?',ar:'هل تريد أن نلعب معًا؟'} },
+  { id:'p_goodjob', text:{en:'Great job!',sv:'Bra jobbat!',fr:'Bravo!',ar:'أحسنت!'} },
+  { id:'p_thanks',  text:{en:'Thank you!',sv:'Tack!',fr:'Merci!',ar:'شكرًا!'} },
+  { id:'p_bye',     text:{en:'Goodbye!',sv:'Hejdå!',fr:'Au revoir!',ar:'مع السلامة!'} }
+];
+const EMOTES = ['wave','smile','cheer','dance','high_five'];
+// Language bridge (§013): original → normalized intent → translation → moderation → rendered.
+// Preset IDs ARE the normalized intent; rendering picks the receiver's language.
+// Real free-text translation provider: BLOCKED_EXTERNAL. UNKNOWN stays possible.
+function renderPreset(presetId, lang){
+  const p = PRESETS.find(x=>x.id===presetId);
+  if (!p) return { ok:false, state:'UNKNOWN' };
+  return { ok:true, text: p.text[lang] ?? p.text.en, intent: presetId, provenance:'PRESET_CATALOG' };
+}
+function allowedModes(band, zoneSocialRules, parentPolicy, safetyState){
+  if (safetyState==='COMMUNICATION_LIMITED'||safetyState==='RESTRICTED') return ['emotes'];
+  if (zoneSocialRules==='NONE') return [];
+  if (zoneSocialRules==='PRESENCE_ONLY') return ['emotes'];
+  const base = band==='EARLY' ? ['emotes','presets'] : band==='MIDDLE' ? ['emotes','presets','safe_phrases'] : ['emotes','presets','safe_phrases','structured'];
+  if (parentPolicy && parentPolicy.communication==='EMOTES_ONLY') return ['emotes'];
+  if (parentPolicy && parentPolicy.communication==='PRESETS_ONLY') return base.filter(m=>['emotes','presets'].includes(m));
+  return base;
+}
+module.exports = { PRESETS, EMOTES, renderPreset, allowedModes };
+
+};
+__m["src/core/driver-memory.js"] = function(module, exports, require){
+// In-memory persistence driver — browser demo runtime + fast tests.
+'use strict';
+class MemoryDriver {
+  constructor(){ this.lines=[]; this.lockOwner=null; }
+  init(){ return [...this.lines]; }
+  append(line){ this.lines.push(line); }
+  acquireLock(id){ if(this.lockOwner) throw new Error(`OWNERSHIP_CONFLICT: another writer holds this store (${this.lockOwner})`); this.lockOwner=id; }
+  releaseLock(){ this.lockOwner=null; }
+}
+module.exports = { MemoryDriver };
+
+};
+__m["src/core/store.js"] = function(module, exports, require){
+// Canonical state (§005): global world / player / session separated; UI never source of truth.
+// D-002: append-only event log via injected persistence driver + in-memory state,
+// replay/restore for §055. Drivers: FsDriver (Node), MemoryDriver (demo/browser).
+'use strict';
+const crypto = require('node:crypto');
+
+class Store {
+  constructor(driverOrDir, clock = () => Date.now()) {
+    this.driver = (typeof driverOrDir === 'string')
+      ? new (require('./driver-fs').FsDriver)(driverOrDir)
+      : driverOrDir;
+    this.clock = clock;
+    // §082 single-writer discipline
+    this.writerId = `writer_${crypto.randomUUID()}`;
+    this.driver.acquireLock(this.writerId);
+    this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, worldEvents:[] };
+    for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
+  }
+  emit(type, subject, actor, payload, version = 1) { // §047 canonical events
+    const ev = { event_id:`evt_${crypto.randomUUID()}`, type, subject, actor,
+                 timestamp:this.clock(), source:this.writerId, version, payload };
+    this._apply(ev, true);
+    return ev;
+  }
+  _apply(ev, persist) {
+    const reducer = REDUCERS[ev.type];
+    if (!reducer) throw new Error(`UNKNOWN_EVENT_TYPE: ${ev.type}`);
+    reducer(this.state, ev);
+    if (persist) this.driver.append(JSON.stringify(ev));
+  }
+  close() { this.driver.releaseLock(); }
+}
+
+const REDUCERS = {
+  SUBJECT_CREATED: (s,e)=>{ s.subjects[e.payload.subject_id]=e.payload; },
+  PARENT_CREATED:  (s,e)=>{ s.parents[e.payload.parent_id]=e.payload; },
+  PARENT_LINKED:   (s,e)=>{ s.links[e.payload.subject_id]=e.payload; },
+  PARENT_POLICY_SET:(s,e)=>{ const l=s.links[e.payload.subject_id]; if(l) l.policy=e.payload.policy; },
+  PLAYER_CREATED:  (s,e)=>{ s.players[e.payload.player_id]=e.payload; },
+  AVATAR_SAVED:    (s,e)=>{ s.avatars[e.payload.player_id]=e.payload; },
+  SESSION_EVENT:   (s,e)=>{ const p=e.payload; const cur=s.sessions[p.session_id]||{}; s.sessions[p.session_id]={...cur,...p}; },
+  ZONE_ENTERED:    (s,e)=>{ const ses=s.sessions[e.payload.session_id]; if(ses){ ses.zone_id=e.payload.zone_id; ses.zone_history=[...(ses.zone_history||[]),e.payload.zone_id]; } },
+  SOCIAL_EVENT:    (s,e)=>{ const k=e.payload.pair_key; s.social[k]={state:e.payload.state, updated:e.timestamp}; },
+  MISSION_EVENT:   (s,e)=>{ const k=`${e.payload.player_id}:${e.payload.mission_id}`; const cur=s.missions[k]||{steps_done:[]}; s.missions[k]={...cur,...e.payload}; },
+  PROGRESS_GRANTED:(s,e)=>{ const p=s.progress[e.payload.player_id]||{stars:0,badges:[],grants:{}};
+    if(p.grants[e.payload.grant_id]) return; // §057 idempotency
+    p.grants[e.payload.grant_id]=true; p.stars+=e.payload.stars||0;
+    if(e.payload.badge && !p.badges.includes(e.payload.badge)) p.badges.push(e.payload.badge);
+    s.progress[e.payload.player_id]=p; },
+  SAFETY_STATE_SET:(s,e)=>{ s.safety[e.payload.subject_id]={state:e.payload.state,reason_class:e.payload.reason_class,at:e.timestamp}; },
+  REPORT_FILED:    (s,e)=>{ s.reports[e.payload.report_id]=e.payload; },
+  CAPTAIN_INTERACTION:(s,e)=>{ /* evidence only (§048) — minimized payload */ },
+  COMM_EVENT:      (s,e)=>{ /* evidence only — intent id + decision, no dossier (§075) */ }
+};
+
+module.exports = { Store };
+
+};
+__m["src/core/identity.js"] = function(module, exports, require){
+// §006 — layered child-safe identity. subject (internal) → player (world) → avatar.
+'use strict';
+const crypto = require('node:crypto');
+const { bandForAge } = require('../policy/agebands');
+
+function createChildSubject(store, { displayName, age }) {
+  if (typeof displayName!=='string' || !displayName.trim()) throw new Error('INVALID_DISPLAY_NAME');
+  const subject_id = `sub_${crypto.randomUUID()}`;
+  const band = bandForAge(age);
+  // Data minimization (§026): we store age BAND for policy, not birth date.
+  store.emit('SUBJECT_CREATED', subject_id, 'system', { subject_id, band, synthetic:true });
+  const player_id = `ply_${crypto.randomUUID()}`;
+  store.emit('PLAYER_CREATED', player_id, subject_id, { player_id, subject_id, displayName: displayName.trim().slice(0,20), created:true });
+  return { subject_id, player_id, band };
+}
+// §006/§021 — the ONLY view other children may receive.
+function publicProfile(store, player_id) {
+  const p = store.state.players[player_id]; if (!p) return null;
+  const av = store.state.avatars[player_id] || null;
+  return { player_id, displayName: p.displayName, avatar: av ? av.look : null, country_flag: av?.country_flag ?? null };
+}
+module.exports = { createChildSubject, publicProfile };
+
+};
+__m["src/core/parentAuthority.js"] = function(module, exports, require){
+// §007 — parent authority as a first-class, server-enforced system. Authority ≠ surveillance.
+'use strict';
+const crypto = require('node:crypto');
+const DEFAULT_POLICY = { play:true, social:true, communication:'PRESETS_ONLY', friends:'PARENT_APPROVAL', purchases:'FORBIDDEN', daily_minutes:60, events:true };
+
+function createParent(store) {
+  const parent_id = `par_${crypto.randomUUID()}`;
+  store.emit('PARENT_CREATED', parent_id, 'system', { parent_id, synthetic:true });
+  return parent_id;
+}
+function linkParent(store, parent_id, subject_id) {
+  if (!store.state.parents[parent_id]) throw new Error('UNKNOWN_PARENT');
+  if (!store.state.subjects[subject_id]) throw new Error('UNKNOWN_SUBJECT');
+  store.emit('PARENT_LINKED', subject_id, parent_id, { subject_id, parent_id, policy: { ...DEFAULT_POLICY } });
+}
+function setPolicy(store, actor_parent_id, subject_id, patch) {
+  const link = store.state.links[subject_id];
+  if (!link || link.parent_id !== actor_parent_id) throw new Error('UNAUTHORIZED: not the linked guardian'); // §051
+  const policy = { ...link.policy, ...patch };
+  store.emit('PARENT_POLICY_SET', subject_id, actor_parent_id, { subject_id, policy });
+  return policy;
+}
+function getPolicy(store, subject_id) { return store.state.links[subject_id]?.policy ?? null; }
+// §007/§041 — emergency restriction & termination with ACTUAL effect (session module enforces).
+function emergencyRestrict(store, actor_parent_id, subject_id) {
+  const link = store.state.links[subject_id];
+  if (!link || link.parent_id !== actor_parent_id) throw new Error('UNAUTHORIZED');
+  store.emit('SAFETY_STATE_SET', subject_id, actor_parent_id, { subject_id, state:'PARENT_ACTION_REQUIRED', reason_class:'PARENT_EMERGENCY' });
+}
+module.exports = { createParent, linkParent, setPolicy, getPolicy, emergencyRestrict, DEFAULT_POLICY };
+
+};
+__m["src/core/session.js"] = function(module, exports, require){
+// §041 — controlled session lifecycle. Parent termination has actual effect.
+'use strict';
+const crypto = require('node:crypto');
+const STATES = ['CREATED','ACTIVE','PAUSED','RESTRICTED','ENDING','ENDED','EXPIRED'];
+const LEGAL = { CREATED:['ACTIVE','ENDED'], ACTIVE:['PAUSED','RESTRICTED','ENDING','ENDED','EXPIRED'], PAUSED:['ACTIVE','ENDED','EXPIRED'], RESTRICTED:['ENDED'], ENDING:['ENDED'], ENDED:[], EXPIRED:[] };
+
+function startSession(store, subject_id, player_id) {
+  const policy = store.state.links[subject_id]?.policy;
+  if (!policy) throw new Error('NO_GUARDIAN_LINK: play requires linked guardian'); // §007
+  if (!policy.play) throw new Error('PLAY_NOT_PERMITTED');
+  const safety = store.state.safety[subject_id];
+  if (safety && safety.state !== 'NORMAL') throw new Error(`BLOCKED_BY_SAFETY_STATE: ${safety.state}`);
+  const session_id = `ses_${crypto.randomUUID()}`;
+  store.emit('SESSION_EVENT', session_id, subject_id, { session_id, subject_id, player_id, state:'ACTIVE', started_at: store.clock(), zone_history: [] });
+  return session_id;
+}
+function transition(store, session_id, next, actor) {
+  const ses = store.state.sessions[session_id];
+  if (!ses) throw new Error('UNKNOWN_SESSION');
+  if (!LEGAL[ses.state]?.includes(next)) throw new Error(`ILLEGAL_TRANSITION: ${ses.state}→${next}`);
+  store.emit('SESSION_EVENT', session_id, actor, { session_id, state: next });
+}
+// Parent termination — server-authoritative, immediate (§041, recorded ≠ enforced is forbidden).
+function parentTerminate(store, actor_parent_id, session_id) {
+  const ses = store.state.sessions[session_id];
+  if (!ses) throw new Error('UNKNOWN_SESSION');
+  const link = store.state.links[ses.subject_id];
+  if (!link || link.parent_id !== actor_parent_id) throw new Error('UNAUTHORIZED');
+  store.emit('SESSION_EVENT', session_id, actor_parent_id, { session_id, state:'ENDED', ended_by:'PARENT', ended_at: store.clock() });
+}
+function assertActive(store, session_id) {
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state !== 'ACTIVE') throw new Error(`SESSION_NOT_ACTIVE: ${ses ? ses.state : 'UNKNOWN'}`);
+  return ses;
+}
+module.exports = { STATES, startSession, transition, parentTerminate, assertActive };
+
+};
+__m["src/core/worldgraph.js"] = function(module, exports, require){
+// §004/§038 — canonical world graph. UI must not invent accessible areas. LOCKED means locked.
+'use strict';
+const { assertActive } = require('./session');
+
+const GRAPH = require('../../world/world-graph.json');
+
+function zones() { return GRAPH.zones.map(z => ({ ...z })); }
+function zone(zone_id) { return GRAPH.zones.find(z => z.zone_id === zone_id) ?? null; }
+
+function enterZone(store, session_id, zone_id) {
+  const ses = assertActive(store, session_id); // authority at the boundary (§051)
+  const z = zone(zone_id);
+  if (!z) throw new Error('UNKNOWN_ZONE');
+  if (z.state !== 'OPEN') throw new Error(`ZONE_NOT_OPEN: ${z.state}`); // COMING_SOON means not implemented
+  const subj = store.state.subjects[ses.subject_id];
+  if (!z.age_bands.includes(subj.band) && subj.band !== 'UNKNOWN') throw new Error('AGE_BAND_NOT_PERMITTED');
+  if (subj.band === 'UNKNOWN' && z.type !== 'ENTRY') throw new Error('UNKNOWN_BAND_RESTRICTED'); // UNKNOWN stays possible, handled conservatively
+  for (const req of z.access.requires) {
+    if (req === 'entered_gate' && !(ses.zone_history||[]).includes('zon_lion_gate')) throw new Error('ACCESS_REQUIREMENT_NOT_MET: entered_gate');
+  }
+  store.emit('ZONE_ENTERED', session_id, ses.player_id, { session_id, zone_id });
+  return { zone_id, name: z.name };
+}
+// §038 — map derives from canonical zone state, per session.
+function worldMap(store, session_id) {
+  const ses = assertActive(store, session_id);
+  const subj = store.state.subjects[ses.subject_id];
+  return GRAPH.zones.map(z => ({
+    zone_id: z.zone_id, name: z.name, type: z.type,
+    status: z.state !== 'OPEN' ? z.state
+          : !z.age_bands.includes(subj.band) ? 'LOCKED'
+          : z.access.requires.includes('entered_gate') && !(ses.zone_history||[]).includes('zon_lion_gate') ? 'LOCKED'
+          : 'AVAILABLE'
+  }));
+}
+module.exports = { zones, zone, enterZone, worldMap };
+
+};
+__m["src/core/captain.js"] = function(module, exports, require){
+// §010 — Captain Interaction Contract. Governed, scripted; architecture ready for
+// future governed AI. Live AI provider: BLOCKED_EXTERNAL. AI output would NOT be canon (§073).
+'use strict';
+const crypto = require('node:crypto');
+const CAPABILITIES = ['GREETING','GUIDANCE','MISSION_BRIEF','ENCOURAGEMENT','SAFETY_COMPANION'];
+const SCRIPTS = {
+  GREETING: { EARLY:'Hello, little lion! I am Captain Commander. Welcome to Lion Land!', MIDDLE:'Welcome, brave lion! I am Captain Commander — ready to explore Lion Land?', OLDER:'Welcome to Lion Land! I am Captain Commander. Big adventures are waiting for you.' },
+  GUIDANCE: { EARLY:'Let us go to Captain Square and see what we can do!', MIDDLE:'Captain Square is our home base. From there you can pick an adventure!', OLDER:'Head to Captain Square — the world map shows everything that is open today.' },
+  MISSION_BRIEF: { EARLY:'Can you help me count the stars on Math Mountain?', MIDDLE:'Math Mountain has a star puzzle waiting. Ready for your first mission?', OLDER:'First mission: the Star Bridge on Math Mountain. Solve it and earn your explorer badge.' },
+  ENCOURAGEMENT: { EARLY:'You did it! I am so proud of you!', MIDDLE:'Fantastic work! You are a real Lion Land explorer now!', OLDER:'Excellent! That badge is well earned. More adventures await.' },
+  SAFETY_COMPANION: { EARLY:'If anything feels wrong, press the paw button and I will help.', MIDDLE:'Remember: the paw button is always there if you need help.', OLDER:'The paw button gets you help any time — blocking, reporting, or a grown-up.' }
+};
+function interact(store, session_id, capability) {
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state !== 'ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
+  if (!CAPABILITIES.includes(capability)) throw new Error('UNKNOWN_CAPABILITY');
+  const band = store.state.subjects[ses.subject_id].band;
+  const text = SCRIPTS[capability][band === 'UNKNOWN' ? 'EARLY' : band]; // conservative for UNKNOWN
+  const interaction = {
+    interaction_id: `cap_${crypto.randomUUID()}`, context: { zone: ses.zone_id ?? null },
+    capability, authority: 'SCRIPTED_CATALOG', input_provenance: 'SYSTEM',
+    policy_result: 'ALLOWED', response_type: 'TEXT', safety_state: 'NORMAL', version: 1
+  };
+  store.emit('CAPTAIN_INTERACTION', session_id, 'captain', { interaction_id: interaction.interaction_id, capability }); // minimized evidence
+  return { ...interaction, text };
+}
+module.exports = { interact, CAPABILITIES };
+
+};
+__m["src/core/avatar.js"] = function(module, exports, require){
+// §009 — CREATE YOUR LION. Catalog-based customization; no unrestricted uploads.
+'use strict';
+const CATALOG = {
+  fur:    ['golden','sand','copper','snow','night'],
+  mane:   ['classic','wild','braided','short','star'],
+  outfit: ['explorer','captain_cadet','scientist','artist','athlete'],
+  accessory: ['none','scarf','goggles','backpack','flower'],
+  expression: ['happy','curious','brave','calm']
+};
+const FLAGS = ['SE','US','FR','EG','JP','BR','IN','KE','DE','MX',null]; // optional country representation (§014), educational not ranking
+function saveAvatar(store, player_id, look, country_flag = null) {
+  for (const [slot, val] of Object.entries(look)) {
+    if (!CATALOG[slot] || !CATALOG[slot].includes(val)) throw new Error(`INVALID_AVATAR_ITEM: ${slot}=${val}`); // untrusted content never becomes state (§072)
+  }
+  for (const slot of Object.keys(CATALOG)) if (!(slot in look)) throw new Error(`MISSING_SLOT: ${slot}`);
+  if (!FLAGS.includes(country_flag)) throw new Error('INVALID_FLAG');
+  store.emit('AVATAR_SAVED', player_id, player_id, { player_id, look, country_flag, asset_source:'CATALOG_PLACEHOLDER', moderation_state:'CATALOG_PREAPPROVED', version:1 });
+  return { player_id, look, country_flag };
+}
+module.exports = { CATALOG, FLAGS, saveAvatar };
+
+};
+__m["src/core/mission.js"] = function(module, exports, require){
+// §017 — canonical mission engine + §015/§016 first learning activity (math through play).
+'use strict';
+const crypto = require('node:crypto');
+const MISSIONS = {
+  msn_first_adventure: {
+    mission_id:'msn_first_adventure', title:'The Star Bridge', purpose:'First guided learning adventure',
+    zone:'zon_math_mountain', age_bands:['EARLY','MIDDLE','OLDER'], learning_domain:'MATHEMATICS',
+    steps:['brief','solve_stars','celebrate'], prerequisites:[], participants:'solo_captain_guided',
+    captain_role:'GUIDE', reward:{ stars:3, badge:'first_explorer' }, safety_profile:'standard', version:1,
+    activity: { // story problem, not worksheet-with-cartoon (§016)
+      prompt_by_band: { EARLY:'Captain sees 2 stars, then 1 more star lands. How many stars light the bridge?', MIDDLE:'The bridge needs 7 stars. 4 are shining. How many more stars do we need?', OLDER:'Each arch holds 3 stars and there are 4 arches. How many stars light the whole bridge?' },
+      answer_by_band: { EARLY:3, MIDDLE:3, OLDER:12 },
+      concept:'addition_multiplication_foundations', evidence_source:'builder-authored activity; not externally validated (§077)'
+    }
+  }
+};
+function startMission(store, session_id, mission_id) {
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state!=='ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
+  const m = MISSIONS[mission_id]; if (!m) throw new Error('UNKNOWN_MISSION');
+  if (ses.zone_id !== m.zone) throw new Error('WRONG_ZONE_FOR_MISSION');
+  const band = store.state.subjects[ses.subject_id].band;
+  const k = `${ses.player_id}:${mission_id}`;
+  if (store.state.missions[k]?.status==='COMPLETED') return { status:'COMPLETED', already:true };
+  store.emit('MISSION_EVENT', k, ses.player_id, { player_id:ses.player_id, mission_id, status:'ACTIVE', step:'brief' });
+  return { status:'ACTIVE', brief: m.activity.prompt_by_band[band==='UNKNOWN'?'EARLY':band], title:m.title };
+}
+function answer(store, session_id, mission_id, value) {
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state!=='ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
+  const m = MISSIONS[mission_id]; const k = `${ses.player_id}:${mission_id}`;
+  const cur = store.state.missions[k];
+  if (!cur || cur.status!=='ACTIVE') throw new Error('MISSION_NOT_ACTIVE');
+  const band = store.state.subjects[ses.subject_id].band;
+  const correct = value === m.activity.answer_by_band[band==='UNKNOWN'?'EARLY':band];
+  if (!correct) return { correct:false, feedback:'Not yet — try counting again with Captain!' };
+  store.emit('MISSION_EVENT', k, ses.player_id, { player_id:ses.player_id, mission_id, status:'COMPLETED', step:'celebrate' });
+  // §057 idempotent reward grant — grant_id deterministic per player+mission
+  const grant_id = `grant_${ses.player_id}_${mission_id}`;
+  store.emit('PROGRESS_GRANTED', ses.player_id, 'system', { player_id:ses.player_id, grant_id, stars:m.reward.stars, badge:m.reward.badge });
+  return { correct:true, reward:m.reward };
+}
+module.exports = { MISSIONS, startMission, answer };
+
+};
+__m["src/core/socialGraph.js"] = function(module, exports, require){
+// §020 — governed social graph. Same space ≠ friends. Parent approval enforced.
+'use strict';
+const STATES = ['NONE','REQUEST_PENDING','APPROVED','BLOCKED','RESTRICTED'];
+const key = (a,b) => [a,b].sort().join('|');
+
+function relationship(store, a, b) { return store.state.social[key(a,b)]?.state ?? 'NONE'; }
+function requestFriend(store, from_player, to_player) {
+  if (from_player === to_player) throw new Error('SELF_FRIEND_FORBIDDEN');
+  const k = key(from_player,to_player);
+  const cur = store.state.social[k]?.state ?? 'NONE';
+  if (cur === 'BLOCKED') throw new Error('BLOCKED_RELATIONSHIP');
+  if (cur !== 'NONE') return cur; // idempotent-ish: no duplicate pending states (§057)
+  store.emit('SOCIAL_EVENT', k, from_player, { pair_key:k, state:'REQUEST_PENDING', requested_by: from_player });
+  return 'REQUEST_PENDING';
+}
+// Approval authority depends on the RECEIVER's parent policy (§007).
+function approveFriend(store, approving_actor, receiver_player, requester_player) {
+  const k = key(receiver_player, requester_player);
+  if ((store.state.social[k]?.state ?? 'NONE') !== 'REQUEST_PENDING') throw new Error('NO_PENDING_REQUEST');
+  const receiver = store.state.players[receiver_player];
+  const link = store.state.links[receiver.subject_id];
+  const needsParent = (link?.policy?.friends ?? 'PARENT_APPROVAL') === 'PARENT_APPROVAL';
+  if (needsParent) {
+    if (approving_actor !== link.parent_id) throw new Error('UNAUTHORIZED: parent approval required'); // §051
+  } else if (approving_actor !== receiver.subject_id && approving_actor !== link?.parent_id) {
+    throw new Error('UNAUTHORIZED');
+  }
+  store.emit('SOCIAL_EVENT', k, approving_actor, { pair_key:k, state:'APPROVED' });
+  return 'APPROVED';
+}
+function block(store, actor_player, other_player) {
+  const k = key(actor_player, other_player);
+  store.emit('SOCIAL_EVENT', k, actor_player, { pair_key:k, state:'BLOCKED', blocked_by: actor_player });
+  return 'BLOCKED';
+}
+module.exports = { STATES, relationship, requestFriend, approveFriend, block };
+
+};
+__m["src/core/moderation.js"] = function(module, exports, require){
+// §022/§023 — moderation events first-class; reporting makes NO false promises.
+'use strict';
+const crypto = require('node:crypto');
+function fileReport(store, session_id, reporter_player, { category, target_player = null }) {
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state !== 'ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
+  const report_id = `rep_${crypto.randomUUID()}`;
+  store.emit('REPORT_FILED', report_id, reporter_player, {
+    report_id, category, target_player,
+    detection:'CHILD_REPORT', classification:'UNCLASSIFIED', policy:'PENDING',
+    action:'QUEUED_FOR_REVIEW', human_review:'NOT_YET_OCCURRED', appeal:'AVAILABLE_LATER'
+  });
+  // Child-facing truth (§023): no claims of police/parents/humans unless they occurred.
+  return { report_id, child_message: 'Thank you for telling Captain. Your report is saved and will be looked at.' };
+}
+module.exports = { fileReport };
+
+};
+__m["src/core/cafe.js"] = function(module, exports, require){
+// §011/§036 — Lion Café: first governed social-space simulation. SYNTHETIC players,
+// honestly labeled. Not real multiplayer (BLOCKED_EXTERNAL infrastructure §089).
+'use strict';
+const { allowedModes, renderPreset } = require('../policy/communication');
+const SYNTHETIC_GUESTS = [
+  { player_id:'ply_synth_leo',  displayName:'Leo',  synthetic:true, lang:'en' },
+  { player_id:'ply_synth_amira',displayName:'Amira',synthetic:true, lang:'ar' },
+  { player_id:'ply_synth_saga', displayName:'Saga', synthetic:true, lang:'sv' }
+];
+function enterCafe(store, session_id) {
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state!=='ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
+  if (ses.zone_id!=='zon_lion_cafe') throw new Error('NOT_IN_CAFE');
+  return { host:'Captain Commander', guests: SYNTHETIC_GUESTS.map(g=>({ displayName:g.displayName, synthetic:true })), notice:'DEMO GUESTS — synthetic players, not real children (§060)' };
+}
+function sendPreset(store, session_id, presetId, to_synthetic_id) {
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state!=='ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
+  if (ses.zone_id!=='zon_lion_cafe') throw new Error('NOT_IN_CAFE');
+  const subj = store.state.subjects[ses.subject_id];
+  const policy = store.state.links[ses.subject_id]?.policy ?? null;
+  const safety = store.state.safety[ses.subject_id]?.state ?? 'NORMAL';
+  const modes = allowedModes(subj.band, 'GOVERNED_COMMUNICATION', policy, safety);
+  if (!modes.includes('presets')) throw new Error('COMMUNICATION_MODE_NOT_ALLOWED');
+  const guest = SYNTHETIC_GUESTS.find(g=>g.player_id===to_synthetic_id);
+  if (!guest) throw new Error('UNKNOWN_GUEST');
+  // Language bridge (§013): preset id = normalized intent; render in receiver language; provenance kept.
+  const rendered = renderPreset(presetId, guest.lang);
+  if (!rendered.ok) throw new Error('UNKNOWN_PRESET');
+  store.emit('COMM_EVENT', session_id, ses.player_id, { intent:presetId, decision:'ALLOWED', mode:'presets' });
+  return { delivered_to:guest.displayName, rendered_text:rendered.text, receiver_language:guest.lang, provenance:rendered.provenance, synthetic:true };
+}
+module.exports = { enterCafe, sendPreset, SYNTHETIC_GUESTS };
+
+};
+
+globalThis.LionLand = {
+  Store: __require('.', './src/core/store.js').Store,
+  MemoryDriver: __require('.', './src/core/driver-memory.js').MemoryDriver,
+  identity: __require('.', './src/core/identity.js'),
+  parent: __require('.', './src/core/parentAuthority.js'),
+  session: __require('.', './src/core/session.js'),
+  world: __require('.', './src/core/worldgraph.js'),
+  captain: __require('.', './src/core/captain.js'),
+  avatar: __require('.', './src/core/avatar.js'),
+  mission: __require('.', './src/core/mission.js'),
+  social: __require('.', './src/core/socialGraph.js'),
+  moderation: __require('.', './src/core/moderation.js'),
+  cafe: __require('.', './src/core/cafe.js'),
+  policy: {
+    agebands: __require('.', './src/policy/agebands.js'),
+    communication: __require('.', './src/policy/communication.js'),
+    safety: __require('.', './src/policy/safety.js')
+  }
+};
+})();
+</script><script>
+'use strict';
+/* Lion Land — First Playable UI. Every action calls the real engine; every
+   refusal shown is the engine refusing. LOCAL DEMO RUNTIME: single player,
+   synthetic guests, placeholder art (F-001). */
+const L = globalThis.LionLand;
+const FURS  = { golden:'#E8A83C', sand:'#D9B98A', copper:'#C46A3A', snow:'#EDE7DA', night:'#5A6B7A' };
+const MANES = { classic:'#8A5222', wild:'#6E3D18', braided:'#A2632C', short:'#8A5222', star:'#4E3A6B' };
+const FLAGEMOJI = { SE:'🇸🇪', US:'🇺🇸', FR:'🇫🇷', EG:'🇪🇬', JP:'🇯🇵', BR:'🇧🇷', IN:'🇮🇳', KE:'🇰🇪', DE:'🇩🇪', MX:'🇲🇽' };
+
+const app = {
+  store: new L.Store(new L.MemoryDriver()),
+  parent_id: null, subject_id: null, player_id: null, session_id: null,
+  look: { fur:'golden', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy' },
+  flag: null, name:'', age:7, tab:'world', screen:'welcome',
+  cafeGuest:null, celebrating:false
+};
+app.parent_id = L.parent.createParent(app.store);
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2600); }
+
+/* ---------- SVG lion (placeholder art, catalog-driven) ---------- */
+function lionSVG(look, size=120, flag=null){
+  const fur=FURS[look.fur], mane=MANES[look.mane];
+  const maneShape = look.mane==='wild'
+    ? '<path d="M60 12 L72 26 L88 20 L86 38 L104 40 L92 54 L106 66 L88 70 L92 88 L74 82 L66 100 L54 84 L38 94 L40 74 L22 70 L34 58 L18 44 L38 40 L32 22 L50 28 Z"/>'
+    : look.mane==='star'
+    ? '<path d="M60 8 L68 34 L96 34 L74 50 L82 78 L60 62 L38 78 L46 50 L24 34 L52 34 Z" transform="translate(0,6) scale(1.08) translate(-5,-4)"/>'
+    : look.mane==='short'
+    ? '<circle cx="60" cy="56" r="34"/>'
+    : look.mane==='braided'
+    ? '<circle cx="60" cy="56" r="40"/><circle cx="26" cy="76" r="7"/><circle cx="94" cy="76" r="7"/><circle cx="30" cy="90" r="6"/><circle cx="90" cy="90" r="6"/>'
+    : '<circle cx="60" cy="56" r="40"/>';
+  const eyes = look.expression==='curious'
+    ? '<circle cx="49" cy="52" r="4.6"/><circle cx="71" cy="50" r="5.4"/>'
+    : look.expression==='brave'
+    ? '<path d="M43 49 l12 4" stroke-width="4" stroke-linecap="round" fill="none" stroke="#26323C"/><path d="M77 49 l-12 4" stroke-width="4" stroke-linecap="round" fill="none" stroke="#26323C"/><circle cx="50" cy="55" r="4"/><circle cx="70" cy="55" r="4"/>'
+    : look.expression==='calm'
+    ? '<path d="M44 53 q5 4 10 0" stroke-width="3.6" stroke-linecap="round" fill="none" stroke="#26323C"/><path d="M66 53 q5 4 10 0" stroke-width="3.6" stroke-linecap="round" fill="none" stroke="#26323C"/>'
+    : '<circle cx="49" cy="52" r="4.6"/><circle cx="71" cy="52" r="4.6"/>';
+  const mouth = look.expression==='happy'
+    ? '<path d="M52 70 q8 8 16 0" stroke="#26323C" stroke-width="3.4" fill="none" stroke-linecap="round"/>'
+    : '<path d="M53 71 q7 5 14 0" stroke="#26323C" stroke-width="3.2" fill="none" stroke-linecap="round"/>';
+  const outfit = look.outfit==='captain_cadet'
+    ? '<rect x="42" y="92" width="36" height="22" rx="8" fill="#2C5568"/><circle cx="60" cy="102" r="5" fill="#FFC94D"/>'
+    : look.outfit==='scientist'
+    ? '<rect x="42" y="92" width="36" height="22" rx="8" fill="#EDE7DA"/><line x1="60" y1="92" x2="60" y2="114" stroke="#B9AA8F" stroke-width="2"/>'
+    : look.outfit==='artist'
+    ? '<rect x="42" y="92" width="36" height="22" rx="8" fill="#FF7B6B"/><circle cx="52" cy="102" r="3.4" fill="#FFC94D"/><circle cx="68" cy="102" r="3.4" fill="#7BC96F"/>'
+    : look.outfit==='athlete'
+    ? '<rect x="42" y="92" width="36" height="22" rx="8" fill="#7BC96F"/><path d="M46 100 h28" stroke="#FFF7E8" stroke-width="3.4"/>'
+    : '<rect x="42" y="92" width="36" height="22" rx="8" fill="#C4893B"/><rect x="53" y="92" width="14" height="8" rx="3" fill="#8A5222"/>';
+  const acc = look.accessory==='scarf'
+    ? '<path d="M44 88 q16 10 32 0 l-3 9 q-13 8 -26 0 Z" fill="#FF7B6B"/>'
+    : look.accessory==='goggles'
+    ? '<circle cx="49" cy="52" r="9.5" fill="none" stroke="#2C5568" stroke-width="3.4"/><circle cx="71" cy="52" r="9.5" fill="none" stroke="#2C5568" stroke-width="3.4"/><line x1="58" y1="52" x2="62" y2="52" stroke="#2C5568" stroke-width="3.4"/>'
+    : look.accessory==='backpack'
+    ? '<rect x="30" y="94" width="11" height="17" rx="4" fill="#7BC96F"/>'
+    : look.accessory==='flower'
+    ? '<circle cx="88" cy="30" r="4.4" fill="#FF7B6B"/><circle cx="94" cy="35" r="4.4" fill="#FF7B6B"/><circle cx="88" cy="40" r="4.4" fill="#FF7B6B"/><circle cx="82" cy="35" r="4.4" fill="#FF7B6B"/><circle cx="88" cy="35" r="3.2" fill="#FFC94D"/>'
+    : '';
+  const flagB = flag ? `<text x="103" y="115" font-size="15" text-anchor="middle">${FLAGEMOJI[flag]||''}</text>` : '';
+  return `<svg viewBox="0 0 120 122" width="${size}" height="${size*1.016}" role="img" aria-label="Your lion">
+    <g fill="${mane}">${maneShape}</g>
+    ${outfit}
+    <circle cx="60" cy="58" r="27" fill="${fur}"/>
+    <circle cx="41" cy="35" r="7.6" fill="${fur}"/><circle cx="79" cy="35" r="7.6" fill="${fur}"/>
+    <circle cx="41" cy="36.5" r="3.6" fill="#F7C8A8"/><circle cx="79" cy="36.5" r="3.6" fill="#F7C8A8"/>
+    <ellipse cx="60" cy="66" rx="9.5" ry="7.5" fill="#F2DEC4"/>
+    <path d="M56 61 q4 -4 8 0 q-1 4 -4 4 q-3 0 -4 -4" fill="#26323C"/>
+    <g fill="#26323C">${eyes}</g>
+    ${mouth}${acc}${flagB}
+  </svg>`;
+}
+function captainSVG(size=104){
+  return `<svg viewBox="0 0 120 130" width="${size}" height="${size*1.08}" role="img" aria-label="Captain Commander (placeholder art)">
+    <circle cx="60" cy="62" r="42" fill="#7A4A1E"/>
+    <rect x="40" y="98" width="40" height="26" rx="9" fill="#2C5568"/>
+    <path d="M46 104 h28" stroke="#FFC94D" stroke-width="3"/>
+    <circle cx="60" cy="64" r="28" fill="#E8A83C"/>
+    <circle cx="40" cy="40" r="8" fill="#E8A83C"/><circle cx="80" cy="40" r="8" fill="#E8A83C"/>
+    <path d="M34 30 q26 -18 52 0 l-4 8 q-22 -13 -44 0 Z" fill="#2C5568"/>
+    <rect x="52" y="20" width="16" height="7" rx="3" fill="#FFC94D"/>
+    <ellipse cx="60" cy="72" rx="10" ry="8" fill="#F2DEC4"/>
+    <path d="M56 66 q4 -4 8 0 q-1 4 -4 4 q-3 0 -4 -4" fill="#26323C"/>
+    <circle cx="49" cy="58" r="4.6" fill="#26323C"/><circle cx="71" cy="58" r="4.6" fill="#26323C"/>
+    <path d="M51 77 q9 8 18 0" stroke="#26323C" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+function scene(kind){
+  const stars = '<circle cx="40" cy="26" r="2" fill="#FFF3D6"/><circle cx="330" cy="18" r="2.4" fill="#FFF3D6"/><circle cx="250" cy="34" r="1.8" fill="#FFF3D6"/><circle cx="120" cy="14" r="1.8" fill="#FFF3D6"/><circle cx="395" cy="42" r="2" fill="#FFF3D6"/>';
+  const sun = '<circle cx="368" cy="52" r="22" fill="#FFC94D" opacity=".95"/>';
+  if(kind==='gate') return `<svg viewBox="0 0 430 190">${stars}${sun}
+    <rect x="150" y="60" width="18" height="110" rx="6" fill="#C4893B"/><rect x="262" y="60" width="18" height="110" rx="6" fill="#C4893B"/>
+    <path d="M140 66 q75 -52 150 0 l0 18 q-75 -46 -150 0 Z" fill="#E8A83C"/>
+    <text x="215" y="60" text-anchor="middle" font-size="17" font-weight="800" fill="#5A3A12" font-family="inherit">LION LAND</text>
+    <ellipse cx="215" cy="182" rx="200" ry="22" fill="#6E8F6B"/></svg>`;
+  if(kind==='square') return `<svg viewBox="0 0 430 190">${stars}${sun}
+    <ellipse cx="215" cy="184" rx="210" ry="26" fill="#6E8F6B"/>
+    <circle cx="215" cy="150" r="34" fill="#E3D5BB"/><circle cx="215" cy="150" r="22" fill="#FBEED4"/>
+    <path d="M205 150 l7 -22 h6 l7 22 q-10 6 -20 0" fill="#FFC94D"/>
+    <rect x="66" y="96" width="52" height="58" rx="9" fill="#C46A3A"/><path d="M60 100 l32 -26 l32 26 Z" fill="#8A5222"/>
+    <rect x="312" y="96" width="52" height="58" rx="9" fill="#2C5568"/><path d="M306 100 l32 -26 l32 26 Z" fill="#1B3A4B"/></svg>`;
+  if(kind==='mountain') return `<svg viewBox="0 0 430 190">${stars}
+    <path d="M40 190 L165 44 L290 190 Z" fill="#5A6B7A"/><path d="M138 76 L165 44 L192 76 L165 96 Z" fill="#EDE7DA"/>
+    <path d="M240 190 L330 84 L420 190 Z" fill="#43535F"/>
+    <g fill="#FFC94D"><path d="M164 118 l4 10 h10 l-8 7 3 10 -9 -6 -9 6 3 -10 -8 -7 h10 Z"/><path d="M300 132 l3 8 h9 l-7 6 3 9 -8 -5 -8 5 3 -9 -7 -6 h9 Z"/></g>
+    <ellipse cx="215" cy="186" rx="210" ry="18" fill="#6E8F6B"/></svg>`;
+  if(kind==='cafe') return `<svg viewBox="0 0 430 190">${stars}
+    <rect x="90" y="66" width="250" height="112" rx="16" fill="#C46A3A"/>
+    <path d="M78 72 l137 -44 l137 44 Z" fill="#8A5222"/>
+    <rect x="196" y="118" width="38" height="60" rx="7" fill="#5A3A12"/>
+    <rect x="116" y="96" width="40" height="34" rx="7" fill="#FFF3D6"/><rect x="274" y="96" width="40" height="34" rx="7" fill="#FFF3D6"/>
+    <text x="215" y="96" text-anchor="middle" font-size="15" font-weight="800" fill="#FFF3D6" font-family="inherit">LION CAFÉ</text>
+    <circle cx="66" cy="150" r="14" fill="#FFC94D"/><rect x="62" y="150" width="8" height="30" fill="#8A5222"/>
+    <ellipse cx="215" cy="186" rx="212" ry="16" fill="#6E8F6B"/></svg>`;
+  return `<svg viewBox="0 0 430 190">${stars}${sun}<ellipse cx="215" cy="184" rx="212" ry="26" fill="#6E8F6B"/></svg>`;
+}
+
+/* ---------- engine helpers ---------- */
+function policy(){ return L.parent.getPolicy(app.store, app.subject_id); }
+function sessionState(){ const s=app.session_id && app.store.state.sessions[app.session_id]; return s? s.state : null; }
+function progress(){ return app.store.state.progress[app.player_id] || { stars:0, badges:[] }; }
+function friendly(err){
+  const m = err.message||'';
+  if(m.includes('ZONE_NOT_OPEN')) return 'This place is still being built. Coming soon means coming soon!';
+  if(m.includes('ACCESS_REQUIREMENT')) return 'Walk through Lion Gate first!';
+  if(m.includes('SESSION_NOT_ACTIVE')) return 'Playtime is paused. A grown-up can start it again.';
+  if(m.includes('COMMUNICATION_MODE')) return 'Your grown-up chose emotes only for now. Try a wave!';
+  if(m.includes('PLAY_NOT_PERMITTED')) return 'Playtime is switched off right now.';
+  if(m.includes('BLOCKED_BY_SAFETY')) return 'A grown-up needs to check in before we play.';
+  return 'Hmm, that did not work: '+m;
+}
+
+/* ---------- UI ---------- */
+const ui = {
+  showTab(t){ app.tab=t; ['world','lion','parent'].forEach(x=>{ document.getElementById('tab-'+x).setAttribute('aria-selected', String(x===t)); }); render(); },
+  pick(slot,val){ app.look[slot]=val; render(); },
+  pickFlag(f){ app.flag = (app.flag===f? null : f); render(); },
+  setAge(a){ app.age=a; render(); },
+  begin(){
+    const name = document.getElementById('nameIn').value.trim();
+    if(!name){ toast('What is your lion called?'); return; }
+    try{
+      const c = L.identity.createChildSubject(app.store, { displayName:name, age:app.age });
+      app.subject_id=c.subject_id; app.player_id=c.player_id; app.name=name;
+      L.parent.linkParent(app.store, app.parent_id, app.subject_id);
+      L.avatar.saveAvatar(app.store, app.player_id, {...app.look}, app.flag);
+      app.session_id = L.session.startSession(app.store, app.subject_id, app.player_id);
+      L.world.enterZone(app.store, app.session_id, 'zon_lion_gate');
+      app.screen='gate'; render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  goZone(zid){
+    try{
+      const z = L.world.enterZone(app.store, app.session_id, zid);
+      app.screen = zid==='zon_captain_square'?'square': zid==='zon_math_mountain'?'mountain': zid==='zon_lion_cafe'?'cafe':'square';
+      if(zid==='zon_math_mountain'){
+        const m = L.mission.startMission(app.store, app.session_id, 'msn_first_adventure');
+        app.missionBrief = m.already? null : m.brief; app.missionDone = !!m.already;
+      }
+      if(zid==='zon_lion_cafe'){ app.cafeGuest=null; app.lastBubble=null; }
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  tryLocked(name,status){ toast(status==='COMING_SOON' ? name+' is still being built — coming soon!' : name+' is locked right now.'); },
+  answer(v){
+    try{
+      const r = L.mission.answer(app.store, app.session_id, 'msn_first_adventure', v);
+      if(r.correct){ app.missionDone=true; app.celebrating=true; render(); setTimeout(()=>{app.celebrating=false; render();}, 1600); }
+      else toast(r.feedback);
+    }catch(e){ toast(friendly(e)); }
+  },
+  pickGuest(id){ app.cafeGuest=id; app.lastBubble=null; render(); },
+  say(presetId){
+    if(!app.cafeGuest){ toast('Tap a friend first!'); return; }
+    try{
+      const r = L.cafe.sendPreset(app.store, app.session_id, presetId, app.cafeGuest);
+      app.lastBubble = r; render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  emote(){ toast('You wave! 👋 Everyone waves back.'); },
+  paw(){
+    try{
+      const r = L.moderation.fileReport(app.store, app.session_id, app.player_id, { category:'CHILD_HELP_REQUEST' });
+      toast(r.child_message);
+    }catch(e){ toast(friendly(e)); }
+  },
+  setComm(v){
+    try{ L.parent.setPolicy(app.store, app.parent_id, app.subject_id, { communication:v }); toast('Saved: '+v.replaceAll('_',' ').toLowerCase()); render(); }
+    catch(e){ toast(e.message); }
+  },
+  togglePlay(){
+    try{ const p=policy(); L.parent.setPolicy(app.store, app.parent_id, app.subject_id, { play:!p.play }); render(); }
+    catch(e){ toast(e.message); }
+  },
+  endSession(){
+    try{ L.session.parentTerminate(app.store, app.parent_id, app.session_id); toast('Session ended. Enforced by the engine, not the screen.'); render(); }
+    catch(e){ toast(e.message); }
+  },
+  restart(){
+    try{
+      app.session_id = L.session.startSession(app.store, app.subject_id, app.player_id);
+      L.world.enterZone(app.store, app.session_id, 'zon_lion_gate');
+      app.screen='gate'; toast('A new adventure begins!'); render();
+    }catch(e){ toast(friendly(e)); }
+  }
+};
+
+function render(){
+  const el = document.getElementById('app');
+  if(app.tab==='parent'){ el.innerHTML = viewParent(); return; }
+  if(app.tab==='lion'){ el.innerHTML = viewLion(); return; }
+  if(!app.subject_id || app.screen==='welcome'){ el.innerHTML = viewWelcome(); return; }
+  if(sessionState()!=='ACTIVE'){ el.innerHTML = viewPaused(); return; }
+  el.innerHTML = ({gate:viewGate, square:viewSquare, mountain:viewMountain, cafe:viewCafe})[app.screen]();
+}
+
+function captainSays(text){
+  return `<div class="captain-says">${captainSVG(56)}<div><span class="who">Captain Commander</span><div class="words">${esc(text)}</div></div></div>`;
+}
+function chiprow(slot, options){
+  return `<div class="row">`+options.map(o=>`<button class="chip" aria-pressed="${app.look[slot]===o}" onclick="ui.pick('${slot}','${o}')">${o.replaceAll('_',' ')}</button>`).join('')+`</div>`;
+}
+function viewWelcome(){
+  const C = L.avatar.CATALOG;
+  return `<div class="stage">${scene('gate')}</div>
+  <h1>Welcome to Lion Land</h1>
+  <p class="soft">Create your lion, then walk through the gate.</p>
+  <div class="panel">
+    <div class="row center">${lionSVG(app.look, 132, app.flag)}</div>
+    <div class="pick">
+      <label>Name your lion</label>
+      <input id="nameIn" type="text" maxlength="20" placeholder="Nora the Brave" value="${esc(app.name)}">
+      <label>How old are you?</label>
+      <div class="row">${[4,5,6,7,8,9,10,11,12].map(a=>`<button class="chip" aria-pressed="${app.age===a}" onclick="ui.setAge(${a})">${a}</button>`).join('')}</div>
+      <label>Fur</label>${chiprow('fur', C.fur)}
+      <label>Mane</label>${chiprow('mane', C.mane)}
+      <label>Outfit</label>${chiprow('outfit', C.outfit)}
+      <label>Something extra</label>${chiprow('accessory', C.accessory)}
+      <label>Mood</label>${chiprow('expression', C.expression)}
+      <label>Show a country flag? (you choose)</label>
+      <div class="row">${Object.keys(FLAGEMOJI).map(f=>`<button class="chip" aria-pressed="${app.flag===f}" onclick="ui.pickFlag('${f}')">${FLAGEMOJI[f]}</button>`).join('')}</div>
+    </div>
+    <div class="row"><button class="grow" onclick="ui.begin()">Walk through Lion Gate</button></div>
+    <span class="notice">Demo world · one player · pretend friends</span>
+  </div>`;
+}
+function viewGate(){
+  const g = L.captain.interact(app.store, app.session_id, 'GREETING');
+  const s = L.captain.interact(app.store, app.session_id, 'SAFETY_COMPANION');
+  return `<div class="stage">${scene('gate')}</div>
+  <h1>Lion Gate</h1>
+  ${captainSays(g.text)}
+  ${captainSays(s.text)}
+  <div class="panel">
+    <div class="row">
+      <button class="grow" onclick="ui.goZone('zon_captain_square')">Go to Captain Square</button>
+      <button class="paw" onclick="ui.paw()" aria-label="Get help">🐾 Help</button>
+    </div>
+  </div>`;
+}
+function viewSquare(){
+  const map = L.world.worldMap(app.store, app.session_id);
+  const zones = map.map(z=>{
+    const open = z.status==='AVAILABLE';
+    const label = z.status==='AVAILABLE'?'Open today': z.status==='COMING_SOON'?'Coming soon':'Locked';
+    const go = z.zone_id==='zon_math_mountain'?"ui.goZone('zon_math_mountain')": z.zone_id==='zon_lion_cafe'?"ui.goZone('zon_lion_cafe')": z.zone_id==='zon_captain_square'?"": z.zone_id==='zon_lion_gate'?"": `ui.tryLocked('${esc(z.name)}','${z.status}')`;
+    if(z.zone_id==='zon_captain_square'||z.zone_id==='zon_lion_gate') return '';
+    return `<button class="zone ${open?'available':'blocked'}" onclick="${go || `ui.tryLocked('${esc(z.name)}','${z.status}')`}">
+      <span class="zname">${esc(z.name)}</span><span class="zstat">${label}</span></button>`;
+  }).join('');
+  const gd = L.captain.interact(app.store, app.session_id, 'GUIDANCE');
+  const p = progress();
+  return `<div class="stage">${scene('square')}</div>
+  <h1>Captain Square</h1>
+  ${captainSays(app.missionDone? 'What a day! The café is a lovely place to celebrate.' : 'Math Mountain has a star puzzle waiting for you!')}
+  <div class="panel">
+    <h2>Where to next?</h2>
+    <div class="mapgrid">${zones}</div>
+    <p class="soft" style="margin-top:10px">⭐ ${p.stars} stars${p.badges.length? ' · badge: '+p.badges.join(', ').replaceAll('_',' '):''}</p>
+    <div class="row"><button class="paw" onclick="ui.paw()">🐾 Help</button></div>
+  </div>`;
+}
+function viewMountain(){
+  const band = app.store.state.subjects[app.subject_id].band;
+  const answers = band==='OLDER'? [10,12,14,16] : [2,3,4,5];
+  if(app.celebrating || app.missionDone){
+    const enc = L.captain.interact(app.store, app.session_id, 'ENCOURAGEMENT');
+    const p = progress();
+    return `<div class="stage">${scene('mountain')}</div>
+    <h1>The Star Bridge</h1>
+    <div class="panel ${app.celebrating?'pop':''}">
+      <h2>You lit the bridge! 🌟</h2>
+      <div class="stars">${'⭐'.repeat(Math.min(p.stars,5))}</div>
+      <p class="soft">Badge earned: first explorer</p>
+      ${captainSays(enc.text)}
+      <div class="row"><button class="grow" onclick="ui.goZone('zon_lion_cafe')">Celebrate at Lion Café</button>
+      <button class="quiet" onclick="ui.goZone('zon_captain_square')">Back to Square</button></div>
+    </div>`;
+  }
+  return `<div class="stage">${scene('mountain')}</div>
+  <h1>The Star Bridge</h1>
+  ${captainSays(app.missionBrief || 'Ready for the star puzzle?')}
+  <div class="panel">
+    <h2>Your answer</h2>
+    <div class="row">${answers.map(a=>`<button onclick="ui.answer(${a})">${a}</button>`).join('')}</div>
+    <div class="row"><button class="quiet" onclick="ui.goZone('zon_captain_square')">Back to Square</button><button class="paw" onclick="ui.paw()">🐾 Help</button></div>
+  </div>`;
+}
+function viewCafe(){
+  const room = L.cafe.enterCafe(app.store, app.session_id);
+  const modes = L.policy.communication.allowedModes(
+    app.store.state.subjects[app.subject_id].band, 'GOVERNED_COMMUNICATION',
+    policy(), app.store.state.safety[app.subject_id]?.state ?? 'NORMAL');
+  const canPreset = modes.includes('presets');
+  const guests = L.cafe.SYNTHETIC_GUESTS.map(g=>`
+    <button class="guest" aria-pressed="${app.cafeGuest===g.player_id}" onclick="ui.pickGuest('${g.player_id}')">
+      ${lionSVG({fur: g.displayName==='Leo'?'sand':g.displayName==='Amira'?'copper':'snow', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy'}, 44)}
+      <span><span class="gname">${g.displayName}</span><br><span class="gsub">pretend friend · speaks ${g.lang==='ar'?'Arabic':g.lang==='sv'?'Swedish':'English'}</span></span>
+    </button>`).join('');
+  const presets = L.policy.communication.PRESETS.map(p=>`<button class="chip" onclick="ui.say('${p.id}')">${esc(p.text.en)}</button>`).join('');
+  return `<div class="stage">${scene('cafe')}</div>
+  <h1>Lion Café</h1>
+  ${captainSays('Welcome in! Tap a friend, then choose something kind to say. I will help it travel between languages.')}
+  <div class="panel">
+    <span class="notice">Pretend friends — not real children</span>
+    ${guests}
+    <h2 style="margin-top:14px">Say something</h2>
+    ${canPreset? `<div class="row">${presets}</div>` : `<p class="soft">Your grown-up chose emotes only for now.</p>`}
+    <div class="row"><button class="chip" onclick="ui.emote()">👋 Wave</button></div>
+    ${app.lastBubble? `<div class="bubble">${esc(app.lastBubble.delivered_to)} hears: “${esc(app.lastBubble.rendered_text)}”<span class="prov">translated preset · ${esc(app.lastBubble.receiver_language)} · from the phrase book</span></div>`:''}
+    <div class="row"><button class="quiet" onclick="ui.goZone('zon_captain_square')">Back to Square</button><button class="paw" onclick="ui.paw()">🐾 Help</button></div>
+  </div>`;
+}
+function viewLion(){
+  if(!app.player_id) return `<h1>My Lion</h1><div class="panel"><p class="soft">Create your lion on the World tab first.</p></div>`;
+  const p = progress();
+  const av = app.store.state.avatars[app.player_id];
+  return `<h1>My Lion</h1>
+  <div class="panel">
+    <div class="row center">${lionSVG(av.look, 150, av.country_flag)}</div>
+    <h2 style="text-align:center">${esc(app.store.state.players[app.player_id].displayName)}</h2>
+    <div class="stars" style="text-align:center">${'⭐'.repeat(Math.min(p.stars,5))||'—'}</div>
+    <p class="soft" style="text-align:center">${p.badges.length? 'Badges: '+p.badges.join(', ').replaceAll('_',' ') : 'Complete a mission to earn your first badge.'}</p>
+  </div>`;
+}
+function viewPaused(){
+  return `<div class="stage">${scene('gate')}</div>
+  <h1>Playtime is paused</h1>
+  ${captainSays('See you soon, brave lion! Ask your grown-up when it is time to play again.')}
+  <div class="panel"><p class="soft">A grown-up ended this session from the Parents tab. The engine enforced it — the world stops answering, not just the screen.</p></div>`;
+}
+function viewParent(){
+  if(!app.subject_id) return `<h1>Parents</h1><div class="panel"><p class="soft">Controls appear once a lion is created. This demo links you as the guardian automatically.</p>${truthbox()}</div>`;
+  const p = policy(); const st = sessionState();
+  return `<h1>Parents</h1>
+  <div class="panel">
+    <div class="parentrow"><span><span class="pl">Playtime</span><br><span class="ps">Applies at the engine, not the screen</span></span>
+      <button class="quiet" onclick="ui.togglePlay()">${p.play?'On — turn off':'Off — turn on'}</button></div>
+    <div class="parentrow"><span><span class="pl">Chat in Lion Café</span><br><span class="ps">What ${esc(app.name)} may send</span></span>
+      <select onchange="ui.setComm(this.value)">
+        ${['EMOTES_ONLY','PRESETS_ONLY','STRUCTURED_MESSAGES'].map(v=>`<option value="${v}" ${p.communication===v?'selected':''}>${v.replaceAll('_',' ').toLowerCase()}</option>`).join('')}
+      </select></div>
+    <div class="parentrow"><span><span class="pl">Session</span><br><span class="ps">Now: ${st||'none'}</span></span>
+      ${st==='ACTIVE'? `<button class="quiet" onclick="ui.endSession()">End now</button>` : `<button class="quiet" onclick="ui.restart()">Start play</button>`}</div>
+  </div>
+  ${truthbox()}`;
+}
+function truthbox(){
+  return `<div class="truthbox">
+    <strong>What this demo truthfully is</strong>
+    <ul>
+      <li>The real Lion Land engine (LL-M0, builder-verified) running locally on this page — one player, in-memory world.</li>
+      <li>Café friends are synthetic. No real children, no real multiplayer, no network.</li>
+      <li>All art is placeholder — not approved Captain Commander production assets.</li>
+      <li>Zones marked coming soon are genuinely not built; the engine refuses entry.</li>
+      <li>Not production ready, not certified, not independently audited.</li>
+    </ul>
+  </div>`;
+}
+render();
+/* expose for inline handlers regardless of script scope */
+globalThis.ui = ui; globalThis.app = app; globalThis.render = render;
+</script></body></html>

@@ -1,36 +1,162 @@
 {
   "version": "1.0.0",
-  "note": "§090 — exactly one status per capability. §091 truth classes are not synonyms.",
+  "note": "\u00a7090 \u2014 exactly one status per capability. \u00a7091 truth classes are not synonyms.",
   "capabilities": [
-    {"id":"cap_child_identity_layers","status":"IMPLEMENTED_AND_BUILDER_VERIFIED","truth":"BUILDER_VERIFIED"},
-    {"id":"cap_parent_authority_policy","status":"IMPLEMENTED_AND_BUILDER_VERIFIED","truth":"BUILDER_VERIFIED"},
-    {"id":"cap_parent_session_termination","status":"IMPLEMENTED_AND_BUILDER_VERIFIED","truth":"BUILDER_VERIFIED"},
-    {"id":"cap_world_graph_enforcement","status":"IMPLEMENTED_AND_BUILDER_VERIFIED","truth":"BUILDER_VERIFIED"},
-    {"id":"cap_world_map_honest_status","status":"IMPLEMENTED_AND_BUILDER_VERIFIED","truth":"BUILDER_VERIFIED"},
-    {"id":"cap_avatar_catalog","status":"IMPLEMENTED_WITH_LIMITATION","truth":"BUILDER_VERIFIED","limitation":"placeholder catalog; approved Captain assets pending (F-001)"},
-    {"id":"cap_captain_interaction_contract","status":"IMPLEMENTED_WITH_LIMITATION","truth":"BUILDER_VERIFIED","limitation":"scripted catalog; governed AI provider BLOCKED_EXTERNAL"},
-    {"id":"cap_mission_engine_first_activity","status":"IMPLEMENTED_AND_BUILDER_VERIFIED","truth":"BUILDER_VERIFIED"},
-    {"id":"cap_progression_idempotent_rewards","status":"IMPLEMENTED_AND_BUILDER_VERIFIED","truth":"BUILDER_VERIFIED"},
-    {"id":"cap_lion_cafe_governed_social_sim","status":"IMPLEMENTED_WITH_LIMITATION","truth":"BUILDER_VERIFIED","limitation":"synthetic guests; live multiplayer BLOCKED_EXTERNAL"},
-    {"id":"cap_language_bridge_presets","status":"IMPLEMENTED_WITH_LIMITATION","truth":"BUILDER_VERIFIED","limitation":"preset intents only; real translation provider BLOCKED_EXTERNAL"},
-    {"id":"cap_social_graph_parent_approval","status":"IMPLEMENTED_AND_BUILDER_VERIFIED","truth":"BUILDER_VERIFIED"},
-    {"id":"cap_report_block_honest","status":"IMPLEMENTED_WITH_LIMITATION","truth":"BUILDER_VERIFIED","limitation":"queue only; human review process external to builder"},
-    {"id":"cap_restart_replay_persistence","status":"IMPLEMENTED_AND_BUILDER_VERIFIED","truth":"BUILDER_VERIFIED"},
-    {"id":"cap_live_multiplayer","status":"BLOCKED_EXTERNAL"},
-    {"id":"cap_governed_ai_captain","status":"BLOCKED_EXTERNAL"},
-    {"id":"cap_real_translation","status":"BLOCKED_EXTERNAL"},
-    {"id":"cap_production_identity_provider","status":"BLOCKED_EXTERNAL"},
-    {"id":"cap_production_moderation_provider","status":"BLOCKED_EXTERNAL"},
-    {"id":"cap_real_money_economy","status":"BLOCKED_EXTERNAL","note":"also requires Founder authorization F-003 (§019)"},
-    {"id":"cap_captain_tv_broadcast","status":"BLOCKED_EXTERNAL","note":"firewall §029 — future contract only"},
-    {"id":"cap_healthkidz_connection","status":"REJECTED","note":"firewall §027 — separate system, interfaces only"},
-    {"id":"cap_cyberkidz_connection","status":"REJECTED","note":"firewall §028 — separate system, interfaces only"},
-    {"id":"cap_hollywood_zero_connection","status":"REJECTED","note":"firewall §030"},
-    {"id":"cap_cinematic_mind_connection","status":"REJECTED","note":"firewall §031"},
-    {"id":"cap_events_engine","status":"DEFERRED_BY_ARCHITECTURE","note":"Wave 17"},
-    {"id":"cap_creation_system","status":"DEFERRED_BY_ARCHITECTURE","note":"Wave depends on moderation maturity (§034)"},
-    {"id":"cap_wellbeing_session_limits","status":"DEFERRED_BY_ARCHITECTURE","note":"Wave 16 — daily_minutes policy field present, enforcement pending"},
-    {"id":"cap_accessibility_architecture","status":"DEFERRED_BY_ARCHITECTURE","note":"Wave 19 — foundational requirement, lands with first UI"},
-    {"id":"cap_mutation_programme","status":"DEFERRED_BY_ARCHITECTURE","note":"Wave 24 (§064)"}
+    {
+      "id": "cap_child_identity_layers",
+      "status": "IMPLEMENTED_AND_BUILDER_VERIFIED",
+      "truth": "BUILDER_VERIFIED"
+    },
+    {
+      "id": "cap_parent_authority_policy",
+      "status": "IMPLEMENTED_AND_BUILDER_VERIFIED",
+      "truth": "BUILDER_VERIFIED"
+    },
+    {
+      "id": "cap_parent_session_termination",
+      "status": "IMPLEMENTED_AND_BUILDER_VERIFIED",
+      "truth": "BUILDER_VERIFIED"
+    },
+    {
+      "id": "cap_world_graph_enforcement",
+      "status": "IMPLEMENTED_AND_BUILDER_VERIFIED",
+      "truth": "BUILDER_VERIFIED"
+    },
+    {
+      "id": "cap_world_map_honest_status",
+      "status": "IMPLEMENTED_AND_BUILDER_VERIFIED",
+      "truth": "BUILDER_VERIFIED"
+    },
+    {
+      "id": "cap_avatar_catalog",
+      "status": "IMPLEMENTED_WITH_LIMITATION",
+      "truth": "BUILDER_VERIFIED",
+      "limitation": "placeholder catalog; approved Captain assets pending (F-001)"
+    },
+    {
+      "id": "cap_captain_interaction_contract",
+      "status": "IMPLEMENTED_WITH_LIMITATION",
+      "truth": "BUILDER_VERIFIED",
+      "limitation": "scripted catalog; governed AI provider BLOCKED_EXTERNAL"
+    },
+    {
+      "id": "cap_mission_engine_first_activity",
+      "status": "IMPLEMENTED_AND_BUILDER_VERIFIED",
+      "truth": "BUILDER_VERIFIED"
+    },
+    {
+      "id": "cap_progression_idempotent_rewards",
+      "status": "IMPLEMENTED_AND_BUILDER_VERIFIED",
+      "truth": "BUILDER_VERIFIED"
+    },
+    {
+      "id": "cap_lion_cafe_governed_social_sim",
+      "status": "IMPLEMENTED_WITH_LIMITATION",
+      "truth": "BUILDER_VERIFIED",
+      "limitation": "synthetic guests; live multiplayer BLOCKED_EXTERNAL"
+    },
+    {
+      "id": "cap_language_bridge_presets",
+      "status": "IMPLEMENTED_WITH_LIMITATION",
+      "truth": "BUILDER_VERIFIED",
+      "limitation": "preset intents only; real translation provider BLOCKED_EXTERNAL"
+    },
+    {
+      "id": "cap_social_graph_parent_approval",
+      "status": "IMPLEMENTED_AND_BUILDER_VERIFIED",
+      "truth": "BUILDER_VERIFIED"
+    },
+    {
+      "id": "cap_report_block_honest",
+      "status": "IMPLEMENTED_WITH_LIMITATION",
+      "truth": "BUILDER_VERIFIED",
+      "limitation": "queue only; human review process external to builder"
+    },
+    {
+      "id": "cap_restart_replay_persistence",
+      "status": "IMPLEMENTED_AND_BUILDER_VERIFIED",
+      "truth": "BUILDER_VERIFIED"
+    },
+    {
+      "id": "cap_live_multiplayer",
+      "status": "BLOCKED_EXTERNAL"
+    },
+    {
+      "id": "cap_governed_ai_captain",
+      "status": "BLOCKED_EXTERNAL"
+    },
+    {
+      "id": "cap_real_translation",
+      "status": "BLOCKED_EXTERNAL"
+    },
+    {
+      "id": "cap_production_identity_provider",
+      "status": "BLOCKED_EXTERNAL"
+    },
+    {
+      "id": "cap_production_moderation_provider",
+      "status": "BLOCKED_EXTERNAL"
+    },
+    {
+      "id": "cap_real_money_economy",
+      "status": "BLOCKED_EXTERNAL",
+      "note": "also requires Founder authorization F-003 (\u00a7019)"
+    },
+    {
+      "id": "cap_captain_tv_broadcast",
+      "status": "BLOCKED_EXTERNAL",
+      "note": "firewall \u00a7029 \u2014 future contract only"
+    },
+    {
+      "id": "cap_healthkidz_connection",
+      "status": "REJECTED",
+      "note": "firewall \u00a7027 \u2014 separate system, interfaces only"
+    },
+    {
+      "id": "cap_cyberkidz_connection",
+      "status": "REJECTED",
+      "note": "firewall \u00a7028 \u2014 separate system, interfaces only"
+    },
+    {
+      "id": "cap_hollywood_zero_connection",
+      "status": "REJECTED",
+      "note": "firewall \u00a7030"
+    },
+    {
+      "id": "cap_cinematic_mind_connection",
+      "status": "REJECTED",
+      "note": "firewall \u00a7031"
+    },
+    {
+      "id": "cap_events_engine",
+      "status": "DEFERRED_BY_ARCHITECTURE",
+      "note": "Wave 17"
+    },
+    {
+      "id": "cap_creation_system",
+      "status": "DEFERRED_BY_ARCHITECTURE",
+      "note": "Wave depends on moderation maturity (\u00a7034)"
+    },
+    {
+      "id": "cap_wellbeing_session_limits",
+      "status": "DEFERRED_BY_ARCHITECTURE",
+      "note": "Wave 16 \u2014 daily_minutes policy field present, enforcement pending"
+    },
+    {
+      "id": "cap_accessibility_architecture",
+      "status": "DEFERRED_BY_ARCHITECTURE",
+      "note": "Wave 19 \u2014 foundational requirement, lands with first UI"
+    },
+    {
+      "id": "cap_mutation_programme",
+      "status": "DEFERRED_BY_ARCHITECTURE",
+      "note": "Wave 24 (\u00a7064)"
+    },
+    {
+      "id": "cap_first_playable_ui",
+      "status": "IMPLEMENTED_WITH_LIMITATION",
+      "truth": "BUILDER_VERIFIED",
+      "limitation": "LOCAL DEMO RUNTIME: same engine via MemoryDriver, single player, synthetic guests, placeholder art (F-001); no server authority in demo"
+    }
   ]
 }

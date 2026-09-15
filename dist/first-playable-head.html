@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lion Land — First Playable</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
+<style>
+:root{
+  --dusk:#1B3A4B; --dusk-deep:#122733; --gold:#FFC94D; --coral:#FF7B6B;
+  --meadow:#7BC96F; --cream:#FFF7E8; --ink:#26323C;
+  --bg:#F3E9D7; --surface:#FFF7E8; --surface-2:#FBEED4; --text:#26323C; --text-soft:#5B6B77;
+  --line:#E3D5BB; --locked:#B9AA8F; --shadow:0 6px 0 rgba(38,50,60,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F2029; --surface:#16303D; --surface-2:#1C3947; --text:#F4EEDF; --text-soft:#A9BAC4;
+    --line:#28495A; --locked:#4E6472; --shadow:0 6px 0 rgba(0,0,0,.30);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F2029; --surface:#16303D; --surface-2:#1C3947; --text:#F4EEDF; --text-soft:#A9BAC4;
+  --line:#28495A; --locked:#4E6472; --shadow:0 6px 0 rgba(0,0,0,.30);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0; padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:"Baloo 2", "Comic Sans MS", "Segoe UI", system-ui, sans-serif;
+  font-weight:600; min-height:100vh; display:flex; justify-content:center;
+}
+.app{width:100%; max-width:460px; min-height:100vh; display:flex; flex-direction:column; padding:0 14px 96px}
+.stage{
+  position:relative; border-radius:26px; overflow:hidden; margin-top:14px;
+  background:linear-gradient(180deg, var(--dusk) 0%, #2C5568 55%, #6E8F6B 100%);
+  box-shadow:var(--shadow);
+}
+.stage svg{display:block; width:100%; height:auto}
+.panel{background:var(--surface); border:2px solid var(--line); border-radius:22px; padding:16px; margin-top:14px; box-shadow:var(--shadow)}
+h1{font-size:30px; font-weight:800; margin:14px 4px 2px; line-height:1.1}
+h2{font-size:21px; font-weight:800; margin:0 0 8px}
+p{margin:6px 0; line-height:1.45}
+.soft{color:var(--text-soft); font-size:14.5px; font-weight:500}
+.captain-says{
+  display:flex; gap:10px; align-items:flex-start; background:var(--surface-2);
+  border:2px solid var(--line); border-radius:18px; padding:12px 14px; margin-top:12px;
+}
+.captain-says .who{font-size:13px; color:var(--text-soft); font-weight:700}
+.captain-says .words{font-size:17px; line-height:1.4}
+button{
+  font-family:inherit; font-weight:700; font-size:17px; border:none; cursor:pointer;
+  border-radius:16px; padding:13px 18px; color:var(--dusk-deep); background:var(--gold);
+  box-shadow:0 4px 0 rgba(38,50,60,.22); transition:transform .08s ease;
+}
+button:active{transform:translateY(2px); box-shadow:0 2px 0 rgba(38,50,60,.22)}
+button.quiet{background:var(--surface-2); color:var(--text); border:2px solid var(--line); box-shadow:none}
+button.paw{background:var(--coral); color:#fff}
+button:focus-visible{outline:3px solid var(--coral); outline-offset:2px}
+.row{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+.row.center{justify-content:center}
+.grow{flex:1}
+.chip{
+  border-radius:999px; padding:9px 14px; font-size:15px; background:var(--surface-2);
+  border:2px solid var(--line); color:var(--text); box-shadow:none;
+}
+.chip[aria-pressed="true"]{background:var(--gold); color:var(--dusk-deep); border-color:var(--gold)}
+.notice{
+  display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700;
+  background:var(--surface-2); border:1.5px dashed var(--line); color:var(--text-soft);
+  border-radius:999px; padding:4px 11px; margin-top:10px;
+}
+.mapgrid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px}
+.zone{
+  text-align:left; background:var(--surface-2); border:2px solid var(--line); border-radius:18px;
+  padding:12px; box-shadow:none; color:var(--text); display:flex; flex-direction:column; gap:3px;
+}
+.zone .zname{font-size:16.5px; font-weight:800}
+.zone .zstat{font-size:12.5px; font-weight:700; color:var(--text-soft)}
+.zone.available{border-color:var(--meadow)}
+.zone.available .zstat{color:var(--meadow)}
+.zone.blocked{opacity:.62}
+.zone.blocked .zname{color:var(--locked)}
+.stars{font-size:26px; letter-spacing:4px; margin-top:4px}
+input[type=text]{
+  font-family:inherit; font-weight:700; font-size:18px; width:100%;
+  border:2px solid var(--line); border-radius:14px; padding:12px 14px;
+  background:var(--surface-2); color:var(--text);
+}
+input[type=text]:focus-visible{outline:3px solid var(--gold); outline-offset:1px}
+select{
+  font-family:inherit; font-weight:700; font-size:16px; border:2px solid var(--line);
+  border-radius:12px; padding:10px 12px; background:var(--surface-2); color:var(--text);
+}
+.tabs{
+  position:fixed; bottom:0; left:0; right:0; display:flex; justify-content:center;
+  background:var(--surface); border-top:2px solid var(--line);
+}
+.tabs .inner{width:100%; max-width:460px; display:flex}
+.tabs button{
+  flex:1; border-radius:0; background:none; box-shadow:none; color:var(--text-soft);
+  font-size:14px; padding:11px 4px 13px; display:flex; flex-direction:column; align-items:center; gap:2px;
+}
+.tabs button .ico{font-size:21px}
+.tabs button[aria-selected="true"]{color:var(--text)}
+.toast{
+  position:fixed; left:50%; transform:translateX(-50%); bottom:88px; z-index:50;
+  background:var(--dusk-deep); color:#FFF3D6; font-weight:700; font-size:15px;
+  padding:11px 18px; border-radius:999px; opacity:0; pointer-events:none; transition:opacity .25s;
+  max-width:88vw; text-align:center;
+}
+.toast.show{opacity:1}
+.pick label{display:block; font-size:14px; font-weight:700; color:var(--text-soft); margin:10px 0 5px}
+.guest{
+  display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+  background:var(--surface-2); border:2px solid var(--line); border-radius:16px;
+  padding:10px 12px; box-shadow:none; color:var(--text); margin-top:8px;
+}
+.guest[aria-pressed="true"]{border-color:var(--gold)}
+.guest .gname{font-weight:800; font-size:16px}
+.guest .gsub{font-size:12.5px; color:var(--text-soft); font-weight:700}
+.bubble{
+  background:var(--surface-2); border:2px solid var(--meadow); border-radius:16px;
+  padding:10px 13px; margin-top:10px; font-size:16px;
+}
+.bubble .prov{display:block; font-size:12px; color:var(--text-soft); font-weight:700; margin-top:3px}
+.parentrow{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 0; border-bottom:1.5px solid var(--line)}
+.parentrow:last-child{border-bottom:none}
+.parentrow .pl{font-size:16px; font-weight:700}
+.parentrow .ps{font-size:13px; color:var(--text-soft); font-weight:600}
+.truthbox{background:var(--surface-2); border:2px solid var(--line); border-radius:16px; padding:12px 14px; margin-top:12px}
+.truthbox li{font-size:14px; color:var(--text-soft); font-weight:600; margin:4px 0}
+.truthbox ul{margin:6px 0 0; padding-left:18px}
+.hidden{display:none !important}
+@media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important} }
+@keyframes pop{0%{transform:scale(.4); opacity:0} 70%{transform:scale(1.12)} 100%{transform:scale(1); opacity:1}}
+.pop{animation:pop .5s ease both}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="tabs" role="tablist" aria-label="Lion Land">
+  <div class="inner">
+    <button id="tab-world" role="tab" aria-selected="true" onclick="ui.showTab('world')"><span class="ico">🗺️</span>World</button>
+    <button id="tab-lion" role="tab" aria-selected="false" onclick="ui.showTab('lion')"><span class="ico">🦁</span>My Lion</button>
+    <button id="tab-parent" role="tab" aria-selected="false" onclick="ui.showTab('parent')"><span class="ico">🛡️</span>Parents</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
