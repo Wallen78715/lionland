@@ -15,3 +15,4 @@
 - ~~002D mid-path journey snap~~ RETIRED by 002E BFS routing + 002H rhythm (Captain re-homes canonically on square entry).
 - 002E cosmetic: Lumen sprite can overlap the player avatar at shared spots (e.g. spot_machine); offset tuning deferred.
 - 002H world time: one world day = 24 real minutes (demo rhythm, documented in worldtime.js). Phases/weather are cosmetic only — mutation-tested to never gate content.
+- W36 harness self-guard added: the gate now refuses to pass if any test/*.test.js exists but is unwired (prevents silent battery-population shrinkage). Found one real instance at the social-wave commit (77 vs 81).
