@@ -185,3 +185,17 @@ test('§5 POPULATION SHRINKAGE: the gate self-guard notices deleted, renamed, co
   r = run(); assert.notEqual(r.status, 0, 'renamed/disabled battery must not silently vanish');
   fs.rmSync(work, { recursive:true, force:true });
 });
+
+test('BUILD FRESHNESS: the committed build artifacts match a fresh build from source', () => {
+  // A clean-room restore runs bootstrap, which rebuilds. If the committed
+  // artifacts are stale, the restored workspace fails its own cleanliness gate
+  // and the archive looks broken to a fresh engineer. This asserts that the
+  // build is both DETERMINISTIC and COMMITTED-CURRENT.
+  const crypto = require('node:crypto');
+  const artifacts = ['dist/lionland-engine.js','dist/lionland-first-playable.html'];
+  const before = artifacts.map(f => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT,f))).digest('hex'));
+  const r = spawnSync('node',[path.join(ROOT,'tools','lionland.js'),'build'],{ cwd:ROOT, encoding:'utf8' });
+  assert.equal(r.status, 0, 'build succeeds');
+  const after = artifacts.map(f => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT,f))).digest('hex'));
+  assert.deepEqual(after, before, 'a rebuild from source must reproduce the committed artifacts exactly');
+});
