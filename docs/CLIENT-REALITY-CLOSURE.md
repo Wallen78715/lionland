@@ -121,3 +121,29 @@ enters the world, opens the gate, asks for help, mends the Star Bridge, and the
 repair is confirmed IN CANON rather than on screen. Loading the engine twice
 does not mint a colliding identity. Negative controls prove both the
 engine-published and the canon-state assertions are load-bearing.
+
+| D — composed multi-child/guardian concurrency | two families on one device, interleaved ops, all-children invariants | **clean** |
+
+### What Campaign D added over Campaign 8
+Campaign 8 ran two clients on one store under ONE guardian, alternating cleanly.
+Campaign D adds the case a shared family tablet actually presents:
+
+- **Two guardians on one device.** Guardian B cannot set policy on Guardian A's
+  child even when aiming directly at the subject id — UNAUTHORIZED, and nothing
+  changes by the attempt.
+- **Per-child controls stay per-child.** Guardian A switching play off reaches
+  the child that client presents and not their sibling, and not the other
+  family's child at all.
+- **Invariants across EVERY child after EVERY step**, not only the one that
+  acted: 300 interleaved steps across three children and two families, with
+  each non-acting child's session, policy, progress, report count, object state
+  and collections required to be byte-identical.
+- **Mid-flow interruption.** A guardian ending one session while another child
+  stands mid-adventure leaves that child able to finish; the ended session stays
+  inert under twenty further presses.
+- **Report accounting.** The sum of every child's own reports equals the total
+  in canon, so a report can neither go missing nor be double-counted.
+
+Negative controls corrupt state deliberately — forged progress on a sibling, a
+client drifted onto another child's session, a report attributed to the wrong
+child — and each is required to be caught.
