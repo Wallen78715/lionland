@@ -153,3 +153,15 @@
   worse — INVALID_POLICY_VALUE, an error introduced by MY OWN policy validation
   two turns earlier. Every handler now routes through friendly(), which learned
   the session, policy and authorization codes.
+- OBSERVED FLAKE (Campaign I turn, unexplained): one full-suite run reported
+  363 pass / 1 fail immediately before the Campaign I commit. The gate's own
+  three consecutive runs in the same command reported 364/364 GREEN, and
+  THIRTEEN further full runs were clean. The failing test was not captured and
+  the cause is unknown — the plausible candidates (shared module state mutated
+  by the claims negative control; parallel test-file scheduling) do not survive
+  inspection, since only one battery requires that module.
+  Per LL-X LAB-003 §235: recorded rather than averaged away, and explicitly NOT
+  claimed as resolved. NO FINAL FREEZE SHOULD BE CLAIMED WHILE THIS IS
+  UNEXPLAINED. It does not block a Client Reality closure decision, which rests
+  on campaign findings rather than on suite stability, but it must be resolved
+  before any handoff freeze claims determinism.
