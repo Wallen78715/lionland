@@ -99,7 +99,12 @@ test('UNDER REDUCED MOTION, A CHILD STILL RECEIVES EVERY ANSWER IN WORDS', () =>
 test('SURFACES ALREADY COMPLIANT stay compliant (regression)', () => {
   // the Starlight pattern names its colours (campaign 9 repair)
   assert.match(APP, /aria-label="\$\{c\.toLowerCase\(\)\}"/);
-  assert.match(APP, /<span class="prov"[^>]*>\$\{c\.toLowerCase\(\)\}<\/span>/);
+  // EVERY site must name its colour. A match() only needs one hit, so a mutant
+  // that stripped a single site survived — counted now, against the dot count.
+  const dotSites = [...APP.matchAll(/border-radius:50%;background:\$\{COLORHEX2?\[c\]\}/g)];
+  const nameSites = [...APP.matchAll(/<span class="prov"[^>]*>\$\{c\.toLowerCase\(\)\}<\/span>/g)];
+  assert.equal(nameSites.length, dotSites.length,
+    "coloured dots: "+dotSites.length+", visible names: "+nameSites.length);
   // the garden's actionable fact is a labelled button, not a shape
   assert.match(APP, /gHarvest/);
   assert.match(APP, /p\.stage===3\?/, 'harvest is gated on stage and surfaced as a button');

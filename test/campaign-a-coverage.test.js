@@ -33,8 +33,21 @@ test('THE CLASSIFIER DISTINGUISHES THE STATES IT CLAIMS TO', () => {
   // if it ever occurred the census would name it rather than shrug
   mk(c, 'Miro', 6);
   const saved = c.app.player_id; c.app.player_id = 'ply_someone_else';
-  assert.equal(S(), 'INCOHERENT_AUTHORITY');
+  assert.equal(S(), 'INCOHERENT_AUTHORITY', 'a mismatched player is incoherent');
   c.app.player_id = saved;
+  // the OTHER incoherent shape: a live session with NO presented identity. This
+  // is exactly the state Finding 17 produced, and an earlier version of this
+  // test never exercised the branch that detects it.
+  const keepSubject = c.app.subject_id, keepPlayer = c.app.player_id;
+  c.app.subject_id = null; c.app.player_id = null;
+  assert.ok(c.app.session_id, 'the fixture leaves a live session');
+  assert.equal(S(), 'INCOHERENT_AUTHORITY', 'a session with no identity is incoherent');
+  c.app.subject_id = keepSubject; c.app.player_id = keepPlayer;
+  // and a session pointing at no record at all
+  const realSession = c.app.session_id;
+  c.app.session_id = 'ses_no_record';
+  assert.equal(S(), 'INCOHERENT_AUTHORITY', 'a session with no record is incoherent');
+  c.app.session_id = realSession;
 });
 
 test('CAMPAIGN A: a sequence built to OPEN every declared door', () => {

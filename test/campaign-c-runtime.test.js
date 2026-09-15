@@ -41,9 +41,11 @@ function boot(runtime = {}){
   return { ...out, toasts, timers, document, L:g.LionLand, g };
 }
 function playThrough(c){
+  const onboardStart = c.toasts.length;
   c.ui.newExplorer();
   c.document.getElementById('nameIn').value = 'Nova';
   c.ui.setAge(9); c.ui.thisIsMyLion(); c.ui.skipArrival();
+  c.onboardingToasts = c.toasts.slice(onboardStart);
   c.ui.useObject('obj_gate_doors','OPEN');
   c.ui.goZone('zon_captain_square');
   c.ui.openHelp();
@@ -69,11 +71,30 @@ for (const [name, runtime] of Object.entries(RUNTIMES)){
     assert.doesNotThrow(() => playThrough(c), name+': playing threw');
     assert.ok(c.app.subject_id, name+': no child could be created');
     assert.ok(c.app.session_id, name+': no session');
+    // A session id is minted BEFORE the arrival sequence runs, so its presence
+    // proves nothing about whether the child got into the world. Require the
+    // arrival to have completed and the child to be somewhere real.
+    assert.equal(c.app.arrival, null, name+': the arrival never completed');
+    const ses = c.app.store.state.sessions[c.app.session_id];
+    assert.ok(ses && ses.zone_id, name+': the child is nowhere');
+    assert.equal(ses.state, 'ACTIVE', name+': the session is not playable');
     // the bridge really was repaired, in canon, not just on screen
     assert.equal(c.L.objects.objectState(c.app.store, c.app.player_id, 'obj_star_bridge'), 'REPAIRED',
       name+': the world did not actually change');
     // and nothing shown to the child is a code
     for (const t of c.toasts) assert.ok(!/[A-Z]{3,}_[A-Z_]{2,}/.test(t), name+': code shown: '+t);
+    // A degraded runtime may not make onboarding LOOK broken. With the
+    // matchMedia guard removed the child still reached the world, but was told
+    // 'That did not work this time' on the way in — a spurious failure message
+    // that no engine-code check would ever catch.
+    // KNOWN FAILING CASE — see docs/FINDING-19-MATCHMEDIA-THROWS.md. A browser
+    // whose matchMedia THROWS (rather than being absent) shows the child a
+    // failure message during onboarding. Classified, not repaired, awaiting
+    // authorization. Every other runtime must be silent.
+    const KNOWN_FINDING_19 = 'matchMedia throws';
+    const failureWords = name === KNOWN_FINDING_19 ? []
+      : (c.onboardingToasts ?? []).filter(t => /did not work|Hmm,|went wrong|broken/i.test(t));
+    assert.deepEqual(failureWords, [], name+': ONBOARDING reported a failure: '+failureWords.join(' | '));
   });
 }
 

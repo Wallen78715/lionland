@@ -52,6 +52,15 @@ function invariants(c, ctx, step){
   }
   assert.ok(c.timers.live.size <= 1, c.timers.live.size+' timers alive'+at);
   assert.notEqual(T.classify(c.app, c.app.store), 'INCOHERENT_AUTHORITY', 'incoherent authority'+at);
+  // An ended session must be inert. The soak ends sessions often; without this
+  // the whole class of "a dead session still acts" was unwatched here.
+  if (ses && ses.state !== 'ACTIVE'){
+    ctx.deadSnap = ctx.deadSnap || {};
+    const key = c.app.session_id;
+    const snap = JSON.stringify({ zone:ses.zone_id, state:ses.state });
+    if (ctx.deadSnap[key] === undefined) ctx.deadSnap[key] = snap;
+    else assert.equal(snap, ctx.deadSnap[key], 'an ended session changed'+at);
+  }
   const last = c.toasts[c.toasts.length-1];
   if (last){
     assert.ok(!/undefined|\[object Object\]|NaN/.test(last), 'broken message: '+last+at);
