@@ -74,6 +74,24 @@ test('A ROUTE IS NEVER A WAY AROUND AUTHORITY: the tram cannot reach the island,
   assert.throws(() => transport.ride(store, w.session_id, 'svc_invented', 'zon_captain_square'), /UNKNOWN_SERVICE/);
   // the island's own rule still decides, exactly as before
   assert.throws(() => world.enterZone(store, w.session_id, 'zon_isle_whispers'), /arrive by ship/);
+
+  // COUNTERFACTUAL FIXTURE (OMEGA §234): with no service routing into a gated
+  // zone, "the ride respects authority" and "the ride ignores authority" look
+  // identical. So give the tram an island leg on purpose and prove the ZONE
+  // refuses the ride — and that the cross-check names the leg as illegal.
+  const tram = transport.SERVICES.svc_tram;
+  const savedLegs = tram.legs;
+  tram.legs = [...savedLegs, ['zon_captain_square','zon_isle_whispers']];
+  try {
+    move.walkTo(store, w.session_id, 'spot_globe_portal');
+    assert.throws(() => transport.ride(store, w.session_id, 'svc_tram', 'zon_isle_whispers'),
+      /arrive by ship/, 'a ride into a gated zone must be refused BY THE ZONE, not by the timetable');
+    const v = transport.verifyAgainstWorld();
+    assert.equal(v.clean, false, 'and the cross-check must notice the illegal leg');
+    assert.ok(v.gated_by_service.some(g => g.zone === 'zon_isle_whispers'),
+      'naming the service that would have bypassed a gate');
+  } finally { tram.legs = savedLegs; }
+  assert.equal(transport.verifyAgainstWorld().clean, true, 'and the real network is clean again');
   store.close();
 });
 
