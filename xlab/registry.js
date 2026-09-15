@@ -42,6 +42,25 @@ const CARDS = {
     failure_mode:'Unknown composition yields NOTHING rather than a guess.',
     graduation_criteria:'Exhaustive negative control passes; mutations killed.',
     non_claims:['this is not emergence in the AI sense','no capability is ever created at runtime'] }
+  ,xp_causality: {
+    experiment_id:'xp_causality', title:'Causal World Model + Consequence Ledger', order:3, state:'ATTACKED',
+    hypothesis:'If the world can say WHY something is true, and can say what would NOT be true had a cause never happened, then consequence feels coherent instead of scripted \u2014 and the child can ask the world questions about itself.',
+    baseline:'Facts exist with no relationship: the lab is open, and nothing connects that to anything the child did.',
+    differentiator:'The world explains itself in a chain ending at something the child did, and its counterfactual predictions are EMPIRICALLY CORRECT against a second world where the cause never happened.',
+    authority_touched:'NONE. The model reads canonical facts and explains them; it creates no fact and owns no store.',
+    data_touched:'World facts only. The ledger is DERIVED from the event log, so a behaviour profile has nowhere to live.',
+    safety_class:'READS_CANON',
+    deterministic_core:'declared cause->effect links with probes over canonical state; pure.',
+    generative_surface:'none.',
+    test_oracle:'why(fact) returns a chain whose every link is independently true in the store.',
+    negative_control:'A fact with no declared cause returns NO KNOWN CAUSE rather than inventing one; and an unrelated fact never appears in a chain.',
+    counterfactual_control:'For every predicted effect, a SECOND world is built in which the cause never happened, and the effect must genuinely be absent there. A causal claim that fails this is a story, not a model.',
+    mutation_targets:['effect claimed without its cause','counterfactual predicts wrongly','ledger becomes a child profile','model writes a fact'],
+    performance_budget:'full explanation and counterfactual under 50ms.',
+    rollback:'delete xlab/causality.js; nothing depends on it.',
+    failure_mode:'An unknown fact yields UNKNOWN, never a guessed cause.',
+    graduation_criteria:'Counterfactual control passes empirically; mutations killed; no store added.',
+    non_claims:['this is not inference','it discovers no causes of its own','it never explains a child'] }
 };
 function card(id){ const c = CARDS[id]; if (!c) throw new Error('UNKNOWN_EXPERIMENT'); return c; }
 function complete(id){
