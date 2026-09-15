@@ -91,3 +91,33 @@ requiring the sentences to arrive.
 **A STATIC PROXY CANNOT ANSWER A PERCEPTUAL QUESTION.** Campaign 9's real finding
 was proven by reading the render sites, but only because the absence was total.
 Where a channel might exist elsewhere in a handler, only behaviour can tell.
+
+| C — browser/runtime/degraded | seven degraded runtimes, hostile DOMs, double engine load | **clean** — one candidate finding declined as unrealistic |
+
+### Campaign C declined to inflate a finding
+A first pass posited a DOM where EVERY `getElementById` returned null, and the
+client crashed. That is not a browser state the shipped artifact can reach: it
+is a single self-contained page whose elements are inline.
+
+Narrowing to the realistic case — ONE element missing — showed exactly two are
+load-bearing: `app` (the render root) and `nameIn`. A page that has lost its
+render root is not a degraded page, it is the absence of the product, so no
+defect was filed.
+
+What the campaign asserts instead is genuinely useful: losing any NON-essential
+element (toast, the three tabs, scene, panel) costs a child neither their
+session nor their progress, and the load-bearing set is pinned at exactly two,
+so if a future change makes a third element required that becomes a decision
+rather than an accident.
+
+**A CAMPAIGN THAT INFLATES A FINDING IS AS DAMAGING AS ONE THAT MISSES IT.**
+Both corrupt the record the closure decision rests on.
+
+### What Campaign C proved
+Seven runtimes — no matchMedia, matchMedia throwing, no requestAnimationFrame,
+timers returning objects rather than numbers, crypto without randomUUID, no
+crypto at all, a bare window — and under every one a child creates a lion,
+enters the world, opens the gate, asks for help, mends the Star Bridge, and the
+repair is confirmed IN CANON rather than on screen. Loading the engine twice
+does not mint a colliding identity. Negative controls prove both the
+engine-published and the canon-state assertions are load-bearing.
