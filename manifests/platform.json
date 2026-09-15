@@ -214,5 +214,23 @@
     "xbox": false,
     "nintendo": false,
     "submitted": false
+  },
+  "couch_coop": {
+    "max_seats": 2,
+    "roles": [
+      "PLAYER",
+      "SPECTATOR",
+      "EMPTY"
+    ],
+    "status": "CREATIVE_PROPOSAL (F-010)",
+    "laws": [
+      "input resolves to a seat before it can touch a session",
+      "only the linked guardian seats a child",
+      "one child cannot be driven from two chairs",
+      "a seat may only be handed the session it holds",
+      "spectators cannot act",
+      "per-seat input state: one child's spam or disconnect never affects the other"
+    ],
+    "networking": "none \u2014 this is one console in one room"
   }
 }

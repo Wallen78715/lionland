@@ -98,3 +98,13 @@ proofs. It is NOT production, NOT certified, NOT independently audited, NOT
 reviewed by educators or child-safety professionals, and NOT tested with real
 children. Those words belong to other people, later. Until then this is a
 world that works, honestly described.
+
+## Playing together on one sofa (new, F-010 — mechanics proposed)
+Two children, one television, one controller each. What matters here is what
+does NOT get shared: each chair holds its own child, its own world and its own
+grown-up settings. A controller is bound to a seat before it can touch anything,
+so seat two can never move seat one's lion, spend their stars, or open their
+world. One child's quiet time doesn't end the other's play. A chair with a
+controller but no lion is a spectator — you can watch your sibling and cheer,
+and you cannot touch their world. There is no network here at any point: this is
+one console in one room.

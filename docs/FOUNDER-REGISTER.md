@@ -50,3 +50,12 @@ the deep-or-not-at-all precedent: THE HEALTH GARDEN as the next built zone.
 Boreas, the northern mist and the Starlight Door remain deliberately untouched
 (002G §24/§25) pending explicit directives. Garden mechanics ship as
 CREATIVE_PROPOSAL pending Founder ruling.
+
+## F-010 (LOGGED): LL-CONSOLE-001 freeze lifted by Founder instruction "Continue build"
+Forward scope chosen under the deep-or-not-at-all precedent: LOCAL COUCH CO-OP
+(two children, one console, one controller each). Selected because it is the one
+genuinely new capability the console programme unlocks, it stays entirely inside
+the synthetic/no-network firewall, and §60 lists couch co-op as an approved
+architecture hook. No new canon, lore or characters are created. Seat mechanics
+ship as CREATIVE_PROPOSAL pending Founder ruling. Starlight Door, Northern Mist
+and Boreas remain untouched.
