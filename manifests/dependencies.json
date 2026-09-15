@@ -1,0 +1,53 @@
+{
+  "runtime": {
+    "node": ">=20"
+  },
+  "external_packages": [],
+  "network_calls": [],
+  "external_services": [
+    {
+      "domain": "multiplayer",
+      "state": "BLOCKED_EXTERNAL"
+    },
+    {
+      "domain": "moderation",
+      "state": "BLOCKED_EXTERNAL"
+    },
+    {
+      "domain": "identity",
+      "state": "BLOCKED_EXTERNAL"
+    },
+    {
+      "domain": "captain_runtime",
+      "state": "BLOCKED_EXTERNAL"
+    },
+    {
+      "domain": "client_runtime",
+      "state": "BLOCKED_EXTERNAL"
+    },
+    {
+      "domain": "reality_bridge",
+      "state": "BLOCKED_EXTERNAL"
+    },
+    {
+      "domain": "cross_system",
+      "state": "BLOCKED_EXTERNAL"
+    },
+    {
+      "domain": "cross_system",
+      "state": "BLOCKED_EXTERNAL"
+    },
+    {
+      "domain": "cross_system",
+      "state": "BLOCKED_EXTERNAL"
+    },
+    {
+      "domain": "cross_system",
+      "state": "BLOCKED_EXTERNAL"
+    },
+    {
+      "domain": "cross_system",
+      "state": "BLOCKED_EXTERNAL"
+    }
+  ]
+}

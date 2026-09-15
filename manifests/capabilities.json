@@ -1,0 +1,135 @@
+{
+  "generated_from": "config/schema.js + engine registries",
+  "external": {
+    "cap_real_multiplayer": "BLOCKED_EXTERNAL",
+    "cap_external_report": "BLOCKED_EXTERNAL",
+    "cap_production_auth": "BLOCKED_EXTERNAL",
+    "cap_captain_service": "BLOCKED_EXTERNAL",
+    "cap_3d_runtime": "DEFERRED",
+    "cap_gps": "OFF",
+    "cap_camera": "OFF",
+    "cap_ar": "DEFERRED",
+    "cap_vr": "DEFERRED",
+    "cap_money": "OFF",
+    "cap_bridge_cyberkidz": "BLOCKED_EXTERNAL",
+    "cap_bridge_healthkidz": "BLOCKED_EXTERNAL",
+    "cap_bridge_captaintv": "BLOCKED_EXTERNAL",
+    "cap_bridge_hollywoodzero": "BLOCKED_EXTERNAL",
+    "cap_bridge_whitebox": "BLOCKED_EXTERNAL"
+  },
+  "world": {
+    "zones": [
+      {
+        "id": "zon_lion_gate",
+        "state": "OPEN"
+      },
+      {
+        "id": "zon_captain_square",
+        "state": "OPEN"
+      },
+      {
+        "id": "zon_lion_cafe",
+        "state": "OPEN"
+      },
+      {
+        "id": "zon_math_mountain",
+        "state": "OPEN"
+      },
+      {
+        "id": "zon_world_explorer",
+        "state": "OPEN"
+      },
+      {
+        "id": "zon_knowledge_tower",
+        "state": "COMING_SOON"
+      },
+      {
+        "id": "zon_science_lab",
+        "state": "COMING_SOON"
+      },
+      {
+        "id": "zon_history_hall",
+        "state": "COMING_SOON"
+      },
+      {
+        "id": "zon_health_garden",
+        "state": "OPEN"
+      },
+      {
+        "id": "zon_movement_arena",
+        "state": "COMING_SOON"
+      },
+      {
+        "id": "zon_adventure_harbor",
+        "state": "OPEN"
+      },
+      {
+        "id": "zon_creator_workshop",
+        "state": "COMING_SOON"
+      },
+      {
+        "id": "zon_mission_hq",
+        "state": "COMING_SOON"
+      },
+      {
+        "id": "zon_captain_stage",
+        "state": "COMING_SOON"
+      },
+      {
+        "id": "zon_isle_whispers",
+        "state": "OPEN"
+      }
+    ],
+    "objects": [
+      "obj_gate_doors",
+      "obj_star_bridge",
+      "obj_square_telescope",
+      "obj_cafe_drum",
+      "obj_square_fountain",
+      "obj_harbor_water",
+      "obj_cafe_chair",
+      "obj_ship_ropes",
+      "obj_garden_tree",
+      "obj_wonder_machine",
+      "obj_lab_prism"
+    ],
+    "verbs": [
+      "WALK",
+      "RUN",
+      "STOP",
+      "SIT",
+      "STAND",
+      "EMOTE",
+      "INSPECT",
+      "USE",
+      "APPROACH",
+      "FOLLOW",
+      "BOARD",
+      "DISEMBARK"
+    ],
+    "emotes": [
+      "WAVE",
+      "NOD",
+      "CHEER",
+      "LAUGH",
+      "THINK",
+      "DANCE",
+      "POINT",
+      "CELEBRATE"
+    ],
+    "safety_outcomes": [
+      "ALLOWED",
+      "RESTRICTED",
+      "BLOCKED",
+      "REVIEW_REQUIRED",
+      "UNKNOWN"
+    ],
+    "quests": [
+      "qst_starlight",
+      "qst_fixture_paths"
+    ],
+    "vehicles": [
+      "veh_wavesong"
+    ]
+  }
+}

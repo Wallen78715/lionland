@@ -1,0 +1,34 @@
+{
+  "entry": "tools/lionland.js",
+  "commands": [
+    "bootstrap",
+    "build",
+    "dev",
+    "serve",
+    "test",
+    "gate",
+    "diagnose",
+    "package",
+    "restore",
+    "clean",
+    "version"
+  ],
+  "http": [
+    {
+      "path": "/",
+      "kind": "world"
+    },
+    {
+      "path": "/healthz",
+      "kind": "liveness"
+    },
+    {
+      "path": "/readyz",
+      "kind": "readiness"
+    },
+    {
+      "path": "/diagnostics",
+      "kind": "machine-readable, read-only"
+    }
+  ]
+}

@@ -43,6 +43,8 @@ test('CONFIG: every external capability defaults off, cannot be switched ON here
     assert.equal(r.ok, false, law+' must not be configurable');
     assert.match(r.errors[0], /KERNEL_LAW_NOT_CONFIGURABLE/);
   }
+  assert.equal(schema.defaults().host, '127.0.0.1', 'the default bind is loopback, never a wildcard');
+  assert.notEqual(schema.defaults().host, '0.0.0.0');
   assert.equal(schema.validate({ port: 80 }).ok, false, 'privileged ports refused');
   assert.equal(schema.validate({ nonsense_key: 1 }).ok, false, 'unknown keys diagnosed in strict mode');
   assert.match(schema.validate({ host:'0.0.0.0' }, { strict:false }).warnings.join(' '), /NON_LOOPBACK_BIND/);
@@ -92,6 +94,15 @@ test('DIAGNOSTICS: read-only, honest readiness, UNKNOWN dependency is not ready,
   const contract = diagnose({ profile:'staging-contract' });
   assert.equal(contract.readiness, false);
   assert.ok(contract.readiness_reasons.includes('profile_not_servable'));
+  // an adapter in an UNKNOWN state must block readiness (UNKNOWN is not READY)
+  const fab = require('../adapters/fabric');
+  const saved = fab.REGISTRY.adp_report.health;
+  fab.REGISTRY.adp_report.health = () => ({ state:'UNKNOWN', ready:false, reason:'probe failed' });
+  try {
+    const unknownDep = diagnose({ profile:'local' });
+    assert.equal(unknownDep.readiness, false, 'UNKNOWN dependency state is not ready');
+    assert.ok(unknownDep.readiness_reasons.includes('dependency_unknown'));
+  } finally { fab.REGISTRY.adp_report.health = saved; }
   const bad = diagnose({ profile:'local', data_dir:'/proc/lionland-nope' });
   assert.ok(bad.readiness === false || bad.store.state === 'EMPTY');
   // no child content, ever
@@ -128,6 +139,16 @@ test('LIVE SERVER: boots on loopback, serves the world, health split is real, se
     assert.equal(second.status, 3);
     assert.match(second.stderr, /PORT_IN_USE/);
   } finally { srv.kill('SIGTERM'); }
+});
+
+test('SERVE REFUSES a contract-only profile: staging-contract and production-disabled describe a contract, not a running product', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(),'ll-prof-'));
+  for (const profile of ['staging-contract','production-disabled']){
+    const r = spawnSync('node',[path.join(ROOT,'tools','serve.js')],
+      { env:{ ...process.env, LIONLAND_PROFILE:profile, LIONLAND_DATA_DIR:dir, LIONLAND_PORT:'45999' }, encoding:'utf8', timeout:8000 });
+    assert.equal(r.status, 2, profile+' must not serve');
+    assert.match(r.stderr, /PROFILE_NOT_SERVABLE/);
+  }
 });
 
 test('§5 POPULATION SHRINKAGE: the gate self-guard notices deleted, renamed, concatenated and extension-changed batteries', () => {

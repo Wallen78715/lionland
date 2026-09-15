@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "profiles": [
+    "local",
+    "test",
+    "demo",
+    "staging-contract",
+    "production-disabled"
+  ],
+  "capability_states": [
+    "ON",
+    "OFF",
+    "DEFERRED",
+    "BLOCKED_EXTERNAL",
+    "UNKNOWN"
+  ],
+  "kernel_laws_not_configurable": [
+    "parent_authority",
+    "session_authority",
+    "player_isolation",
+    "no_child_free_text",
+    "transient_death_on_session_end",
+    "reward_requires_canonical_evidence",
+    "no_popularity_metrics",
+    "no_streaks"
+  ],
+  "secret_names": [
+    "LIONLAND_ADAPTER_TOKEN",
+    "LIONLAND_REPORT_ENDPOINT_KEY",
+    "LIONLAND_AUTH_CLIENT_SECRET"
+  ],
+  "keys": {
+    "profile": {
+      "type": "enum",
+      "values": [
+        "local",
+        "test",
+        "demo",
+        "staging-contract",
+        "production-disabled"
+      ],
+      "default": "local",
+      "required": true,
+      "scope": "server",
+      "desc": "Environment profile."
+    },
+    "host": {
+      "type": "string",
+      "default": "127.0.0.1",
+      "scope": "server",
+      "desc": "Bind address. Conservative by default; never 0.0.0.0 implicitly."
+    },
+    "port": {
+      "type": "int",
+      "default": 4173,
+      "min": 1024,
+      "max": 65535,
+      "scope": "server",
+      "desc": "Local port."
+    },
+    "data_dir": {
+      "type": "path",
+      "default": "./.lionland-data",
+      "scope": "server",
+      "desc": "Writable store location. Synthetic data only."
+    },
+    "log_level": {
+      "type": "enum",
+      "values": [
+        "silent",
+        "error",
+        "info",
+        "debug"
+      ],
+      "default": "info",
+      "scope": "server",
+      "desc": "Operator logging. Never logs child content."
+    },
+    "request_timeout_ms": {
+      "type": "int",
+      "default": 5000,
+      "min": 100,
+      "max": 60000,
+      "scope": "server",
+      "desc": "Adapter/request timeout ceiling."
+    },
+    "cap_real_multiplayer": {
+      "type": "capability",
+      "default": "BLOCKED_EXTERNAL",
+      "scope": "server",
+      "desc": "Real networked multiplayer. Requires a genuine backend + separate authorization."
+    },
+    "cap_external_report": {
+      "type": "capability",
+      "default": "BLOCKED_EXTERNAL",
+      "scope": "server",
+      "desc": "Delivery of child safety reports to an external human service."
+    },
+    "cap_production_auth": {
+      "type": "capability",
+      "default": "BLOCKED_EXTERNAL",
+      "scope": "server",
+      "desc": "Real family accounts / production identity provider."
+    },
+    "cap_captain_service": {
+      "type": "capability",
+      "default": "BLOCKED_EXTERNAL",
+      "scope": "server",
+      "desc": "Production Captain runtime (voice/model/asset service)."
+    },
+    "cap_3d_runtime": {
+      "type": "capability",
+      "default": "DEFERRED",
+      "scope": "server",
+      "desc": "3D client runtime. Architecture only."
+    },
+    "cap_gps": {
+      "type": "capability",
+      "default": "OFF",
+      "scope": "server",
+      "desc": "Device location. Never enabled in this programme."
+    },
+    "cap_camera": {
+      "type": "capability",
+      "default": "OFF",
+      "scope": "server",
+      "desc": "Camera access."
+    },
+    "cap_ar": {
+      "type": "capability",
+      "default": "DEFERRED",
+      "scope": "server",
+      "desc": "AR presentation."
+    },
+    "cap_vr": {
+      "type": "capability",
+      "default": "DEFERRED",
+      "scope": "server",
+      "desc": "VR presentation."
+    },
+    "cap_money": {
+      "type": "capability",
+      "default": "OFF",
+      "scope": "server",
+      "desc": "Real money / economy. No store, no currency."
+    },
+    "cap_bridge_cyberkidz": {
+      "type": "capability",
+      "default": "BLOCKED_EXTERNAL",
+      "scope": "server",
+      "desc": "Cross-system port. Separate trust domain."
+    },
+    "cap_bridge_healthkidz": {
+      "type": "capability",
+      "default": "BLOCKED_EXTERNAL",
+      "scope": "server",
+      "desc": "Cross-system port. Special-category health data must never flow here."
+    },
+    "cap_bridge_captaintv": {
+      "type": "capability",
+      "default": "BLOCKED_EXTERNAL",
+      "scope": "server",
+      "desc": "Cross-system port."
+    },
+    "cap_bridge_hollywoodzero": {
+      "type": "capability",
+      "default": "BLOCKED_EXTERNAL",
+      "scope": "server",
+      "desc": "Cross-system port."
+    },
+    "cap_bridge_whitebox": {
+      "type": "capability",
+      "default": "BLOCKED_EXTERNAL",
+      "scope": "server",
+      "desc": "Cross-system port."
+    },
+    "public_world_name": {
+      "type": "string",
+      "default": "Lion Land",
+      "scope": "public",
+      "desc": "Shown in the client."
+    },
+    "public_reduced_motion_default": {
+      "type": "bool",
+      "default": false,
+      "scope": "public",
+      "desc": "Start in reduced-motion presentation."
+    }
+  }
+}

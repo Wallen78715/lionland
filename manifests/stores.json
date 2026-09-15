@@ -1,0 +1,37 @@
+{
+  "durable": [
+    "subjects",
+    "players",
+    "parents",
+    "links",
+    "sessions",
+    "avatars",
+    "social",
+    "missions",
+    "progress",
+    "reports",
+    "safety",
+    "objects",
+    "collections",
+    "adventures",
+    "zoneOverrides",
+    "destinations",
+    "expeditions",
+    "garden",
+    "creations",
+    "safetyReports",
+    "quests",
+    "worldEvents"
+  ],
+  "session_transient": [
+    "travel",
+    "captain",
+    "expressions",
+    "presence",
+    "coop",
+    "held",
+    "events2",
+    "predictions"
+  ],
+  "note": "Transient stores are deleted by the SESSION_EVENT reducer when a session leaves ACTIVE; proven under replay."
+}

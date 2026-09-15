@@ -1,0 +1,6 @@
+{
+  "node": "22.22.2",
+  "platform": "linux",
+  "external_dependencies": 0,
+  "build": "tools/lionland.js build"
+}

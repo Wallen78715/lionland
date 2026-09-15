@@ -1,0 +1,183 @@
+{
+  "registry": [
+    {
+      "adapter_id": "adp_multiplayer",
+      "version": "0.1.0-contract",
+      "domain": "multiplayer",
+      "purpose": "Server-authoritative shared world sessions",
+      "capabilities": [
+        "describe",
+        "health"
+      ],
+      "minimum_data": [
+        "session_id",
+        "player_id",
+        "action"
+      ],
+      "state": "CONTRACT_ONLY"
+    },
+    {
+      "adapter_id": "adp_report",
+      "version": "0.1.0-contract",
+      "domain": "moderation",
+      "purpose": "Hand a child safety report to a human review service",
+      "capabilities": [
+        "describe",
+        "health"
+      ],
+      "minimum_data": [
+        "report_id",
+        "category",
+        "occurred_at"
+      ],
+      "state": "CONTRACT_ONLY"
+    },
+    {
+      "adapter_id": "adp_auth",
+      "version": "0.1.0-contract",
+      "domain": "identity",
+      "purpose": "Verify a real guardian and link real family accounts",
+      "capabilities": [
+        "describe",
+        "health"
+      ],
+      "minimum_data": [
+        "guardian_ref",
+        "subject_ref"
+      ],
+      "state": "CONTRACT_ONLY"
+    },
+    {
+      "adapter_id": "adp_captain",
+      "version": "0.1.0-contract",
+      "domain": "captain_runtime",
+      "purpose": "Production Captain asset/voice runtime",
+      "capabilities": [
+        "describe",
+        "health"
+      ],
+      "minimum_data": [
+        "utterance_intent",
+        "age_band"
+      ],
+      "state": "CONTRACT_ONLY"
+    },
+    {
+      "adapter_id": "adp_client3d",
+      "version": "0.1.0-contract",
+      "domain": "client_runtime",
+      "purpose": "3D presentation runtime",
+      "capabilities": [
+        "describe",
+        "health"
+      ],
+      "minimum_data": [
+        "scene_id",
+        "avatar_state"
+      ],
+      "state": "CONTRACT_ONLY"
+    },
+    {
+      "adapter_id": "adp_reality",
+      "version": "0.1.0-contract",
+      "domain": "reality_bridge",
+      "purpose": "Lion Quest AR bridge",
+      "capabilities": [
+        "describe",
+        "health"
+      ],
+      "minimum_data": [
+        "zone_id"
+      ],
+      "state": "CONTRACT_ONLY"
+    },
+    {
+      "adapter_id": "adp_bridge_cyberkidz",
+      "version": "0.1.0-contract",
+      "domain": "cross_system",
+      "purpose": "Cross-system port (separate trust domain)",
+      "capabilities": [
+        "describe",
+        "health"
+      ],
+      "minimum_data": [
+        "envelope"
+      ],
+      "state": "CONTRACT_ONLY"
+    },
+    {
+      "adapter_id": "adp_bridge_healthkidz",
+      "version": "0.1.0-contract",
+      "domain": "cross_system",
+      "purpose": "Cross-system port (special-category data must never flow)",
+      "capabilities": [
+        "describe",
+        "health"
+      ],
+      "minimum_data": [
+        "envelope"
+      ],
+      "state": "CONTRACT_ONLY"
+    },
+    {
+      "adapter_id": "adp_bridge_captaintv",
+      "version": "0.1.0-contract",
+      "domain": "cross_system",
+      "purpose": "Cross-system port",
+      "capabilities": [
+        "describe",
+        "health"
+      ],
+      "minimum_data": [
+        "envelope"
+      ],
+      "state": "CONTRACT_ONLY"
+    },
+    {
+      "adapter_id": "adp_bridge_hollywoodzero",
+      "version": "0.1.0-contract",
+      "domain": "cross_system",
+      "purpose": "Cross-system port",
+      "capabilities": [
+        "describe",
+        "health"
+      ],
+      "minimum_data": [
+        "envelope"
+      ],
+      "state": "CONTRACT_ONLY"
+    },
+    {
+      "adapter_id": "adp_bridge_whitebox",
+      "version": "0.1.0-contract",
+      "domain": "cross_system",
+      "purpose": "Cross-system port",
+      "capabilities": [
+        "describe",
+        "health"
+      ],
+      "minimum_data": [
+        "envelope"
+      ],
+      "state": "CONTRACT_ONLY"
+    }
+  ],
+  "failure_classes": [
+    "UNAVAILABLE",
+    "TIMEOUT",
+    "REFUSED_BY_POLICY",
+    "MALFORMED_RESPONSE",
+    "NOT_AUTHORIZED",
+    "UNKNOWN"
+  ],
+  "domains": [
+    "multiplayer",
+    "moderation",
+    "identity",
+    "captain_runtime",
+    "client_runtime",
+    "reality_bridge",
+    "cross_system"
+  ],
+  "note": "All adapters are CONTRACT_ONLY. No provider is configured. None can report delivery."
+}

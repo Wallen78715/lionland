@@ -1,0 +1,20 @@
+{
+  "batteries": 25,
+  "tests": 121,
+  "mutation_records": [
+    "MUTATION-002D.md",
+    "MUTATION-002E.md",
+    "MUTATION-002G.md",
+    "MUTATION-002H.md",
+    "MUTATION-002I.md",
+    "MUTATION-GARDEN.md",
+    "MUTATION-METAVERSE-002.md",
+    "MUTATION-METAVERSE-HOSTILE.md",
+    "MUTATION-METAVERSE-SOCIAL.md",
+    "MUTATION-METAVERSE-SYSTEMS.md",
+    "MUTATION-METAVERSE-W1.md",
+    "MUTATION-SUPERCAMPAIGN.md"
+  ],
+  "independently_audited": false,
+  "frozen_audit_target": "294ffaaf226bcf30173df0b62c2d460f3d582b5f"
+}
