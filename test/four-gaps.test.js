@@ -87,8 +87,8 @@ test('GAP D SAFETY: ordinary refusals are NOT safety events; policy/block are; U
   assert.equal(unk.outcome, 'UNKNOWN');
   assert.notEqual(unk.outcome, 'ALLOWED');
   assert.ok(unk.why.length > 0 && unk.instead.length > 0, 'silence is not safety');
-  // every mapped code answers both child questions, and none leaks internals
-  for (const code of Object.keys(safety.CLASSIFY)){
+  // every code — mapped AND unmapped — answers both questions without leaking
+  for (const code of [...Object.keys(safety.CLASSIFY), safety.UNMAPPED_PROBE, 'ZZZ_NOT_A_CODE']){
     const e = safety.whyCantI(code);
     assert.ok(e.why && e.instead, code+' must answer why and what-instead');
     assert.ok(!/policy|assert|undefined|null|store\.|session_id/i.test(e.why + e.instead), code+' leaks internals');
@@ -110,6 +110,11 @@ test('GAP D HELP & REPORT: calm paths, and a report is recorded locally WITHOUT 
   assert.equal(r.external_handoff, 'BLOCKED_EXTERNAL');
   assert.ok(!/police|notified|reported to|your parent has been told/i.test(r.child_message), 'no false reassurance');
   assert.match(r.child_message, /grown-up you trust/);
+  // the PERSISTED record must carry the same honesty as the message shown
+  const stored = safety.myReports(store, w.player_id)[0];
+  assert.equal(stored.delivered_externally, false, 'nothing may be recorded as externally delivered');
+  assert.equal(stored.external_handoff, 'BLOCKED_EXTERNAL');
+  assert.equal(stored.outcome, 'REVIEW_REQUIRED');
   // durable across restart; visible only to its own reporter
   session.parentTerminate(store, par, w.session_id);
   store.close(); store = new Store(new FsDriver(dir));
@@ -153,6 +158,11 @@ test('GAP B QUEST 2.0: prerequisites gate, stages cannot be skipped, branching w
   assert.ok(fin.path.includes('s_right') && !fin.path.includes('s_left'), 'one branch suffices');
   assert.ok(store.state.progress[w.player_id].grants[`grant_${w.player_id}_fixture_paths`], 'deterministic grant');
   assert.throws(() => quest.start(store, w.session_id, 'qst_fixture_paths'), /QUEST_ALREADY_STARTED/);
+  // DOUBT WITHHOLDS: a prerequisite type the engine does not understand blocks,
+  // it never permits — an unknown gate is a closed gate
+  const ses = store.state.sessions[w.session_id];
+  assert.equal(quest.prerequisitesMet(store, ses, { prerequisites:[{ type:'SOMETHING_FUTURE' }] }), false);
+  assert.equal(quest.prerequisitesMet(store, ses, { prerequisites:[] }), true);
   // a child's catalogue never shows a test fixture
   const cat = quest.catalogue(store, w.session_id);
   assert.ok(!cat.some(q=>q.quest_id==='qst_fixture_paths'), 'fixtures are invisible to children');
@@ -170,6 +180,10 @@ test('GAP C TRAVEL 2.0: deck presence, deck free-play, passenger binding, disemb
   assert.throws(() => travel.disembark(store, w.session_id), /NOT_ARRIVED/);
   exped.prepare(store, w.session_id);
   move.walkTo(store, w.session_id, 'spot_docks'); move.walkTo(store, w.session_id, 'spot_berth');
+  // standing at the berth is not permission: raw boarding without authority refuses
+  assert.throws(() => travel.board(store, w.session_id, 'veh_wavesong', 'rt_isle_whispers', false), /BOARDING_NOT_AUTHORIZED/);
+  assert.throws(() => travel.board(store, w.session_id, 'veh_forged', 'rt_isle_whispers', true), /UNKNOWN_VEHICLE/);
+  assert.throws(() => travel.board(store, w.session_id, 'veh_wavesong', 'rt_to_the_moon', true), /UNKNOWN_ROUTE/);
   exped.boardShip(store, w.session_id);
   const onDeck = travel.aboard(store, w.session_id);
   assert.equal(onDeck.vehicle, 'The Wavesong');
@@ -193,6 +207,10 @@ test('GAP C TRAVEL 2.0: deck presence, deck free-play, passenger binding, disemb
   world.enterZone(store, w.session_id, 'zon_isle_whispers'); // stepping ashore is canonical
   assert.equal(travel.vehicleView(store, w.session_id).disembarked, true);
   assert.equal(travel.disembark(store, w.session_id).already, true, 'idempotent');
+  // a stale or forged travel record naming a DIFFERENT passenger cannot be acted on
+  const stale = { ...travel.travelState(store, w.session_id), passenger:'ply_someone_else', state:'ARRIVED', disembarked:false };
+  store.emit('TRAVEL_EVENT', 'travel', w.session_id, { session_id:w.session_id, travel:stale });
+  assert.throws(() => travel.disembark(store, w.session_id), /WRONG_PASSENGER/);
   store.close();
 });
 

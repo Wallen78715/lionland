@@ -78,4 +78,4 @@ function report(store, session_id, { category, about_participant = null }){
 function myReports(store, player_id){
   return Object.values(store.state.safetyReports ?? {}).filter(r=>r.player_id===player_id);
 }
-module.exports = { OUTCOMES, KINDS, CLASSIFY, classify, isSafetyRelevant, whyCantI, help, HELP_TOPICS, report, myReports, REPORT_CATEGORIES };
+module.exports = { OUTCOMES, KINDS, CLASSIFY, classify, UNMAPPED_PROBE:'__unmapped_probe__', isSafetyRelevant, whyCantI, help, HELP_TOPICS, report, myReports, REPORT_CATEGORIES };

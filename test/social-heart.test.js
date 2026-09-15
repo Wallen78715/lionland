@@ -136,6 +136,21 @@ test('THE LION CAFÉ BAND: everyone plays, contributions are authority-bound, im
   store.close();
 });
 
+test('§10 BLOCK BITES THE CO-OP PATH: a blocked lion is not in the band at all', () => {
+  const store = new Store(new MemoryDriver());
+  const w = inCafe(store);
+  socialGraph.block(store, w.player_id, 'ply_synth_saga');
+  const s = coop.start(store, w.session_id);
+  const st = coop.state(store, w.session_id);
+  assert.ok(!st.participants.some(p=>p.id==='ply_synth_saga'), 'the blocked lion does not join');
+  assert.equal(s.participants, 4, 'self + 2 remaining synthetics + NPC');
+  coop.contribute(store, w.session_id, 'DRUM_TA');
+  let t; do { t = coop.syntheticTurn(store, w.session_id); } while (!t.all_played);
+  assert.ok(!coop.state(store, w.session_id).contributions.some(c=>c.by==='ply_synth_saga'),
+    'and cannot contribute through the engine either');
+  store.close();
+});
+
 test('SHARED-WORLD HARNESS at scale: 2, 3 and 8 synthetic participants, isolated, classed, join/leave/death honest', () => {
   for (const n of [2,3,8]){
     const store = new Store(new MemoryDriver());

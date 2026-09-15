@@ -22,7 +22,10 @@ function start(store, session_id){
   if (communication.tierOf(store, ses.subject_id) === 'OFF') throw new Error('SOCIAL_OFF'); // co-op is social
   if (!presence.isPresent(store, session_id)) throw new Error('NOT_IN_A_SOCIAL_VENUE');
   if (state(store, session_id)) throw new Error('ACTIVITY_ALREADY_RUNNING');
-  const ros = presence.roster(store, session_id);
+  // block bites here too: a lion the child blocked is not in the band at all
+  const socialGraph = require('./socialGraph');
+  const ros = presence.roster(store, session_id)
+    .filter(r => r.is_self || socialGraph.relationship(store, ses.player_id, r.participant_id) !== 'BLOCKED');
   store.emit('COOP_EVENT', 'act_cafe_band', session_id, { session_id,
     rec:{ activity_id:ACTIVITY.activity_id, participants: ros.map(r=>({ id:r.participant_id, cls:r.cls, name:r.displayName })), contributions:[], completed:false } });
   return { started:ACTIVITY.title, participants: ros.length,
