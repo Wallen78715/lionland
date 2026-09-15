@@ -1891,8 +1891,16 @@ const collection = require('./collection');
 
 const HOME = { zone_id:'zon_captain_square', spot:'spot_captain' };
 const JOURNEYS = {
+  jn_mountain_path: {
+    journey_id:'jn_mountain_path', zone_id:'zon_captain_square',
+    destination:'spot_mountain_path', resolve:'ARRIVAL',
+    invite_known_lumen: 'Lumen is pulling toward the mountains — come, I will walk you to the path!',
+    invite_known_bridge: 'To the Star Bridge, then! Follow me to the mountain path.',
+    invite_default: 'This way, little lion — follow me!',
+    arrive: 'Here — the path climbs to the Star Bridge. Lumen and I are right behind you!'
+  },
   jn_telescope: {
-    journey_id:'jn_telescope', zone_id:'zon_captain_square',
+    journey_id:'jn_telescope', zone_id:'zon_captain_square', resolve:'TELESCOPE_LOOKED',
     destination:'spot_telescope',
     invite_known_lumen: 'Lumen told me the sky has been extra twinkly. Come — I want to show you something!',
     invite_known_bridge: 'Ever since you repaired the Star Bridge, the sky has changed. Come — I want to show you something!',
@@ -1937,6 +1945,14 @@ function captainKnowledge(store, session_id){
   };
 }
 // §9 — interaction wheel: only possible actions appear; the wheel is not authority.
+function pickJourney(store, session_id){ // context decides where Captain leads
+  try{
+    const adv = require('./adventure');
+    const stg = adv.currentStage(store, session_id);
+    if (stg && stg.stage_id === 'stg_bridge') return 'jn_mountain_path';
+  }catch(e){}
+  return 'jn_telescope';
+}
 function interactionWheel(store, session_id){
   const c = captainState(store, session_id);
   if (!near(store, session_id)) return { available:false, reason:'TOO_FAR_AWAY', actions:[] };
@@ -1962,11 +1978,11 @@ function talk(store, session_id){
 }
 // §4/§6 — WALK WITH CAPTAIN. Journey is a canonical state machine; Captain
 // traverses valid spots only; transient by design (dies with the session).
-function invite(store, session_id){
+function invite(store, session_id, journey_id){
   const c = captainState(store, session_id);
   if (!near(store, session_id)) throw new Error('TOO_FAR_AWAY: walk to Captain first');
   if (c.journey) throw new Error('JOURNEY_ALREADY_ACTIVE'); // §16 double-invite
-  const j = JOURNEYS.jn_telescope;
+  const j = JOURNEYS[journey_id ?? pickJourney(store, session_id)];
   if (c.zone_id !== j.zone_id) throw new Error('JOURNEY_NOT_AVAILABLE_HERE');
   const k = captainKnowledge(store, session_id);
   const line = k.knows_lumen ? j.invite_known_lumen : k.knows_bridge_repaired ? j.invite_known_bridge : j.invite_default;
@@ -1990,6 +2006,10 @@ function advance(store, session_id){ // one governed step along the ROUTED path
   const spot = c.journey.path[nextStep];
   if (!spot) throw new Error('PATH_EXHAUSTED');
   const arrived = nextStep === c.journey.path.length - 1;
+  if (arrived && j.resolve === 'ARRIVAL'){ // journeys that resolve by arriving
+    emit(store, session_id, { ...defaultState(), spot, activity:'IDLE' });
+    return { spot, arrived:true, resolved:true, ask: output(j.arrive, 'ENCOURAGING', 'point_ahead') };
+  }
   emit(store, session_id, { ...c, spot,
     activity: arrived ? 'AWAITING_CHILD_ACTION' : 'WALKING',
     journey:{ ...c.journey, step: nextStep, stage: arrived ? 'ARRIVED' : 'WALKING' } });

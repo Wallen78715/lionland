@@ -63,6 +63,16 @@ test('GOLDEN GREAT ADVENTURE: notice → Lumen → discover → stages across th
   assert.throws(() => adv.stageAction(store, w.session_id, 'HEAR_PATTERN'), /WRONG_STAGE_ACTION/);
   const s1 = adv.stageAction(store, w.session_id, 'COMFORT_LUMEN');
   assert.equal(s1.next_stage, 'stg_bridge');
+  // §26 FOLLOW CAPTAIN: during the bridge stage, Captain leads to the mountain path
+  move.walkTo(store, w.session_id, 'spot_captain');
+  const inv = cap.invite(store, w.session_id); // context picks jn_mountain_path
+  assert.match(inv.text, /mountain/i);
+  cap.follow(store, w.session_id);
+  let stepR;
+  do { stepR = cap.advance(store, w.session_id); move.walkTo(store, w.session_id, stepR.spot); } while (!stepR.arrived);
+  assert.equal(stepR.resolved, true); // arrival-resolving journey
+  assert.equal(cap.captainState(store, w.session_id).spot, 'spot_mountain_path');
+  assert.match(stepR.ask.text, /Star Bridge/);
   // wrong zone for the new stage is refused (stage says mountain, we are in the square)
   assert.throws(() => adv.stageAction(store, w.session_id, 'HEAR_PATTERN'), /WRONG_ZONE_FOR_STAGE/);
   // adventure state never leaks the experiment answer to any client surface
@@ -77,6 +87,18 @@ test('GOLDEN GREAT ADVENTURE: notice → Lumen → discover → stages across th
   // world consequence: The Wonder Lab is now canonically OPEN
   assert.equal(world.zoneState(store, 'zon_science_lab').state, 'OPEN');
   assert.equal(world.zoneState(store, 'zon_science_lab').override_provenance, 'ADVENTURE_UNLOCK:adv_starlight');
+
+  // §25 mid-stage restart: STARTED at stg_wonderlab + open lab survive a restart
+  session.parentTerminate(store, w.par, w.session_id);
+  store.close();
+  store = new Store(new FsDriver(dir));
+  const eMid = entry.enterLionLand(store, w.par, w.subject_id);
+  w.session_id = eMid.session_id;
+  world.enterZone(store, w.session_id, 'zon_lion_gate');
+  world.enterZone(store, w.session_id, 'zon_captain_square');
+  assert.equal(adv.state(store, w.session_id).status, 'STARTED');
+  assert.equal(adv.state(store, w.session_id).stage, 'stg_wonderlab');
+  assert.equal(world.zoneState(store, 'zon_science_lab').state, 'OPEN'); // unlock persisted mid-adventure
 
   // STAGE 3 — The Wonder Lab: machine asleep, wrong pattern fails SAFELY, right pattern wakes it
   world.enterZone(store, w.session_id, 'zon_science_lab');

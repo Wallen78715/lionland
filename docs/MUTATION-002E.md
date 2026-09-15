@@ -16,5 +16,9 @@ equivalence is proven by path analysis.
 | 9 | map reveals unearned secret | KILLED | KILLED |
 | 10 | terminated/play-OFF lab interaction (interact guard dropped) | SURVIVED | battery + play-OFF interact assertion -> KILLED |
 
-Final: 9 KILLED, 1 EQUIVALENT (proven). Battery grew by 5 assertions + 1 test.
+| 11 | restart skips stage (reducer jumps to last stage) | added on directive re-audit | KILLED |
+| 12 | wrong-player adventure state (key ignores player) | added on directive re-audit | KILLED |
+
+Final: 11 KILLED, 1 EQUIVALENT (proven). Battery grew by 5 assertions + 1 test
+in round one, plus follow-Captain + mid-stage-restart segments in the re-audit.
 Prior campaigns (45-mutant programme-wide, 8/8 002D) unchanged and on record.
