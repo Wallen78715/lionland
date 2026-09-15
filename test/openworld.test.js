@@ -38,7 +38,24 @@ test('populations: atlas levels, reaction layers and affordance classes match in
 });
 
 test('ATLAS: every canonical zone has an address, the atlas derives state from canon, and reserved regions are honestly empty', () => {
-  assert.deepEqual(atlas.unplacedZones(), [], 'a zone with no address is how a world grows holes');
+  // recount independently rather than trusting the helper: a helper that lies
+  // by returning [] must still fail here.
+  const canonIds = JSON.parse(fs.readFileSync('world/world-graph.json','utf8')).zones.map(z=>z.zone_id);
+  const addressed = new Set();
+  for (const r of Object.values(atlas.REGIONS)) for (const d of Object.values(r.districts)) for (const z of d.zones) addressed.add(z);
+  const missing = canonIds.filter(z=>!addressed.has(z));
+  assert.deepEqual(missing, [], 'a zone with no address is how a world grows holes');
+  assert.deepEqual(atlas.unplacedZones(), missing, 'and the helper must agree with the recount');
+  // and the helper must actually DETECT a hole: with every zone addressed,
+  // "compute it" and "always return nothing" look identical, so force the case.
+  const district = atlas.REGIONS.reg_seaward.districts.dst_harbor;
+  const saved = [...district.zones];
+  district.zones = [];
+  try {
+    assert.deepEqual(atlas.unplacedZones(), ['zon_adventure_harbor'],
+      'a zone removed from every district must be reported as unplaced');
+  } finally { district.zones = saved; }
+  assert.deepEqual(atlas.unplacedZones(), []);
   const a = atlas.atlas();
   assert.equal(a.counts.zones_placed, a.counts.zones_in_canon);
   // atlas state is DERIVED: it reports what canon says, it does not assert
