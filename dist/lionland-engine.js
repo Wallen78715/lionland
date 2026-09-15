@@ -468,7 +468,7 @@ __m["world/world-graph.json"] = function(module){ module.exports = {
    "name": "The Island of Whispers",
    "state": "OPEN",
    "type": "EXPEDITION_DESTINATION",
-   "name_status": "CREATIVE_PROPOSAL",
+   "name_status": "FOUNDER_APPROVED_CANON",
    "age_bands": [
     "EARLY",
     "MIDDLE",
@@ -741,7 +741,7 @@ function zoneState(store, zone_id){ // §13 world consequence: canonical overrid
   const z = zone(zone_id);
   return ov ? { ...z, state: ov.state, override_provenance: ov.provenance } : z;
 }
-function enterZone(store, session_id, zone_id) {
+function enterZone(store, session_id, zone_id, opts = {}) {
   const ses = assertActive(store, session_id); // authority at the boundary (§051)
   require('./session').assertPlayable(store, session_id); // §16 live parent policy
   const z = zoneState(store, zone_id);
@@ -758,6 +758,9 @@ function enterZone(store, session_id, zone_id) {
     }
   }
   store.emit('ZONE_ENTERED', session_id, ses.player_id, { session_id, zone_id });
+  if (zone_id === 'zon_captain_square'){
+    try{ require('./captain-presence').applyRhythm(store, session_id, opts.now); }catch(e){}
+  }
   return { zone_id, name: z.name };
 }
 // §038 — map derives from canonical zone state, per session.
@@ -1271,7 +1274,21 @@ const OBJECTS = {
     animation_hook:'drum_bounce', sound_hook:'drum_tap', mission_hook:null,
     learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
   }
-  ,obj_wonder_machine: {
+  ,obj_square_fountain: {
+    object_id:'obj_square_fountain', zone_id:'zon_captain_square', object_type:'fountain',
+    spot:'spot_fountain', interaction_capabilities:['TOUCH'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'ripple_ring', sound_hook:'water_plip',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_harbor_water: {
+    object_id:'obj_harbor_water', zone_id:'zon_adventure_harbor', object_type:'water_edge',
+    spot:'spot_docks', interaction_capabilities:['SPLASH'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'splash_ring', sound_hook:'soft_splash',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_wonder_machine: {
     object_id:'obj_wonder_machine', zone_id:'zon_science_lab', object_type:'machine',
     spot:'spot_machine', interaction_capabilities:['ACTIVATE'], age_policy:'ALL',
     authority:'adventure_engine', required_state:{ ASLEEP:'AWAKE' }, initial:'ASLEEP',
@@ -1408,6 +1425,20 @@ function interact(store, session_id, object_id, verb, args = {}){
     return { ...result, state_after:'IDLE',
       world_response:{ animation:def.animation_hook, sound:def.sound_hook,
         line:'Far above Knowledge Tower... something twinkles. Just a story for now.' } };
+  }
+  if (object_id === 'obj_square_fountain' && verb === 'TOUCH'){
+    const n = Object.keys(store.state.objects).length + (store.state.worldEvents?.length ?? 0);
+    const lines = ['Ripples ring out — and one drop leaps up to catch the light!',
+                   'The water shivers into circles. A tiny rainbow blinks and is gone.'];
+    return { ...result, state_after:'IDLE',
+      world_response:{ animation:'ripple_ring', sound:'water_plip', line: lines[n % 2] } }; // fun is the reward
+  }
+  if (object_id === 'obj_harbor_water' && verb === 'SPLASH'){
+    const n = Object.keys(store.state.objects).length + (store.state.worldEvents?.length ?? 0);
+    const lines = ['Splash! Cold and bright. A gull complains loudly.',
+                   'Splash! The ripples race each other to the ships.'];
+    return { ...result, state_after:'IDLE',
+      world_response:{ animation:'splash_ring', sound:'soft_splash', line: lines[n % 2] } };
   }
   if (object_id === 'obj_lab_prism' && verb === 'TURN'){
     return { ...result, state_after:'IDLE',
@@ -1727,9 +1758,27 @@ __m["src/core/captain-presence.js"] = function(module, exports, require){
 // session-transient by design. Rendering state is never authoritative.
 'use strict';
 const { position, walkTo, route } = require('./movement');
+const worldtime = require('./worldtime');
 const collection = require('./collection');
 
 const HOME = { zone_id:'zon_captain_square', spot:'spot_captain' };
+// §6 daily rhythm: where Captain is and what he is doing, by world phase.
+const RHYTHM = {
+  MORNING: { spot:'spot_fountain',    activity:'WATCHING_SUNRISE', line:'Morning light on the fountain — my favorite hour.' },
+  DAY:     { spot:'spot_captain',     activity:'GREETING',         line:'A fine bright day for adventures!' },
+  EVENING: { spot:'spot_stage_steps', activity:'HUMMING_A_TUNE',   line:'Evenings are for old songs. Hmm-hm-hmm...' },
+  NIGHT:   { spot:'spot_telescope',   activity:'STARGAZING',       line:'Shh — the stars are out. Come look with me.' }
+};
+function rhythmFor(now){ return { ...RHYTHM[worldtime.phase(now)], phase: worldtime.phase(now) }; }
+// canonical rhythm application: called at square entry; never disturbs journeys.
+function applyRhythm(store, session_id, now = Date.now()){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state !== 'ACTIVE') return;
+  const cur = store.state.captain[session_id];
+  if (cur && cur.journey) return; // a walk together outranks the routine
+  const r = rhythmFor(now);
+  emit(store, session_id, { zone_id:'zon_captain_square', spot:r.spot, activity:r.activity, attention:null, journey:null });
+}
 const JOURNEYS = {
   jn_mountain_path: {
     journey_id:'jn_mountain_path', zone_id:'zon_captain_square',
@@ -1809,12 +1858,13 @@ function output(text, expression, animation){
     channels:['TEXT_PRESENTATION'], // VOICE_PRESENTATION / ANIMATION_PRESENTATION consume the same object when they exist
     authority:'GOVERNED_CAPTAIN_CONTRACT' };
 }
-function talk(store, session_id){
+function talk(store, session_id, now = Date.now()){
   if (!near(store, session_id)) throw new Error('TOO_FAR_AWAY: walk to Captain first');
   const k = captainKnowledge(store, session_id);
-  if (k.knows_lumen) return output(`${k.lion_name}! Lumen was just humming about you!`, 'HAPPY', 'warm_nod');
-  if (k.knows_bridge_repaired) return output(`${k.lion_name}, the Star Bridge still shines because of you!`, 'ENCOURAGING', 'warm_nod');
-  return output(`Welcome, ${k.lion_name}! Lion Land is yours to explore.`, 'CURIOUS', 'warm_nod');
+  const flavor = ' ' + rhythmFor(now).line;
+  if (k.knows_lumen) return output(`${k.lion_name}! Lumen was just humming about you!` + flavor, 'HAPPY', 'warm_nod');
+  if (k.knows_bridge_repaired) return output(`${k.lion_name}, the Star Bridge still shines because of you!` + flavor, 'ENCOURAGING', 'warm_nod');
+  return output(`Welcome, ${k.lion_name}! Lion Land is yours to explore.` + flavor, 'CURIOUS', 'warm_nod');
 }
 // §4/§6 — WALK WITH CAPTAIN. Journey is a canonical state machine; Captain
 // traverses valid spots only; transient by design (dies with the session).
@@ -1865,7 +1915,7 @@ function resolveJourney(store, session_id){ // call after the child performed th
   emit(store, session_id, { ...defaultState(), spot:c.spot, activity:'IDLE' }); // journey resolved; Captain stays where he is
   return output(k.knows_lumen ? j.react_known_lumen : j.react_default, 'CELEBRATING', 'happy_bounce');
 }
-module.exports = { captainState, near, awareness, captainKnowledge, interactionWheel, talk, invite, follow, advance, resolveJourney, JOURNEYS, defaultState };
+module.exports = { captainState, near, awareness, applyRhythm, rhythmFor, RHYTHM, captainKnowledge, interactionWheel, talk, invite, follow, advance, resolveJourney, JOURNEYS, defaultState };
 
 };
 __m["src/core/adventure.js"] = function(module, exports, require){
@@ -1881,7 +1931,7 @@ const { assertPlayable } = require('./session');
 const ADVENTURES = {
   adv_starlight: {
     adventure_id:'adv_starlight',
-    title:'The Secret of the Starlight', title_status:'CREATIVE_PROPOSAL',
+    title:'The Secret of the Starlight', title_status:'FOUNDER_APPROVED_CANON',
     eligibility: (store, ses) => collection.discovered(store, ses.player_id, 'col_lumen'),
     stages: [
       { stage_id:'stg_flicker', zone:'zon_captain_square', spot:'spot_fountain',
@@ -2029,7 +2079,10 @@ const COMPANIONS = {
       if (ses.zone_id === 'zon_captain_square') return { at:'spot_fountain', mood:'CALM' };
       return null;
     },
-    lines: { greet:'Lumen glows warmly and hums: "2, 4, 6, 8!" \u2728' }
+    lines: { greet:'Lumen glows warmly and hums: "2, 4, 6, 8!" \u2728' },
+    idle: ['Lumen pulses softly, like a slow heartbeat of light.',
+           'Lumen drifts in a lazy figure-eight, humming two notes.',
+           'Lumen dims almost out — then flares bright, pleased with its joke.']
   },
   col_coral: {
     lion_id:'col_coral', voice:'sea-song and splash patterns', cue_style:'navigation reactions',
@@ -2042,7 +2095,10 @@ const COMPANIONS = {
     },
     lines: { greet:'Coral surfaces, balances a lost button on its nose, and winks. \u{1F30A}',
              nav_right:'Coral leaps clean over the bow \u2014 splash-splash! The right way!',
-             nav_drift:'Coral circles the ship slowly, tail flat. Hmm... the water says otherwise.' }
+             nav_drift:'Coral circles the ship slowly, tail flat. Hmm... the water says otherwise.' },
+    idle: ['Coral blows a ring of bubbles and watches it wobble away.',
+           'Coral balances its button, drops it, catches it. Show-off.',
+           'Coral hums three sea-notes at a passing fish. The fish hurries on.']
   }
 };
 function present(store, session_id){
@@ -2063,7 +2119,15 @@ function present(store, session_id){
   return out;
 }
 function line(lion_id, key){ return COMPANIONS[lion_id]?.lines?.[key] ?? null; }
-module.exports = { COMPANIONS, present, line };
+// §5 idle behavior: deterministic pure descriptor; grants nothing, writes nothing.
+function idleCue(store, session_id, lion_id, now = Date.now()){
+  const here = present(store, session_id).find(p => p.lion_id === lion_id);
+  if (!here) return null;
+  const pool = COMPANIONS[lion_id].idle;
+  const idx = (Math.floor(now / 15000) + (store.state.worldEvents?.length ?? 0)) % pool.length;
+  return { lion_id, cue: pool[idx], interactive:false };
+}
+module.exports = { COMPANIONS, present, line, idleCue };
 
 };
 __m["src/core/travel.js"] = function(module, exports, require){
@@ -2077,7 +2141,7 @@ const { assertPlayable } = require('./session');
 
 const VEHICLES = {
   veh_wavesong: {
-    vehicle_id:'veh_wavesong', type:'harbor_ship', name:'The Wavesong', name_status:'CREATIVE_PROPOSAL',
+    vehicle_id:'veh_wavesong', type:'harbor_ship', name:'The Wavesong', name_status:'FOUNDER_APPROVED_CANON',
     location:'zon_adventure_harbor', berth:'spot_berth', availability:'AVAILABLE',
     capacity:'PLAYER_PLUS_CHARACTERS', routes:['rt_isle_whispers'],
     interaction_capabilities:['RING_BELL','LOOK_HORIZON','SET_BEARING'],
@@ -2157,7 +2221,7 @@ const { position } = require('./movement');
 
 const EXPEDITIONS = {
   exp_isle_whispers: {
-    expedition_id:'exp_isle_whispers', title:'The Island of Whispers', title_status:'CREATIVE_PROPOSAL',
+    expedition_id:'exp_isle_whispers', title:'The Island of Whispers', title_status:'FOUNDER_APPROVED_CANON',
     route_id:'rt_isle_whispers', vehicle_id:'veh_wavesong',
     eligibility: (store, ses) => collection.discovered(store, ses.player_id, 'col_coral'),
     brief:'Coral keeps looking east and singing the same three notes. The sailors say there is an island out there where the rocks whisper. Shall we find it?',
@@ -2246,6 +2310,54 @@ function returnHome(store, session_id){
 module.exports = { EXPEDITIONS, state, prepare, boardShip, arriveIsland, listenToStones, findOptional, returnHome };
 
 };
+__m["src/core/worldtime.js"] = function(module, exports, require){
+// LL-F-002H §2/§7 — WORLD TIME + WEATHER. A shared, deterministic, inspectable
+// world rhythm derived purely from the clock. Nothing is stored; nothing is
+// gated: no content, zone, mission, adventure or reward ever depends on phase
+// or weather (§ mutation-tested). Cosmetic truth only.
+'use strict';
+const CYCLE_MS = 24 * 60 * 1000;          // one world day = 24 real minutes (demo rhythm, documented)
+const PHASES = ['MORNING','DAY','EVENING','NIGHT'];
+function phase(now = Date.now()){
+  const p = ((now % CYCLE_MS) + CYCLE_MS) % CYCLE_MS / CYCLE_MS;
+  if (p < 0.20) return 'MORNING';
+  if (p < 0.55) return 'DAY';
+  if (p < 0.75) return 'EVENING';
+  return 'NIGHT';
+}
+const WEATHERS = ['CLEAR','BREEZY','MISTY'];
+function weather(now = Date.now()){       // rotates per world-day, deterministic, cosmetic
+  const day = Math.floor(now / CYCLE_MS);
+  return WEATHERS[((day % 3) + 3) % 3];
+}
+function worldClock(now = Date.now()){ return { phase: phase(now), weather: weather(now), cycle_ms: CYCLE_MS }; }
+module.exports = { phase, weather, worldClock, PHASES, WEATHERS, CYCLE_MS };
+
+};
+__m["src/core/ambient.js"] = function(module, exports, require){
+// LL-F-002H §3 — AMBIENT LIFE REGISTRY. Pure presentation descriptors: no
+// canonical events, no interactivity implied, deterministic per zone+clock.
+'use strict';
+const { phase, weather } = require('./worldtime');
+const REGISTRY = [
+  { ambient_id:'amb_square_birds',     zone:'zon_captain_square', phases:['MORNING','DAY'],  hint:'small birds hop near the fountain' },
+  { ambient_id:'amb_square_fireflies', zone:'zon_captain_square', phases:['EVENING','NIGHT'],hint:'fireflies drift over the grass' },
+  { ambient_id:'amb_harbor_gulls',     zone:'zon_adventure_harbor', phases:['MORNING','DAY','EVENING'], hint:'gulls wheel over the masts' },
+  { ambient_id:'amb_harbor_lap',       zone:'zon_adventure_harbor', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'water laps against the pier' },
+  { ambient_id:'amb_cafe_steam',       zone:'zon_lion_cafe', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'steam curls from warm cups' },
+  { ambient_id:'amb_mountain_leaves',  zone:'zon_math_mountain', phases:['DAY','EVENING'], hint:'leaves tumble along the trail' },
+  { ambient_id:'amb_isle_breeze',      zone:'zon_isle_whispers', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'grass bends in the sea breeze' },
+  { ambient_id:'amb_lab_dust',         zone:'zon_science_lab', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'dust motes float in the light beam' }
+];
+function ambientFor(zone_id, now = Date.now()){
+  const ph = phase(now), wx = weather(now);
+  return REGISTRY
+    .filter(a => a.zone === zone_id && a.phases.includes(ph))
+    .map(a => ({ ...a, phase: ph, weather: wx, interactive:false }));
+}
+module.exports = { REGISTRY, ambientFor };
+
+};
 
 globalThis.LionLand = {
   Store: __require('.', './src/core/store.js').Store,
@@ -2280,6 +2392,8 @@ globalThis.LionLand = {
   companions: __require('.', './src/core/companions.js'),
   travel: __require('.', './src/core/travel.js'),
   expedition: __require('.', './src/core/expedition.js'),
+  worldtime: __require('.', './src/core/worldtime.js'),
+  ambient: __require('.', './src/core/ambient.js'),
   policy: {
     agebands: __require('.', './src/policy/agebands.js'),
     communication: __require('.', './src/policy/communication.js'),

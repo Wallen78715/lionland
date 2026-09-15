@@ -27,14 +27,14 @@ function primed(store, name='Nova', age=8){
   avatar.saveAvatarAuthorized(store, c.subject_id, c.player_id, { fur:'copper', mane:'star', outfit:'explorer', accessory:'none', expression:'brave' }, null);
   const e = entry.enterLionLand(store, par, c.subject_id);
   world.enterZone(store, e.session_id, 'zon_lion_gate');
-  world.enterZone(store, e.session_id, 'zon_captain_square');
+  world.enterZone(store, e.session_id, 'zon_captain_square', { now: 500000 });
   // earn Lumen (prerequisite canon)
   world.enterZone(store, e.session_id, 'zon_math_mountain');
   move.walkTo(store, e.session_id, 'spot_bridge');
   interact(store, e.session_id, 'obj_star_bridge', 'PLACE_STARS', { value: age>=9?12:3 });
   move.walkTo(store, e.session_id, 'spot_summit');
   discovery.attempt(store, e.session_id, 'disc_lumen', 8);
-  world.enterZone(store, e.session_id, 'zon_captain_square');
+  world.enterZone(store, e.session_id, 'zon_captain_square', { now: 500000 });
   return { par, ...c, ...e };
 }
 
@@ -51,7 +51,7 @@ test('GOLDEN GREAT ADVENTURE: notice → Lumen → discover → stages across th
   // Lumen idles calm at the fountain; adventure AVAILABLE; discover via Captain
   assert.equal(adv.lumenPresence(store, w.session_id).mood, 'CALM');
   assert.equal(adv.state(store, w.session_id).status, 'AVAILABLE');
-  assert.equal(adv.state(store, w.session_id).title_status, 'CREATIVE_PROPOSAL');
+  assert.equal(adv.state(store, w.session_id).title_status, 'FOUNDER_APPROVED_CANON'); // F-008
   const d = adv.discover(store, w.session_id);
   assert.match(d.captain, /flickering/);
   adv.start(store, w.session_id);
@@ -95,7 +95,7 @@ test('GOLDEN GREAT ADVENTURE: notice → Lumen → discover → stages across th
   const eMid = entry.enterLionLand(store, w.par, w.subject_id);
   w.session_id = eMid.session_id;
   world.enterZone(store, w.session_id, 'zon_lion_gate');
-  world.enterZone(store, w.session_id, 'zon_captain_square');
+  world.enterZone(store, w.session_id, 'zon_captain_square', { now: 500000 });
   assert.equal(adv.state(store, w.session_id).status, 'STARTED');
   assert.equal(adv.state(store, w.session_id).stage, 'stg_wonderlab');
   assert.equal(world.zoneState(store, 'zon_science_lab').state, 'OPEN'); // unlock persisted mid-adventure
@@ -131,7 +131,7 @@ test('GOLDEN GREAT ADVENTURE: notice → Lumen → discover → stages across th
   store = new Store(new FsDriver(dir));
   const e2 = entry.enterLionLand(store, w.par, w.subject_id);
   world.enterZone(store, e2.session_id, 'zon_lion_gate');
-  world.enterZone(store, e2.session_id, 'zon_captain_square');
+  world.enterZone(store, e2.session_id, 'zon_captain_square', { now: 500000 });
   assert.equal(adv.state(store, e2.session_id).status, 'COMPLETED');
   assert.equal(world.zoneState(store, 'zon_science_lab').state, 'OPEN');
   world.enterZone(store, e2.session_id, 'zon_science_lab');
@@ -150,7 +150,7 @@ test('§ eligibility: no Lumen, no adventure — locked destinations stay locked
   avatar.saveAvatarAuthorized(store, c.subject_id, c.player_id, { fur:'sand', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy' }, null);
   const e = entry.enterLionLand(store, par, c.subject_id);
   world.enterZone(store, e.session_id, 'zon_lion_gate');
-  world.enterZone(store, e.session_id, 'zon_captain_square');
+  world.enterZone(store, e.session_id, 'zon_captain_square', { now: 500000 });
   assert.equal(adv.state(store, e.session_id).status, 'INELIGIBLE');
   assert.throws(() => adv.discover(store, e.session_id), /ADVENTURE_NOT_ELIGIBLE/);
   assert.throws(() => world.enterZone(store, e.session_id, 'zon_science_lab'), /ZONE_NOT_OPEN/);

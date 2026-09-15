@@ -15,7 +15,10 @@ const COMPANIONS = {
       if (ses.zone_id === 'zon_captain_square') return { at:'spot_fountain', mood:'CALM' };
       return null;
     },
-    lines: { greet:'Lumen glows warmly and hums: "2, 4, 6, 8!" \u2728' }
+    lines: { greet:'Lumen glows warmly and hums: "2, 4, 6, 8!" \u2728' },
+    idle: ['Lumen pulses softly, like a slow heartbeat of light.',
+           'Lumen drifts in a lazy figure-eight, humming two notes.',
+           'Lumen dims almost out — then flares bright, pleased with its joke.']
   },
   col_coral: {
     lion_id:'col_coral', voice:'sea-song and splash patterns', cue_style:'navigation reactions',
@@ -28,7 +31,10 @@ const COMPANIONS = {
     },
     lines: { greet:'Coral surfaces, balances a lost button on its nose, and winks. \u{1F30A}',
              nav_right:'Coral leaps clean over the bow \u2014 splash-splash! The right way!',
-             nav_drift:'Coral circles the ship slowly, tail flat. Hmm... the water says otherwise.' }
+             nav_drift:'Coral circles the ship slowly, tail flat. Hmm... the water says otherwise.' },
+    idle: ['Coral blows a ring of bubbles and watches it wobble away.',
+           'Coral balances its button, drops it, catches it. Show-off.',
+           'Coral hums three sea-notes at a passing fish. The fish hurries on.']
   }
 };
 function present(store, session_id){
@@ -49,4 +55,12 @@ function present(store, session_id){
   return out;
 }
 function line(lion_id, key){ return COMPANIONS[lion_id]?.lines?.[key] ?? null; }
-module.exports = { COMPANIONS, present, line };
+// §5 idle behavior: deterministic pure descriptor; grants nothing, writes nothing.
+function idleCue(store, session_id, lion_id, now = Date.now()){
+  const here = present(store, session_id).find(p => p.lion_id === lion_id);
+  if (!here) return null;
+  const pool = COMPANIONS[lion_id].idle;
+  const idx = (Math.floor(now / 15000) + (store.state.worldEvents?.length ?? 0)) % pool.length;
+  return { lion_id, cue: pool[idx], interactive:false };
+}
+module.exports = { COMPANIONS, present, line, idleCue };

@@ -37,3 +37,9 @@ to THIS adventure context only. Africa is 54 countries and countless cultures,
 landscapes and identities; Lion Land never claims Africa = savanna. World
 Explorer content carries per-country provenance; Coral's sailing song is Lion
 Land fiction referencing one journey, labeled as such.
+
+## F-008 (CLOSED, LL-F-002H): Expedition-era names — ALL FOUNDER_APPROVED CANON
+- Adventure title "The Secret of the Starlight": CANON.
+- Ship "The Wavesong": CANON.
+- "The Island of Whispers": CANON.
+- Harbor sub-areas (docks / pier / berth / bell): approved as built.

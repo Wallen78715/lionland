@@ -4,9 +4,27 @@
 // session-transient by design. Rendering state is never authoritative.
 'use strict';
 const { position, walkTo, route } = require('./movement');
+const worldtime = require('./worldtime');
 const collection = require('./collection');
 
 const HOME = { zone_id:'zon_captain_square', spot:'spot_captain' };
+// §6 daily rhythm: where Captain is and what he is doing, by world phase.
+const RHYTHM = {
+  MORNING: { spot:'spot_fountain',    activity:'WATCHING_SUNRISE', line:'Morning light on the fountain — my favorite hour.' },
+  DAY:     { spot:'spot_captain',     activity:'GREETING',         line:'A fine bright day for adventures!' },
+  EVENING: { spot:'spot_stage_steps', activity:'HUMMING_A_TUNE',   line:'Evenings are for old songs. Hmm-hm-hmm...' },
+  NIGHT:   { spot:'spot_telescope',   activity:'STARGAZING',       line:'Shh — the stars are out. Come look with me.' }
+};
+function rhythmFor(now){ return { ...RHYTHM[worldtime.phase(now)], phase: worldtime.phase(now) }; }
+// canonical rhythm application: called at square entry; never disturbs journeys.
+function applyRhythm(store, session_id, now = Date.now()){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state !== 'ACTIVE') return;
+  const cur = store.state.captain[session_id];
+  if (cur && cur.journey) return; // a walk together outranks the routine
+  const r = rhythmFor(now);
+  emit(store, session_id, { zone_id:'zon_captain_square', spot:r.spot, activity:r.activity, attention:null, journey:null });
+}
 const JOURNEYS = {
   jn_mountain_path: {
     journey_id:'jn_mountain_path', zone_id:'zon_captain_square',
@@ -86,12 +104,13 @@ function output(text, expression, animation){
     channels:['TEXT_PRESENTATION'], // VOICE_PRESENTATION / ANIMATION_PRESENTATION consume the same object when they exist
     authority:'GOVERNED_CAPTAIN_CONTRACT' };
 }
-function talk(store, session_id){
+function talk(store, session_id, now = Date.now()){
   if (!near(store, session_id)) throw new Error('TOO_FAR_AWAY: walk to Captain first');
   const k = captainKnowledge(store, session_id);
-  if (k.knows_lumen) return output(`${k.lion_name}! Lumen was just humming about you!`, 'HAPPY', 'warm_nod');
-  if (k.knows_bridge_repaired) return output(`${k.lion_name}, the Star Bridge still shines because of you!`, 'ENCOURAGING', 'warm_nod');
-  return output(`Welcome, ${k.lion_name}! Lion Land is yours to explore.`, 'CURIOUS', 'warm_nod');
+  const flavor = ' ' + rhythmFor(now).line;
+  if (k.knows_lumen) return output(`${k.lion_name}! Lumen was just humming about you!` + flavor, 'HAPPY', 'warm_nod');
+  if (k.knows_bridge_repaired) return output(`${k.lion_name}, the Star Bridge still shines because of you!` + flavor, 'ENCOURAGING', 'warm_nod');
+  return output(`Welcome, ${k.lion_name}! Lion Land is yours to explore.` + flavor, 'CURIOUS', 'warm_nod');
 }
 // §4/§6 — WALK WITH CAPTAIN. Journey is a canonical state machine; Captain
 // traverses valid spots only; transient by design (dies with the session).
@@ -142,4 +161,4 @@ function resolveJourney(store, session_id){ // call after the child performed th
   emit(store, session_id, { ...defaultState(), spot:c.spot, activity:'IDLE' }); // journey resolved; Captain stays where he is
   return output(k.knows_lumen ? j.react_known_lumen : j.react_default, 'CELEBRATING', 'happy_bounce');
 }
-module.exports = { captainState, near, awareness, captainKnowledge, interactionWheel, talk, invite, follow, advance, resolveJourney, JOURNEYS, defaultState };
+module.exports = { captainState, near, awareness, applyRhythm, rhythmFor, RHYTHM, captainKnowledge, interactionWheel, talk, invite, follow, advance, resolveJourney, JOURNEYS, defaultState };

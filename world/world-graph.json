@@ -439,7 +439,7 @@
    "name": "The Island of Whispers",
    "state": "OPEN",
    "type": "EXPEDITION_DESTINATION",
-   "name_status": "CREATIVE_PROPOSAL",
+   "name_status": "FOUNDER_APPROVED_CANON",
    "age_bands": [
     "EARLY",
     "MIDDLE",

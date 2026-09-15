@@ -8,7 +8,7 @@ const { assertPlayable } = require('./session');
 
 const VEHICLES = {
   veh_wavesong: {
-    vehicle_id:'veh_wavesong', type:'harbor_ship', name:'The Wavesong', name_status:'CREATIVE_PROPOSAL',
+    vehicle_id:'veh_wavesong', type:'harbor_ship', name:'The Wavesong', name_status:'FOUNDER_APPROVED_CANON',
     location:'zon_adventure_harbor', berth:'spot_berth', availability:'AVAILABLE',
     capacity:'PLAYER_PLUS_CHARACTERS', routes:['rt_isle_whispers'],
     interaction_capabilities:['RING_BELL','LOOK_HORIZON','SET_BEARING'],

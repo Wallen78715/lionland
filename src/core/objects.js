@@ -32,7 +32,21 @@ const OBJECTS = {
     animation_hook:'drum_bounce', sound_hook:'drum_tap', mission_hook:null,
     learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
   }
-  ,obj_wonder_machine: {
+  ,obj_square_fountain: {
+    object_id:'obj_square_fountain', zone_id:'zon_captain_square', object_type:'fountain',
+    spot:'spot_fountain', interaction_capabilities:['TOUCH'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'ripple_ring', sound_hook:'water_plip',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_harbor_water: {
+    object_id:'obj_harbor_water', zone_id:'zon_adventure_harbor', object_type:'water_edge',
+    spot:'spot_docks', interaction_capabilities:['SPLASH'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'splash_ring', sound_hook:'soft_splash',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_wonder_machine: {
     object_id:'obj_wonder_machine', zone_id:'zon_science_lab', object_type:'machine',
     spot:'spot_machine', interaction_capabilities:['ACTIVATE'], age_policy:'ALL',
     authority:'adventure_engine', required_state:{ ASLEEP:'AWAKE' }, initial:'ASLEEP',

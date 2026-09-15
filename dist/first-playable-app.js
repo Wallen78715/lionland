@@ -178,7 +178,8 @@ const SPOTACTIONS = {
                      {label:'Down to Adventure Harbor', run:"ui.goZone('zon_adventure_harbor')"}],
   spot_stage_steps: [{label:'Peek at Captain Stage', run:"ui.tryLocked('Captain Stage','COMING_SOON')"}],
   spot_telescope:   [{label:'Look through the telescope', run:"ui.useObject('obj_square_telescope','LOOK')"}],
-  spot_fountain:    [{label:'Make a wish', run:"ui.wish()"},
+  spot_fountain:    [{label:'\u{1FAE7} Touch the water', run:"ui.useObject('obj_square_fountain','TOUCH')"},
+                     {label:'Make a wish', run:"ui.wish()"},
                      {label:'\u{1F31F} Comfort Lumen', run:"ui.advAction('COMFORT_LUMEN')", when:()=>{try{const st=L.adventure.currentStage(app.store, app.session_id); return st && st.stage_id==='stg_flicker';}catch(e){return false;}}}],
   spot_bridge:      [{label:'\u{1F31F} Listen with Lumen', run:"ui.advAction('HEAR_PATTERN')", when:()=>{try{const st=L.adventure.currentStage(app.store, app.session_id); return st && st.stage_id==='stg_bridge';}catch(e){return false;}}}],
   spot_summit:      [{label:'Look at the glitter', run:"ui.openEncounter('disc_lumen')", when:()=>!!L.discovery.activeClue(app.store, app.session_id)},
@@ -199,19 +200,49 @@ const SPOTACTIONS = {
   spot_tidepool:    [{label:'Look in the tide pool', run:"ui.expTidepool()"}],
   spot_stones:      [{label:'\u{1FAA8} Listen to the stones', run:"ui.expStonesOpen()", when:()=>{try{return L.expedition.state(app.store, app.session_id).status==='EXPLORING';}catch(e){return false;}},},
                      {label:'\u26F5 Sail home', run:"ui.expReturn()", when:()=>{try{return L.expedition.state(app.store, app.session_id).status==='OBJECTIVE_DISCOVERED';}catch(e){return false;}}}],
-  spot_docks:       [{label:'\u{1F5FA} Expedition board', run:"ui.expBoard()", when:()=>{try{return L.expedition.state(app.store, app.session_id).status!=='INELIGIBLE';}catch(e){return false;}}}],
+  spot_docks:       [{label:'\u{1F30A} Splash the water', run:"ui.useObject('obj_harbor_water','SPLASH')"},
+                     {label:'\u{1F5FA} Expedition board', run:"ui.expBoard()", when:()=>{try{return L.expedition.state(app.store, app.session_id).status!=='INELIGIBLE';}catch(e){return false;}}}],
   spot_machine:     [{label:'Touch the machine', run:"ui.useObject('obj_wonder_machine','ACTIVATE')", when:()=>{try{return !L.adventure.currentStage(app.store, app.session_id) || L.adventure.currentStage(app.store, app.session_id).stage_id!=='stg_wonderlab';}catch(e){return true;}}}]
 };
 
 /* ---------- scenes ---------- */
+const PHASE_SKY = {
+  MORNING: ['#3D5A78','#C97B5A','#8FA06B'],
+  DAY:     ['#3D6E8C','#5D93AC','#7BA36F'],
+  EVENING: ['#1B3A4B','#2C5568','#6E8F6B'],
+  NIGHT:   ['#0E1E2C','#16304A','#2E4A3F']
+};
+function phaseNow(){ try{ return L.worldtime.phase(Date.now()); }catch(e){ return 'EVENING'; } }
+function ambientDots(zone){
+  try{
+    const list = L.ambient.ambientFor(zone, Date.now());
+    return list.map(a=>{
+      if(a.ambient_id==='amb_square_fireflies') return '<g class="fadein"><circle cx="120" cy="200" r="2.4" fill="#FFE9A8" opacity=".9"/><circle cx="160" cy="176" r="2" fill="#FFE9A8" opacity=".7"/><circle cx="262" cy="192" r="2.2" fill="#FFE9A8" opacity=".8"/></g>';
+      if(a.ambient_id==='amb_square_birds') return '<g><circle cx="196" cy="272" r="3" fill="#5A3A12"/><circle cx="206" cy="276" r="3" fill="#43535F"/></g>';
+      if(a.ambient_id==='amb_harbor_gulls') return '<g><path d="M120 60 q5 -6 10 0 q5 -6 10 0" stroke="#EDE7DA" stroke-width="2" fill="none"/><path d="M180 44 q4 -5 8 0 q4 -5 8 0" stroke="#EDE7DA" stroke-width="1.8" fill="none"/></g>';
+      if(a.ambient_id==='amb_cafe_steam') return '<g opacity=".7"><path d="M138 222 q4 -8 0 -14 q-4 -6 0 -12" stroke="#FFF3D6" stroke-width="2" fill="none"/></g>';
+      if(a.ambient_id==='amb_mountain_leaves') return '<g><circle cx="90" cy="230" r="2.4" fill="#C97B5A"/><circle cx="130" cy="248" r="2" fill="#E8A83C"/></g>';
+      if(a.ambient_id==='amb_isle_breeze') return '';
+      if(a.ambient_id==='amb_lab_dust') return '<g opacity=".5"><circle cx="180" cy="190" r="1.4" fill="#FFF3D6"/><circle cx="200" cy="176" r="1.2" fill="#FFF3D6"/></g>';
+      return '';
+    }).join('');
+  }catch(e){ return ''; }
+}
+let SCENE_ZONE = null; // set by views so the shell knows which ambient set to draw
 function sceneShell(kind, inner){
+  const ph = phaseNow();
+  const [a,b,c] = PHASE_SKY[ph];
+  const lum = ph==='NIGHT' ? '<circle cx="368" cy="46" r="16" fill="#EDE7DA" opacity=".95"/><circle cx="360" cy="42" r="14" fill="'+a+'"/>'
+    : '<circle cx="'+(ph==='MORNING'?90:ph==='DAY'?215:368)+'" cy="'+(ph==='DAY'?34:46)+'" r="20" fill="#FFC94D" opacity=".95"/>';
+  const stars = (ph==='NIGHT'||ph==='EVENING') ? '<circle cx="60" cy="30" r="2" fill="#FFF3D6"/><circle cx="300" cy="24" r="2" fill="#FFF3D6"/><circle cx="180" cy="16" r="1.6" fill="#FFF3D6"/>' : '';
+  const mist = (function(){ try{ return L.worldtime.weather(Date.now())==='MISTY' ? '<rect x="0" y="120" width="430" height="60" fill="#CFE0E8" opacity=".14"/>' : ''; }catch(e){ return ''; } })();
   return `<svg viewBox="0 0 430 300" aria-label="${kind}">
     <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1B3A4B"/><stop offset=".55" stop-color="#2C5568"/><stop offset="1" stop-color="#6E8F6B"/></linearGradient></defs>
+      <stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>
     <rect width="430" height="300" fill="url(#sky)"/>
-    <circle cx="368" cy="46" r="20" fill="#FFC94D" opacity=".95"/>
-    <circle cx="60" cy="30" r="2" fill="#FFF3D6"/><circle cx="300" cy="24" r="2" fill="#FFF3D6"/><circle cx="180" cy="16" r="1.6" fill="#FFF3D6"/>
+    ${lum}${stars}
     ${inner}
+    ${SCENE_ZONE? ambientDots(SCENE_ZONE) : ''}${mist}
   </svg>`;
 }
 function spotMarker(zone, spot){
@@ -760,6 +791,7 @@ function viewStudio(){
   </div>`;
 }
 function viewGate(){
+  SCENE_ZONE = 'zon_lion_gate';
   return `<div class="stage scenewrap">${gateScene()}</div>
   ${contextBar()}
   <h1>Lion Gate</h1>
@@ -767,6 +799,7 @@ function viewGate(){
   <div class="panel"><div class="row"><button class="paw" onclick="ui.paw()">\u{1F43E} Help</button></div></div>`;
 }
 function viewSquare(){
+  SCENE_ZONE = 'zon_captain_square';
   const sp = L.worldspace.spatialMap(app.store, app.session_id);
   const mem = L.captainMemory.memoryLine(app.store, app.session_id);
   const clue = L.discovery.activeClue(app.store, app.session_id);
@@ -803,6 +836,7 @@ function viewSquare(){
   ${captainSays((mem? mem+' ' : '') + recLine)}
   ${app.capLine? `<div class="bubble">${esc(app.capLine.text)}<span class="prov">Captain \u00b7 ${esc((app.capLine.expression||'').toLowerCase())}</span></div>`:''}
   ${app.teleLine? `<div class="bubble">\u{1F52D} ${esc(app.teleLine)}</div>`:''}
+  ${(function(){try{const c=L.companions.idleCue(app.store, app.session_id, 'col_lumen'); return c? `<div class="bubble" style="opacity:.85">${esc(c.cue)}</div>`:'';}catch(e){return '';}})()}
   <div class="panel">
     ${advBtn}
     <div class="row">
@@ -814,6 +848,7 @@ function viewSquare(){
   </div>`;
 }
 function viewMountain(){
+  SCENE_ZONE = 'zon_math_mountain';
   const clue = L.discovery.activeClue(app.store, app.session_id);
   const repaired = objState('obj_star_bridge')==='REPAIRED';
   const band = app.store.state.subjects[app.subject_id].band;
@@ -876,6 +911,7 @@ function viewMountain(){
   ${panel}`;
 }
 function viewExplorer(){
+  SCENE_ZONE = 'zon_world_explorer';
   const COUNTRIES = [
     {id:'JP',flag:'\u{1F1EF}\u{1F1F5}',name:'Japan'},{id:'KE',flag:'\u{1F1F0}\u{1F1EA}',name:'Kenya'},{id:'BR',flag:'\u{1F1E7}\u{1F1F7}',name:'Brazil'},
     {id:'SE',flag:'\u{1F1F8}\u{1F1EA}',name:'Sweden'},{id:'EG',flag:'\u{1F1EA}\u{1F1EC}',name:'Egypt'},{id:'MX',flag:'\u{1F1F2}\u{1F1FD}',name:'Mexico'}];
@@ -922,6 +958,7 @@ function viewExplorer(){
   </div>`;
 }
 function viewLab(){
+  SCENE_ZONE = 'zon_science_lab';
   const stg = (function(){ try{ return L.adventure.currentStage(app.store, app.session_id); }catch(e){ return null; } })();
   const inExperiment = stg && stg.stage_id==='stg_wonderlab' && pos()==='spot_machine';
   const awake = objState('obj_wonder_machine')==='AWAKE';
@@ -954,6 +991,7 @@ function viewLab(){
   ${panel}`;
 }
 function viewHarbor(){
+  SCENE_ZONE = 'zon_adventure_harbor';
   const clue = (function(){try{const c=L.discovery.activeClue(app.store, app.session_id); return c && c.opportunity_id==='disc_coral' ? c.clue : null;}catch(e){return null;}})();
   const hasCoral = L.collection.discovered(app.store, app.player_id, 'col_coral');
   if(app.discPanel==='encounter' && app.discOpp==='disc_coral'){
@@ -985,6 +1023,7 @@ function viewHarbor(){
   return `<div class="stage scenewrap">${harborScene()}</div>
   ${contextBar()}
   <h1>Adventure Harbor</h1>
+  ${(function(){try{const c=L.companions.idleCue(app.store, app.session_id, 'col_coral'); return c? `<div class="bubble" style="opacity:.85">${esc(c.cue)}</div>`:'';}catch(e){return '';}})()}
   ${app.capLine? `<div class="bubble">${esc(app.capLine.text)}<span class="prov">Captain</span></div>`:''}
   ${app.expNote? `<div class="bubble">\u26F5 ${esc(app.expNote)}</div>`:''}
   ${captainSays(line)}
@@ -1044,6 +1083,7 @@ function viewVoyage(){
   </div>`;
 }
 function viewIsland(){
+  SCENE_ZONE = 'zon_isle_whispers';
   const st = (function(){try{return L.expedition.state(app.store, app.session_id).status;}catch(e){return null;}})();
   if(app.discPanel==='stones'){
     const band = app.store.state.subjects[app.subject_id].band;
@@ -1068,6 +1108,7 @@ function viewIsland(){
   <div class="panel"><div class="row"><button class="paw" onclick="ui.paw()">\u{1F43E} Help</button></div></div>`;
 }
 function viewCafe(){
+  SCENE_ZONE = 'zon_lion_cafe';
   const atTable = pos()==='spot_table';
   const modes = L.policy.communication.allowedModes(
     app.store.state.subjects[app.subject_id].band, 'GOVERNED_COMMUNICATION',

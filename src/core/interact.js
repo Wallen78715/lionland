@@ -43,6 +43,20 @@ function interact(store, session_id, object_id, verb, args = {}){
       world_response:{ animation:def.animation_hook, sound:def.sound_hook,
         line:'Far above Knowledge Tower... something twinkles. Just a story for now.' } };
   }
+  if (object_id === 'obj_square_fountain' && verb === 'TOUCH'){
+    const n = Object.keys(store.state.objects).length + (store.state.worldEvents?.length ?? 0);
+    const lines = ['Ripples ring out — and one drop leaps up to catch the light!',
+                   'The water shivers into circles. A tiny rainbow blinks and is gone.'];
+    return { ...result, state_after:'IDLE',
+      world_response:{ animation:'ripple_ring', sound:'water_plip', line: lines[n % 2] } }; // fun is the reward
+  }
+  if (object_id === 'obj_harbor_water' && verb === 'SPLASH'){
+    const n = Object.keys(store.state.objects).length + (store.state.worldEvents?.length ?? 0);
+    const lines = ['Splash! Cold and bright. A gull complains loudly.',
+                   'Splash! The ripples race each other to the ships.'];
+    return { ...result, state_after:'IDLE',
+      world_response:{ animation:'splash_ring', sound:'soft_splash', line: lines[n % 2] } };
+  }
   if (object_id === 'obj_lab_prism' && verb === 'TURN'){
     return { ...result, state_after:'IDLE',
       world_response:{ animation:def.animation_hook, sound:def.sound_hook,

@@ -10,7 +10,7 @@ const { assertPlayable } = require('./session');
 const ADVENTURES = {
   adv_starlight: {
     adventure_id:'adv_starlight',
-    title:'The Secret of the Starlight', title_status:'CREATIVE_PROPOSAL',
+    title:'The Secret of the Starlight', title_status:'FOUNDER_APPROVED_CANON',
     eligibility: (store, ses) => collection.discovered(store, ses.player_id, 'col_lumen'),
     stages: [
       { stage_id:'stg_flicker', zone:'zon_captain_square', spot:'spot_fountain',

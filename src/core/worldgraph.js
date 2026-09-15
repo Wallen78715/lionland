@@ -12,7 +12,7 @@ function zoneState(store, zone_id){ // §13 world consequence: canonical overrid
   const z = zone(zone_id);
   return ov ? { ...z, state: ov.state, override_provenance: ov.provenance } : z;
 }
-function enterZone(store, session_id, zone_id) {
+function enterZone(store, session_id, zone_id, opts = {}) {
   const ses = assertActive(store, session_id); // authority at the boundary (§051)
   require('./session').assertPlayable(store, session_id); // §16 live parent policy
   const z = zoneState(store, zone_id);
@@ -29,6 +29,9 @@ function enterZone(store, session_id, zone_id) {
     }
   }
   store.emit('ZONE_ENTERED', session_id, ses.player_id, { session_id, zone_id });
+  if (zone_id === 'zon_captain_square'){
+    try{ require('./captain-presence').applyRhythm(store, session_id, opts.now); }catch(e){}
+  }
   return { zone_id, name: z.name };
 }
 // §038 — map derives from canonical zone state, per session.

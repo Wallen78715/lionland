@@ -24,7 +24,7 @@ function enterWorld(store, name='Nova', age=8){
   avatar.saveAvatarAuthorized(store, c.subject_id, c.player_id, { fur:'copper', mane:'star', outfit:'explorer', accessory:'none', expression:'brave' }, null);
   const e = entry.enterLionLand(store, par, c.subject_id);
   world.enterZone(store, e.session_id, 'zon_lion_gate');
-  world.enterZone(store, e.session_id, 'zon_captain_square');
+  world.enterZone(store, e.session_id, 'zon_captain_square', { now: 500000 });
   return { par, ...c, ...e };
 }
 
@@ -83,13 +83,12 @@ test('GOLDEN CAPTAIN JOURNEY: exists → too-far proven → notices → knowledg
   interact(store, w.session_id, 'obj_star_bridge', 'PLACE_STARS', { value:3 });
   move.walkTo(store, w.session_id, 'spot_summit');
   discovery.attempt(store, w.session_id, 'disc_lumen', 8);
-  world.enterZone(store, w.session_id, 'zon_captain_square');
-  // §2 spatial truth: Captain stayed at the telescope where the journey ended —
-  // his position changed interaction availability, so the child walks THERE.
+  world.enterZone(store, w.session_id, 'zon_captain_square', { now: 500000 });
+  // 002H: the daily rhythm supersedes journey-end lingering — re-entering the
+  // square at DAY finds Captain back at his landmark, canonically.
+  assert.equal(cap.captainState(store, w.session_id).spot, 'spot_captain');
   move.walkTo(store, w.session_id, 'spot_captain');
-  assert.throws(() => cap.talk(store, w.session_id), /TOO_FAR_AWAY/);
-  move.walkTo(store, w.session_id, 'spot_telescope');
-  assert.match(cap.talk(store, w.session_id).text, /Lumen/);
+  assert.match(cap.talk(store, w.session_id, 500000).text, /Lumen/);
 
   // §15 restart: persistent facts survive; transient journey does not resume
   // mid-journey restart attack needs a fresh journey; Captain is at the telescope, child is next to him
@@ -99,7 +98,7 @@ test('GOLDEN CAPTAIN JOURNEY: exists → too-far proven → notices → knowledg
   store = new Store(new FsDriver(dir));
   const e2 = entry.enterLionLand(store, w.par, w.subject_id);
   world.enterZone(store, e2.session_id, 'zon_lion_gate');
-  world.enterZone(store, e2.session_id, 'zon_captain_square');
+  world.enterZone(store, e2.session_id, 'zon_captain_square', { now: 500000 });
   const cNew = cap.captainState(store, e2.session_id);
   assert.equal(cNew.journey, null, 'transient journey did not survive restart');
   assert.equal(cNew.spot, 'spot_captain', 'Captain derives a clean default, not a half-finished walk');

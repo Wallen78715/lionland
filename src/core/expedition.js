@@ -8,7 +8,7 @@ const { position } = require('./movement');
 
 const EXPEDITIONS = {
   exp_isle_whispers: {
-    expedition_id:'exp_isle_whispers', title:'The Island of Whispers', title_status:'CREATIVE_PROPOSAL',
+    expedition_id:'exp_isle_whispers', title:'The Island of Whispers', title_status:'FOUNDER_APPROVED_CANON',
     route_id:'rt_isle_whispers', vehicle_id:'veh_wavesong',
     eligibility: (store, ses) => collection.discovered(store, ses.player_id, 'col_coral'),
     brief:'Coral keeps looking east and singing the same three notes. The sailors say there is an island out there where the rocks whisper. Shall we find it?',

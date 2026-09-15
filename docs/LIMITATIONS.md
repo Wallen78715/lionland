@@ -12,5 +12,6 @@
   currently unreachable via enterZone because every OPEN zone admits all bands; it
   guards future band-restricted zones. Recorded, not silently excluded (§092).
 
-- 002D journeys assume Captain may begin a path from any square spot; if he starts mid-path (e.g. at the telescope after a previous journey), advance() snaps to path step 1 (spot_fountain). Cosmetically discontinuous, authority-correct. Fix candidate: nearest-path-entry routing.
+- ~~002D mid-path journey snap~~ RETIRED by 002E BFS routing + 002H rhythm (Captain re-homes canonically on square entry).
 - 002E cosmetic: Lumen sprite can overlap the player avatar at shared spots (e.g. spot_machine); offset tuning deferred.
+- 002H world time: one world day = 24 real minutes (demo rhythm, documented in worldtime.js). Phases/weather are cosmetic only — mutation-tested to never gate content.
