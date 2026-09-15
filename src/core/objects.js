@@ -1,0 +1,42 @@
+// LL-F-002A — canonical INTERACTIVE OBJECT contract + registry. Objects are
+// stateful in the canonical store; presentation renders authority's decision.
+'use strict';
+const OBJECTS = {
+  obj_gate_doors: {
+    object_id:'obj_gate_doors', zone_id:'zon_lion_gate', object_type:'door',
+    spot:'spot_gate', interaction_capabilities:['OPEN'], age_policy:'ALL',
+    authority:'session', required_state:{ CLOSED:'OPEN' }, initial:'CLOSED',
+    animation_hook:'gates_swing', sound_hook:'gate_chime', mission_hook:null,
+    learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_star_bridge: {
+    object_id:'obj_star_bridge', zone_id:'zon_math_mountain', object_type:'bridge',
+    spot:'spot_bridge', interaction_capabilities:['PLACE_STARS'], age_policy:'ALL',
+    authority:'mission_engine', required_state:{ BROKEN:'REPAIRED' }, initial:'BROKEN',
+    animation_hook:'bridge_light_up', sound_hook:'star_shimmer',
+    mission_hook:'msn_first_adventure', learning_hook:'act_star_bridge',
+    evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_square_telescope: {
+    object_id:'obj_square_telescope', zone_id:'zon_captain_square', object_type:'telescope',
+    spot:'spot_telescope', interaction_capabilities:['LOOK'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'telescope_tilt', sound_hook:'soft_twinkle', mission_hook:null,
+    learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1,
+    discovery:'con_sky_station' // looking reveals a horizon tease — CONCEPT_ONLY stays a story
+  },
+  obj_cafe_drum: {
+    object_id:'obj_cafe_drum', zone_id:'zon_lion_cafe', object_type:'instrument',
+    spot:'spot_drum', interaction_capabilities:['PLAY'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'drum_bounce', sound_hook:'drum_tap', mission_hook:null,
+    learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  }
+};
+function objectDef(id){ const o=OBJECTS[id]; if(!o) throw new Error('UNKNOWN_OBJECT'); return o; }
+function objectState(store, session_or_player, object_id){
+  const def = objectDef(object_id);
+  const key = `${def.scope==='player'? session_or_player : 'world'}:${object_id}`;
+  return store.state.objects?.[key]?.state ?? def.initial;
+}
+module.exports = { OBJECTS, objectDef, objectState };

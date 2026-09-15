@@ -14,7 +14,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, worldEvents:[] };
     for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
   }
   emit(type, subject, actor, payload, version = 1) { // §047 canonical events
@@ -51,7 +51,8 @@ const REDUCERS = {
   SAFETY_STATE_SET:(s,e)=>{ s.safety[e.payload.subject_id]={state:e.payload.state,reason_class:e.payload.reason_class,at:e.timestamp}; },
   REPORT_FILED:    (s,e)=>{ s.reports[e.payload.report_id]=e.payload; },
   CAPTAIN_INTERACTION:(s,e)=>{ /* evidence only (§048) — minimized payload */ },
-  COMM_EVENT:      (s,e)=>{ /* evidence only — intent id + decision, no dossier (§075) */ }
+  COMM_EVENT:      (s,e)=>{ /* evidence only — intent id + decision, no dossier (§075) */ },
+  OBJECT_EVENT:    (s,e)=>{ s.objects[e.payload.key]={state:e.payload.state, at:e.timestamp}; }
 };
 
 module.exports = { Store };

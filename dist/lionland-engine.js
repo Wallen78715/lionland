@@ -551,7 +551,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, worldEvents:[] };
     for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
   }
   emit(type, subject, actor, payload, version = 1) { // §047 canonical events
@@ -588,7 +588,8 @@ const REDUCERS = {
   SAFETY_STATE_SET:(s,e)=>{ s.safety[e.payload.subject_id]={state:e.payload.state,reason_class:e.payload.reason_class,at:e.timestamp}; },
   REPORT_FILED:    (s,e)=>{ s.reports[e.payload.report_id]=e.payload; },
   CAPTAIN_INTERACTION:(s,e)=>{ /* evidence only (§048) — minimized payload */ },
-  COMM_EVENT:      (s,e)=>{ /* evidence only — intent id + decision, no dossier (§075) */ }
+  COMM_EVENT:      (s,e)=>{ /* evidence only — intent id + decision, no dossier (§075) */ },
+  OBJECT_EVENT:    (s,e)=>{ s.objects[e.payload.key]={state:e.payload.state, at:e.timestamp}; }
 };
 
 module.exports = { Store };
@@ -1180,6 +1181,139 @@ function memoryLine(store, session_id){
 module.exports = { captainMemory, memoryLine, CLASSES };
 
 };
+__m["src/core/objects.js"] = function(module, exports, require){
+// LL-F-002A — canonical INTERACTIVE OBJECT contract + registry. Objects are
+// stateful in the canonical store; presentation renders authority's decision.
+'use strict';
+const OBJECTS = {
+  obj_gate_doors: {
+    object_id:'obj_gate_doors', zone_id:'zon_lion_gate', object_type:'door',
+    spot:'spot_gate', interaction_capabilities:['OPEN'], age_policy:'ALL',
+    authority:'session', required_state:{ CLOSED:'OPEN' }, initial:'CLOSED',
+    animation_hook:'gates_swing', sound_hook:'gate_chime', mission_hook:null,
+    learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_star_bridge: {
+    object_id:'obj_star_bridge', zone_id:'zon_math_mountain', object_type:'bridge',
+    spot:'spot_bridge', interaction_capabilities:['PLACE_STARS'], age_policy:'ALL',
+    authority:'mission_engine', required_state:{ BROKEN:'REPAIRED' }, initial:'BROKEN',
+    animation_hook:'bridge_light_up', sound_hook:'star_shimmer',
+    mission_hook:'msn_first_adventure', learning_hook:'act_star_bridge',
+    evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_square_telescope: {
+    object_id:'obj_square_telescope', zone_id:'zon_captain_square', object_type:'telescope',
+    spot:'spot_telescope', interaction_capabilities:['LOOK'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'telescope_tilt', sound_hook:'soft_twinkle', mission_hook:null,
+    learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1,
+    discovery:'con_sky_station' // looking reveals a horizon tease — CONCEPT_ONLY stays a story
+  },
+  obj_cafe_drum: {
+    object_id:'obj_cafe_drum', zone_id:'zon_lion_cafe', object_type:'instrument',
+    spot:'spot_drum', interaction_capabilities:['PLAY'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'drum_bounce', sound_hook:'drum_tap', mission_hook:null,
+    learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  }
+};
+function objectDef(id){ const o=OBJECTS[id]; if(!o) throw new Error('UNKNOWN_OBJECT'); return o; }
+function objectState(store, session_or_player, object_id){
+  const def = objectDef(object_id);
+  const key = `${def.scope==='player'? session_or_player : 'world'}:${object_id}`;
+  return store.state.objects?.[key]?.state ?? def.initial;
+}
+module.exports = { OBJECTS, objectDef, objectState };
+
+};
+__m["src/core/movement.js"] = function(module, exports, require){
+// LL-F-002A MOVEMENT — avatar position is canonical per-session state. Spots are
+// named places inside a zone; interaction requires proximity. Not page-changing.
+'use strict';
+const SPOTS = {
+  zon_lion_gate:      ['spot_arrival','spot_gate'],
+  zon_captain_square: ['spot_fountain','spot_captain','spot_cafe_door','spot_mountain_path','spot_globe_portal','spot_stage_steps','spot_telescope'],
+  zon_math_mountain:  ['spot_trailhead','spot_bridge'],
+  zon_lion_cafe:      ['spot_door','spot_table','spot_drum'],
+  zon_world_explorer: ['spot_globe']
+};
+const VERBS = ['WALK','SIT','STOP'];
+function spotsIn(zone_id){ return [...(SPOTS[zone_id]||[])]; }
+function position(store, session_id){
+  const ses = store.state.sessions[session_id];
+  return ses?.pos ?? null;
+}
+function walkTo(store, session_id, spot){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state!=='ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
+  if (!ses.zone_id) throw new Error('NOT_IN_A_ZONE');
+  if (!(SPOTS[ses.zone_id]||[]).includes(spot)) throw new Error('UNKNOWN_SPOT_IN_ZONE');
+  store.emit('SESSION_EVENT', session_id, ses.player_id, { session_id, pos:spot });
+  return { pos:spot, verb:'WALK' };
+}
+module.exports = { spotsIn, walkTo, position, VERBS, SPOTS };
+
+};
+__m["src/core/interact.js"] = function(module, exports, require){
+// LL-F-002A INTERACTION ENGINE — one governed flow for every world object:
+// intent → target → context → capability → authority/policy → state transition
+// → event → world response. Presentation is downstream of authority.
+'use strict';
+const { objectDef, objectState } = require('./objects');
+const { position } = require('./movement');
+const mission = require('./mission');
+
+function interact(store, session_id, object_id, verb, args = {}){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state !== 'ACTIVE') throw new Error('SESSION_NOT_ACTIVE');   // authority first
+  const def = objectDef(object_id);                                            // target
+  if (ses.zone_id !== def.zone_id) throw new Error('OBJECT_NOT_IN_THIS_ZONE'); // context
+  if (position(store, session_id) !== def.spot) throw new Error('TOO_FAR_AWAY: walk closer first'); // proximity
+  if (!def.interaction_capabilities.includes(verb)) throw new Error('VERB_NOT_SUPPORTED'); // capability
+  const cur = objectState(store, ses.player_id, object_id);
+
+  let result = { object_id, verb, state_before: cur };
+  if (object_id === 'obj_star_bridge' && verb === 'PLACE_STARS'){
+    if (cur === 'REPAIRED') return { ...result, state_after:'REPAIRED', already:true,
+      world_response:{ animation:'bridge_light_up', line:'The bridge already shines with your stars.' } };
+    const started = store.state.missions[`${ses.player_id}:msn_first_adventure`];
+    if (!started || started.status!=='ACTIVE') mission.startMission(store, session_id, 'msn_first_adventure');
+    const a = mission.answer(store, session_id, 'msn_first_adventure', args.value); // reward authority stays in mission engine
+    if (!a.correct) return { ...result, state_after: cur, correct:false,
+      world_response:{ animation:'stars_fizzle', sound:'soft_puff', line:a.feedback } };
+    setObjectState(store, ses.player_id, def, 'REPAIRED');
+    return { ...result, state_after:'REPAIRED', correct:true, reward:a.reward,
+      world_response:{ animation:def.animation_hook, sound:def.sound_hook,
+        captain_reaction:'CELEBRATES', line:'The Star Bridge blazes to life!' } };
+  }
+  if (object_id === 'obj_gate_doors' && verb === 'OPEN'){
+    if (cur !== 'CLOSED') return { ...result, state_after:cur, already:true,
+      world_response:{ line:'The gates stand open for you.' } };
+    setObjectState(store, ses.player_id, def, 'OPEN');
+    return { ...result, state_after:'OPEN',
+      world_response:{ animation:def.animation_hook, sound:def.sound_hook, line:'The great doors swing wide!' } };
+  }
+  if (object_id === 'obj_square_telescope' && verb === 'LOOK'){
+    store.emit('OBJECT_EVENT', object_id, ses.player_id, { key:`${ses.player_id}:${object_id}`, state:'IDLE', looked:true });
+    return { ...result, state_after:'IDLE',
+      world_response:{ animation:def.animation_hook, sound:def.sound_hook,
+        line:'Far above Knowledge Tower... something twinkles. Just a story for now.' } };
+  }
+  if (object_id === 'obj_cafe_drum' && verb === 'PLAY'){
+    return { ...result, state_after:'IDLE',
+      world_response:{ animation:def.animation_hook, sound:def.sound_hook,
+        captain_reaction:'DANCES', line:'Boom-ta-ta! The whole cafe taps along.' } };
+  }
+  throw new Error('INTERACTION_NOT_IMPLEMENTED');
+}
+function setObjectState(store, player_id, def, next){
+  const allowed = def.required_state[objectState(store, player_id, def.object_id)];
+  if (allowed !== next) throw new Error(`ILLEGAL_OBJECT_TRANSITION`);
+  store.emit('OBJECT_EVENT', def.object_id, player_id, { key:`${player_id}:${def.object_id}`, state:next });
+}
+module.exports = { interact };
+
+};
 
 globalThis.LionLand = {
   Store: __require('.', './src/core/store.js').Store,
@@ -1200,6 +1334,9 @@ globalThis.LionLand = {
   captainAsset: __require('.', './src/core/captain-asset.js'),
   arrival: __require('.', './src/core/arrival.js'),
   captainMemory: __require('.', './src/core/captain-memory.js'),
+  objects: __require('.', './src/core/objects.js'),
+  movement: __require('.', './src/core/movement.js'),
+  interact: __require('.', './src/core/interact.js'),
   policy: {
     agebands: __require('.', './src/policy/agebands.js'),
     communication: __require('.', './src/policy/communication.js'),

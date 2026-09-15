@@ -1,0 +1,57 @@
+// LL-F-002A INTERACTION ENGINE — one governed flow for every world object:
+// intent → target → context → capability → authority/policy → state transition
+// → event → world response. Presentation is downstream of authority.
+'use strict';
+const { objectDef, objectState } = require('./objects');
+const { position } = require('./movement');
+const mission = require('./mission');
+
+function interact(store, session_id, object_id, verb, args = {}){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state !== 'ACTIVE') throw new Error('SESSION_NOT_ACTIVE');   // authority first
+  const def = objectDef(object_id);                                            // target
+  if (ses.zone_id !== def.zone_id) throw new Error('OBJECT_NOT_IN_THIS_ZONE'); // context
+  if (position(store, session_id) !== def.spot) throw new Error('TOO_FAR_AWAY: walk closer first'); // proximity
+  if (!def.interaction_capabilities.includes(verb)) throw new Error('VERB_NOT_SUPPORTED'); // capability
+  const cur = objectState(store, ses.player_id, object_id);
+
+  let result = { object_id, verb, state_before: cur };
+  if (object_id === 'obj_star_bridge' && verb === 'PLACE_STARS'){
+    if (cur === 'REPAIRED') return { ...result, state_after:'REPAIRED', already:true,
+      world_response:{ animation:'bridge_light_up', line:'The bridge already shines with your stars.' } };
+    const started = store.state.missions[`${ses.player_id}:msn_first_adventure`];
+    if (!started || started.status!=='ACTIVE') mission.startMission(store, session_id, 'msn_first_adventure');
+    const a = mission.answer(store, session_id, 'msn_first_adventure', args.value); // reward authority stays in mission engine
+    if (!a.correct) return { ...result, state_after: cur, correct:false,
+      world_response:{ animation:'stars_fizzle', sound:'soft_puff', line:a.feedback } };
+    setObjectState(store, ses.player_id, def, 'REPAIRED');
+    return { ...result, state_after:'REPAIRED', correct:true, reward:a.reward,
+      world_response:{ animation:def.animation_hook, sound:def.sound_hook,
+        captain_reaction:'CELEBRATES', line:'The Star Bridge blazes to life!' } };
+  }
+  if (object_id === 'obj_gate_doors' && verb === 'OPEN'){
+    if (cur !== 'CLOSED') return { ...result, state_after:cur, already:true,
+      world_response:{ line:'The gates stand open for you.' } };
+    setObjectState(store, ses.player_id, def, 'OPEN');
+    return { ...result, state_after:'OPEN',
+      world_response:{ animation:def.animation_hook, sound:def.sound_hook, line:'The great doors swing wide!' } };
+  }
+  if (object_id === 'obj_square_telescope' && verb === 'LOOK'){
+    store.emit('OBJECT_EVENT', object_id, ses.player_id, { key:`${ses.player_id}:${object_id}`, state:'IDLE', looked:true });
+    return { ...result, state_after:'IDLE',
+      world_response:{ animation:def.animation_hook, sound:def.sound_hook,
+        line:'Far above Knowledge Tower... something twinkles. Just a story for now.' } };
+  }
+  if (object_id === 'obj_cafe_drum' && verb === 'PLAY'){
+    return { ...result, state_after:'IDLE',
+      world_response:{ animation:def.animation_hook, sound:def.sound_hook,
+        captain_reaction:'DANCES', line:'Boom-ta-ta! The whole cafe taps along.' } };
+  }
+  throw new Error('INTERACTION_NOT_IMPLEMENTED');
+}
+function setObjectState(store, player_id, def, next){
+  const allowed = def.required_state[objectState(store, player_id, def.object_id)];
+  if (allowed !== next) throw new Error(`ILLEGAL_OBJECT_TRANSITION`);
+  store.emit('OBJECT_EVENT', def.object_id, player_id, { key:`${player_id}:${def.object_id}`, state:next });
+}
+module.exports = { interact };
