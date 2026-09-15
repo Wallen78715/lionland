@@ -8,3 +8,6 @@
 - No production identity provider, no legal/privacy review, no external validation
   of educational effectiveness (§077, §078).
 - Persistence is file-based event log + snapshots (D-002), not a managed database.
+- Mutation survivor (§067 reachability): worldgraph AGE_BAND_NOT_PERMITTED guard is
+  currently unreachable via enterZone because every OPEN zone admits all bands; it
+  guards future band-restricted zones. Recorded, not silently excluded (§092).

@@ -96,3 +96,13 @@ test('store guard: unknown event type is refused', () => {
   assert.throws(() => r.store.emit('TOTALLY_FAKE_EVENT', 'x', 'y', {}), /UNKNOWN_EVENT_TYPE/);
   r.store.close();
 });
+
+test('play=false blocks new sessions (kills session throw@1)', () => {
+  const r = rig();
+  parent.setPolicy(r.store, r.par, r.subject_id, { play:false });
+  assert.throws(() => session.startSession(r.store, r.subject_id, r.player_id), /PLAY_NOT_PERMITTED/);
+  parent.setPolicy(r.store, r.par, r.subject_id, { play:true }); // negative control (§068)
+  const ses = session.startSession(r.store, r.subject_id, r.player_id);
+  assert.ok(ses.startsWith('ses_'));
+  r.store.close();
+});
