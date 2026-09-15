@@ -1,7 +1,7 @@
 // §084 — builder gate: tests + census + cleanliness in one verdict.
 'use strict';
 const { execSync, spawnSync } = require('node:child_process');
-const r = spawnSync('node', ['--test','test/journey.test.js','test/invariants.test.js'], { encoding:'utf8' });
+const r = spawnSync('node', ['--test','test/journey.test.js','test/invariants.test.js','test/time-events.test.js','test/hardening.test.js'], { encoding:'utf8' });
 const out = r.stdout + r.stderr;
 const pass = (out.match(/# pass (\d+)/)||[])[1];
 const fail = (out.match(/# fail (\d+)/)||[])[1];
