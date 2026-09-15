@@ -311,3 +311,29 @@ will be built and attacked properly.
 
 The battery pins the current behaviour, so the day the ordering changes that
 becomes deliberate rather than accidental.
+
+| L — handoff literalism | follow RESTORE.md exactly, as a stranger with no prior knowledge | **two documentation findings** |
+
+Documentation is a claim like any other, and the only honest test is to follow it
+exactly and see whether it works. The restore itself succeeded — clone, verify,
+GATE_GREEN, the playable file present. Two instructions were wrong by omission:
+
+1. **The documented path never verified the manifest.** Step 1 said to `cd` into
+   the clone; the manifest lives outside it. So `verify.sh` printed
+   `manifest: NOT PRESENT (running outside a package)` and checked only the code.
+   The evidence check added in Campaign G existed and the documented route
+   bypassed it.
+2. **No tag was ever named.** A clone lands on whatever branch was current when
+   the bundle was written. It happened to match the tag under review — by luck.
+   **Auditing the wrong commit is a silent way to audit nothing.**
+
+RESTORE.md now verifies the package BEFORE trusting it, checks out a named tag,
+confirms the frozen target by TREE, says what to do when verification fails
+(stop, do not repair, report), and states what the package does not claim —
+including that open findings travel with it and must be read.
+
+**And the document is now tested.** `campaign-l-handoff.test.js` asserts every
+file it names exists, that the manifest location is stated, that a named-tag
+checkout is instructed, that the frozen-target instruction is TRUE right now,
+that a failure instruction exists, and that the disclaimers are present. A
+document that drifts from the product now fails a battery.
