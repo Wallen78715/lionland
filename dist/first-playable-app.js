@@ -13,7 +13,7 @@ const app = {
   look: { fur:'golden', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy' },
   flag: null, name:'', age:7, tab:'world', screen:'opening', nameNote:null, pose:'stand', facing:1, activeSubject:null,
   cafeGuest:null, lastBubble:null, celebrating:false,
-  arrival:null, squareView:'plaza', bridgeFizzle:false, discPanel:null, discFizzle:false, teleLine:null, expState:'pick', expCC:null, expBrief:null
+  arrival:null, squareView:'plaza', bridgeFizzle:false, discPanel:null, discFizzle:false, capLine:null, capBusy:false, moveMode:'WALK', teleLine:null, expState:'pick', expCC:null, expBrief:null
 };
 app.parent_id = L.parent.createParent(app.store);
 
@@ -148,7 +148,7 @@ const SPOTACTIONS = {
   spot_gate:        [{label:'Open the gates', run:"ui.useObject('obj_gate_doors','OPEN')", when:()=>objState('obj_gate_doors')==='CLOSED'},
                      {label:'Step into Captain Square', run:"ui.goZone('zon_captain_square')", when:()=>objState('obj_gate_doors')==='OPEN'}],
   spot_arrival:     [],
-  spot_captain:     [{label:'Say hello to Captain', run:"ui.greetCaptain()"}],
+  spot_captain:     [],
   spot_cafe_door:   [{label:'Enter Lion Caf\u00e9', run:"ui.goZone('zon_lion_cafe')"}],
   spot_mountain_path:[{label:'Climb to Math Mountain', run:"ui.goZone('zon_math_mountain')"}],
   spot_globe_portal:[{label:'Sail to World Explorer', run:"ui.goZone('zon_world_explorer')"}],
@@ -221,7 +221,15 @@ function squareScene(){
     <rect x="316" y="212" width="52" height="48" rx="9" fill="#2C5568"/><path d="M310 214 l32 -26 l32 26 Z" fill="#1B3A4B"/><circle cx="342" cy="232" r="8" fill="#FFC94D"/>
     <g transform="translate(300,180)"><rect x="-3" y="-2" width="6" height="26" rx="3" fill="#5A6B7A"/><rect x="-14" y="-16" width="30" height="10" rx="5" transform="rotate(-30)" fill="#2C5568"/><circle cx="0" cy="26" r="4" fill="#43535F"/></g>
     ${L.collection.discovered(app.store, app.player_id, 'col_lumen') ? '<g transform="translate(240,236) scale(.4)"><circle cx="0" cy="0" r="30" fill="#FFE9A8"/><circle cx="0" cy="2" r="20" fill="#FFF7E8"/><circle cx="-7" cy="-2" r="3" fill="#B98A2E"/><circle cx="7" cy="-2" r="3" fill="#B98A2E"/><path d="M-6 8 q6 6 12 0" stroke="#B98A2E" stroke-width="3" fill="none"/><path d="M0 -34 l2 5 h5 l-4 3 1 5 -4 -3 -4 3 1 -5 -4 -3 h5 Z" fill="#FFC94D"/></g>' : ''}
-    ${captainMini(188,232)}
+    ${(function(){
+      try{
+        const c = L.captainPresence.captainState(app.store, app.session_id);
+        const xy = SPOTXY.zon_captain_square[c.spot] || [188,238];
+        const aw = L.captainPresence.awareness(app.store, app.session_id);
+        const flip = aw.presentation!=='ABOUT_HIS_DAY' && (SPOTXY.zon_captain_square[pos()]||[999])[0] < xy[0];
+        return '<g class="walker" transform="translate('+(xy[0]+26)+','+(xy[1]-6)+')'+(flip?' scale(-1,1)':'')+'">'+captainMini(0,0).replace('<g transform="translate(0,0) scale(0.5)"','<g transform="scale(0.5)"')+'</g>';
+      }catch(e){ return ''; }
+    })()}
     ${Object.keys(SPOTXY.zon_captain_square).map(s=>spotMarker('zon_captain_square',s)).join('')}
     ${lionAt('zon_captain_square')}
   `);
@@ -328,14 +336,44 @@ const ui = {
   },
   skipArrival(){ finishArrival(); },
   walk(spot){
-    try{ L.movement.walkTo(app.store, app.session_id, spot); render(); }
+    try{ L.movement.walkTo(app.store, app.session_id, spot, app.moveMode); render(); }
     catch(e){ toast(friendly(e)); }
   },
+  toggleMode(){ app.moveMode = app.moveMode==='RUN'?'WALK':'RUN'; render(); },
+  capTalk(){
+    try{ const o = L.captainPresence.talk(app.store, app.session_id); app.capLine = o; render(); }
+    catch(e){ toast(friendly(e)); }
+  },
+  capShowMe(){
+    try{ const o = L.captainPresence.invite(app.store, app.session_id); app.capLine = o; render(); }
+    catch(e){ toast(friendly(e)); }
+  },
+  capFollow(){
+    try{
+      L.captainPresence.follow(app.store, app.session_id);
+      app.capBusy = true; app.capLine = null; render();
+      const reduced = typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const stepOnce = () => {
+        try{
+          const r = L.captainPresence.advance(app.store, app.session_id);
+          render();
+          if (r.arrived){ app.capBusy=false; app.capLine = r.ask; render(); return true; }
+          return false;
+        }catch(e){ app.capBusy=false; render(); return true; }
+      };
+      if (reduced){ while(!stepOnce()){} }
+      else { const t = setInterval(()=>{ if(stepOnce()) clearInterval(t); }, 1100); }
+    }catch(e){ toast(friendly(e)); }
+  },
+  capBye(){ app.capLine = null; toast('Captain waves: "Adventure well, little lion!"'); render(); },
   useObject(id, verb, args){
     try{
       const r = L.interact.interact(app.store, app.session_id, id, verb, args||{});
       if(r.world_response && r.world_response.line){
-        if(id==='obj_square_telescope'){ app.teleLine = r.world_response.line; }
+        if(id==='obj_square_telescope'){
+          app.teleLine = r.world_response.line;
+          try{ const react = L.captainPresence.resolveJourney(app.store, app.session_id); app.capLine = react; }catch(e){}
+        }
         else toast(r.world_response.line);
       }
       if(id==='obj_star_bridge'){
@@ -439,12 +477,20 @@ const ui = {
 };
 
 /* ---------- context bar: what can I do where I stand? ---------- */
+const WHEEL_LABELS = { TALK:'\u{1F4AC} Talk', HELP:'\u{1F43E} Help', SHOW_ME:'\u2728 Show me something', FOLLOW:'\u{1F463} Follow Captain', GOODBYE:'\u{1F44B} Goodbye' };
+const WHEEL_RUNS = { TALK:"ui.capTalk()", HELP:"ui.paw()", SHOW_ME:"ui.capShowMe()", FOLLOW:"ui.capFollow()", GOODBYE:"ui.capBye()" };
 function contextBar(){
   const here = pos();
-  const acts = (SPOTACTIONS[here]||[]).filter(a=>!a.when || a.when());
+  let acts = (SPOTACTIONS[here]||[]).filter(a=>!a.when || a.when());
+  let wheelBtns = '';
+  try{
+    const wheel = L.captainPresence.interactionWheel(app.store, app.session_id);
+    if (wheel.available) wheelBtns = wheel.actions.map(a=>`<button class="chip" onclick="${WHEEL_RUNS[a]}">${WHEEL_LABELS[a]}</button>`).join('');
+  }catch(e){}
   const nice = here ? here.replace('spot_','').replaceAll('_',' ') : '...';
-  return `<div class="ctx"><span class="where">You are at: ${esc(nice)}</span>
-    ${acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
+  const modeChip = `<button class="chip" onclick="ui.toggleMode()" aria-label="movement mode">${app.moveMode==='RUN'?'\u{1F3C3} Running':'\u{1F6B6} Walking'}</button>`;
+  return `<div class="ctx"><span class="where">You are at: ${esc(nice)}</span>${modeChip}
+    ${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
   </div>`;
 }
 
@@ -577,6 +623,7 @@ function viewSquare(){
   return `${app.squareView==='plaza' ? `<div class="stage scenewrap">${squareScene()}</div>${contextBar()}` : mapView}
   <h1>Captain Square</h1>
   ${captainSays((mem? mem+' ' : '') + recLine)}
+  ${app.capLine? `<div class="bubble">${esc(app.capLine.text)}<span class="prov">Captain \u00b7 ${esc((app.capLine.expression||'').toLowerCase())}</span></div>`:''}
   ${app.teleLine? `<div class="bubble">\u{1F52D} ${esc(app.teleLine)}</div>`:''}
   <div class="panel">
     <div class="row">
