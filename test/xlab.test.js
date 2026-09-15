@@ -98,4 +98,17 @@ test('xp_algebra NEGATIVE CONTROL by EXHAUSTIVE SEARCH: no composition of any de
   assert.ok(ms < 250, 'exhaustive depth-3 search within budget: '+ms+'ms');
   // and the bound itself is real, not decorative
   assert.ok(algebra.MAX_DEPTH >= 2 && algebra.MAX_DEPTH <= 5);
+
+  // COUNTERFACTUAL: with no leak present, "the search detects leaks" and "the
+  // search never looks" are identical. Inject an authority-producing composition
+  // on purpose and demand the search catch it.
+  const saved = [...algebra.COMPOSITIONS];
+  algebra.COMPOSITIONS.push({ of:['STRIKE','TUG'], gives:'GRANT', line:'(fixture)' });
+  try {
+    const leaked = algebra.exhaustiveAuthoritySearch();
+    assert.ok(leaked.authority_verbs_reachable > 0,
+      'a planted authority verb must be FOUND, or the search proves nothing');
+    assert.ok(leaked.leaks.some(l=>l.produced === 'GRANT'));
+  } finally { algebra.COMPOSITIONS.length = 0; algebra.COMPOSITIONS.push(...saved); }
+  assert.equal(algebra.exhaustiveAuthoritySearch().authority_verbs_reachable, 0, 'and the real algebra is clean');
 });
