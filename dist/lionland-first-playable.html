@@ -6055,7 +6055,7 @@ function viewMountain(){
   }
   const COLORHEX2 = { GOLD:'#FFC94D', BLUE:'#6FA8FF', RED:'#FF7B6B' };
   const patternShow = app.patternPeek && (function(){try{const st=L.adventure.currentStage(app.store, app.session_id); return st && st.stage_id==='stg_wonderlab';}catch(e){return false;}})()
-    ? `<div class="bubble">The stars answered: ${app.patternPeek.map(c=>`<span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${COLORHEX2[c]};margin:0 2px;vertical-align:middle"></span>`).join('')}<span class="prov">remember the order \u00b7 Lumen can hum it again at the lab</span></div>` : '';
+    ? `<div class="bubble">The stars answered: ${app.patternPeek.map(c=>`<span role="img" aria-label="${c.toLowerCase()}" title="${c.toLowerCase()}" style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${COLORHEX2[c]};margin:0 2px;vertical-align:middle"></span><span class="prov" style="margin-right:6px">${c.toLowerCase()}</span>`).join('')}<span class="prov">remember the order \u00b7 Lumen can hum it again at the lab</span></div>` : '';
   return `<div class="stage scenewrap">${mountainScene()}</div>
   ${contextBar()}
   <h1>The Star Bridge</h1>
@@ -6119,8 +6119,8 @@ function viewLab(){
   const COLORHEX = { GOLD:'#FFC94D', BLUE:'#6FA8FF', RED:'#FF7B6B' };
   let panel;
   if(inExperiment){
-    const dots = app.advSeq.map(c=>`<span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:${COLORHEX[c]};margin:0 3px"></span>`).join('') || '<span class="soft">Tap the colors in Lumen\u2019s order...</span>';
-    const peek = app.patternPeek? `<div class="row" style="margin-top:6px">${app.patternPeek.map(c=>`<span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:${COLORHEX[c]};margin:0 2px;opacity:.85"></span>`).join('')}<span class="soft" style="margin-left:6px">Lumen hums it again</span></div>` : '';
+    const dots = app.advSeq.map(c=>`<span role="img" aria-label="${c.toLowerCase()}" title="${c.toLowerCase()}" style="display:inline-block;width:22px;height:22px;border-radius:50%;background:${COLORHEX[c]};margin:0 3px"></span><span class="prov" style="margin-right:8px">${c.toLowerCase()}</span>`).join('') || '<span class="soft">Tap the colors in Lumen\u2019s order...</span>';
+    const peek = app.patternPeek? `<div class="row" style="margin-top:6px">${app.patternPeek.map(c=>`<span role="img" aria-label="${c.toLowerCase()}" title="${c.toLowerCase()}" style="display:inline-block;width:16px;height:16px;border-radius:50%;background:${COLORHEX[c]};margin:0 2px;opacity:.85"></span><span class="prov" style="margin-right:6px">${c.toLowerCase()}</span>`).join('')}<span class="soft" style="margin-left:6px">Lumen hums it again</span></div>` : '';
     panel = `${captainSays('The machine wants the starlight pattern. What did the stars answer at the bridge?')}
     <div class="panel ${app.advFizzle?'shake':''}">
       <h2>Sing the pattern to the machine</h2>

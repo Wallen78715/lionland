@@ -13,11 +13,23 @@ new seam defect.
 | 6 | Hostile journey + browser matrix | wrong order, junk arguments, degraded browser | 3 — timer leak; unbounded reduced-motion loop; raw-error passthroughs |
 | 7 | Differential | 400 valid presses, client-vs-canon invariants after EVERY step | **0** |
 | 8 | Concurrent + long soak | two clients on ONE store; 3000-press sustained run | **0** |
+| 9 | Accessibility & input truth | colour-only information, timing, motion, labels, keyboard reach | 1 — the flagship puzzle was colour-only |
 
-## Status: NOT CLOSED, but the evidence has turned
-Campaigns 7 and 8 are both clean, using different techniques, and NEITHER made
-any repair. That is two consecutive clean campaigns — the first real evidence
-toward the exit condition rather than against it.
+## Status: NOT CLOSED — and campaign 9 is why that caution was right
+Campaigns 7 and 8 were clean, using different techniques and making no repairs.
+Two consecutive clean results looked like the beginning of closure.
+
+Campaign 9 then found a defect on its first run, in a surface neither of the
+clean campaigns could see: the Starlight pattern — the central puzzle of the
+flagship adventure — was rendered as bare coloured dots. The engine's vocabulary
+is literally GOLD / BLUE / RED; the client discarded those names and drew colour
+alone, so a child who cannot distinguish those hues could not perceive or
+reproduce the sequence at all. Three render sites now carry the name as visible
+text and as an aria-label.
+
+This is the clearest evidence yet that "several clean campaigns" must mean
+several DIFFERENT TECHNIQUES, not several repetitions. Campaigns 7 and 8 pressed
+buttons and compared state; neither could ever have seen a colour-only surface.
 
 It is still not "several" by any confident reading, and campaign 7 ran
 immediately after repairs, which weakens it. Campaign 8 ran after a turn with no
@@ -44,8 +56,9 @@ unbounded growth in sessions or players.
 
 ## Techniques still not attempted
 Persisted-state corruption (the client persists nothing, so this needs the
-engine save path driven through a client that uses it) and real-duration soak
-(this one is press-count, not wall-clock).
+engine save path driven through a client that uses it — a Founder decision, not
+an audit one), real-duration soak (campaign 8 was press-count, not wall-clock),
+and localisation truth (every string a child sees, in every supported language).
 
 ## A fixture error worth recording
 Campaign 8's first run failed on my own loop arithmetic: the test hardcoded a
