@@ -1,0 +1,218 @@
+{
+  "targets": [
+    {
+      "target": "local",
+      "state": "AVAILABLE",
+      "external_gates": [],
+      "certified": false,
+      "submitted": false
+    },
+    {
+      "target": "pc",
+      "state": "BLOCKED_EXTERNAL",
+      "external_gates": [
+        "store account (if published)",
+        "signing certificate",
+        "age rating where required"
+      ],
+      "certified": false,
+      "submitted": false
+    },
+    {
+      "target": "playstation",
+      "state": "BLOCKED_EXTERNAL",
+      "external_gates": [
+        "partner account",
+        "authorized SDK + dev kit",
+        "TRC certification pass",
+        "age rating",
+        "store contract"
+      ],
+      "certified": false,
+      "submitted": false
+    },
+    {
+      "target": "xbox",
+      "state": "BLOCKED_EXTERNAL",
+      "external_gates": [
+        "partner account",
+        "GDK + dev kit",
+        "XR certification pass",
+        "age rating",
+        "store contract"
+      ],
+      "certified": false,
+      "submitted": false
+    },
+    {
+      "target": "nintendo",
+      "state": "BLOCKED_EXTERNAL",
+      "external_gates": [
+        "developer authorization",
+        "NintendoSDK + dev kit",
+        "lotcheck pass",
+        "age rating",
+        "store contract"
+      ],
+      "certified": false,
+      "submitted": false
+    }
+  ],
+  "external_gates": {
+    "playstation": [
+      "partner account",
+      "authorized SDK + dev kit",
+      "TRC certification pass",
+      "age rating",
+      "store contract"
+    ],
+    "xbox": [
+      "partner account",
+      "GDK + dev kit",
+      "XR certification pass",
+      "age rating",
+      "store contract"
+    ],
+    "nintendo": [
+      "developer authorization",
+      "NintendoSDK + dev kit",
+      "lotcheck pass",
+      "age rating",
+      "store contract"
+    ],
+    "pc": [
+      "store account (if published)",
+      "signing certificate",
+      "age rating where required"
+    ],
+    "local": []
+  },
+  "input": {
+    "actions": [
+      "CONFIRM",
+      "CANCEL",
+      "MOVE",
+      "CAMERA",
+      "MENU",
+      "MAP",
+      "HELP",
+      "NEXT_FOCUS",
+      "PREV_FOCUS",
+      "EMOTE_WHEEL",
+      "PAUSE"
+    ],
+    "devices": [
+      "controller",
+      "keyboard",
+      "touch"
+    ],
+    "deadzone": 0.25,
+    "repeat_guard_ms": 180
+  },
+  "lifecycle": {
+    "states": [
+      "BOOT",
+      "TITLE",
+      "PROFILE_SELECT",
+      "LOADING",
+      "PLAYING",
+      "PAUSED",
+      "SUSPENDED",
+      "SIGNED_OUT",
+      "ERROR"
+    ],
+    "legal": {
+      "BOOT": [
+        "TITLE",
+        "ERROR"
+      ],
+      "TITLE": [
+        "PROFILE_SELECT",
+        "ERROR",
+        "SIGNED_OUT"
+      ],
+      "PROFILE_SELECT": [
+        "LOADING",
+        "TITLE",
+        "SIGNED_OUT"
+      ],
+      "LOADING": [
+        "PLAYING",
+        "ERROR",
+        "SIGNED_OUT",
+        "TITLE"
+      ],
+      "PLAYING": [
+        "PAUSED",
+        "SUSPENDED",
+        "SIGNED_OUT",
+        "TITLE",
+        "ERROR"
+      ],
+      "PAUSED": [
+        "PLAYING",
+        "TITLE",
+        "SUSPENDED",
+        "SIGNED_OUT"
+      ],
+      "SUSPENDED": [
+        "PLAYING",
+        "PAUSED",
+        "SIGNED_OUT",
+        "TITLE"
+      ],
+      "SIGNED_OUT": [
+        "TITLE"
+      ],
+      "ERROR": [
+        "TITLE"
+      ]
+    }
+  },
+  "save": {
+    "version": 2,
+    "failures": [
+      "STORAGE_FULL",
+      "PERMISSION_DENIED",
+      "PARTIAL_WRITE",
+      "CORRUPT_CHECKSUM",
+      "VERSION_TOO_OLD",
+      "VERSION_FROM_FUTURE",
+      "WRONG_USER",
+      "CLOUD_CONFLICT",
+      "INTERRUPTED"
+    ],
+    "seals_open_sessions": true
+  },
+  "simulator": {
+    "synthetic": true,
+    "events": [
+      "SIGN_IN",
+      "SIGN_OUT",
+      "USER_SWITCH",
+      "CONTROLLER_CONNECT",
+      "CONTROLLER_DISCONNECT",
+      "NETWORK_ONLINE",
+      "NETWORK_OFFLINE",
+      "SUSPEND",
+      "RESUME",
+      "ENTITLEMENT_OWNED",
+      "ENTITLEMENT_NOT_OWNED",
+      "ENTITLEMENT_UNKNOWN",
+      "CLOUD_SAVE_OK",
+      "CLOUD_SAVE_CONFLICT",
+      "CLOUD_SAVE_FAIL",
+      "ACHIEVEMENT_OK",
+      "ACHIEVEMENT_FAIL",
+      "STORAGE_FULL",
+      "LOCALE_CHANGE"
+    ],
+    "evidence_class": "SYNTHETIC_SIMULATION_NOT_CERTIFICATION"
+  },
+  "certification": {
+    "playstation": false,
+    "xbox": false,
+    "nintendo": false,
+    "submitted": false
+  }
+}

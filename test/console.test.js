@@ -213,6 +213,29 @@ test('HOSTILE CONSOLE JOURNEY (§46): stale save, user switch, controller loss, 
   store.close();
 });
 
+test('LIFECYCLE LAW: illegal transitions refuse, and signing out drops the world session', () => {
+  let lc = lifecycle.create();
+  // an illegal jump is refused from every state, not just one
+  assert.throws(() => lifecycle.transition(lc, 'PLAYING'), /ILLEGAL_TRANSITION/); // BOOT cannot leap into play
+  lc = lifecycle.transition(lc, 'TITLE');
+  assert.throws(() => lifecycle.transition(lc, 'BOOT'), /ILLEGAL_TRANSITION/);
+  assert.throws(() => lifecycle.transition(lc, 'PLAYING'), /ILLEGAL_TRANSITION/);
+  assert.throws(() => lifecycle.transition(lc, 'NOT_A_STATE'), /UNKNOWN_LIFECYCLE_STATE/);
+  lc = lifecycle.transition(lc, 'PROFILE_SELECT');
+  lc = lifecycle.transition(lc, 'LOADING');
+  lc = lifecycle.transition(lc, 'PLAYING', { world_session:'ses_abc' });
+  assert.equal(lc.world_session, 'ses_abc');
+  // signing out drops the world session reference: nothing may keep playing for you
+  const out = lifecycle.transition(lc, 'SIGNED_OUT');
+  assert.equal(out.state, 'SIGNED_OUT');
+  assert.equal(out.world_session, null, 'a signed-out console holds no world session');
+  assert.equal(lifecycle.canAct(out), false);
+  assert.throws(() => lifecycle.guard(out), /NOT_PLAYING/);
+  // suspend remembers where you were, and resume returns exactly there
+  const paused = lifecycle.transition(lifecycle.transition(lc,'PAUSED'), 'SUSPENDED');
+  assert.equal(lifecycle.transition(paused, 'PLAYING').state, 'PAUSED', 'resume restores the pause menu, not play');
+});
+
 test('§48 SAVE/STORAGE ATTACK CAMPAIGN: every failure mode refuses honestly and never invents a world', () => {
   const good = savegame.write([JSON.stringify({ type:'X' })], { platform_user:'pu_1' });
   // corrupt checksum
@@ -290,4 +313,10 @@ test('§49 INPUT/FOCUS + §50 PLATFORM SERVICE FAILURE: no duplicate actions, no
     assert.ok(p.external_gates.length >= 3, t+' names its real-world gates');
   }
   for (const r of platform.readiness()) { assert.equal(r.certified, false); assert.equal(r.submitted, false); }
+  // no entitlement exists anywhere, and none may unlock world content
+  const localEnt = platform.forTarget('local').entitlement('dlc_anything');
+  assert.equal(localEnt.owned, false, 'nothing is owned; there is no store');
+  assert.equal(localEnt.grants_world_state, false);
+  assert.equal(localEnt.state, 'BLOCKED_EXTERNAL');
+  assert.match(localEnt.note, /REAL_MONEY=OFF/);
 });
