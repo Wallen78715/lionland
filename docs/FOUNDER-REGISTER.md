@@ -88,3 +88,17 @@ duplicate object key that silently erased edges; an edit to a zone absent from
 the graph that silently no-opped). §236 requires those failure modes to become
 machine-detectable rather than fixed once. This continuation implements the
 World Graph Regression Law as executable guards. No new canon, zones or lore.
+
+## F-014 (AUTHORIZED): KNOWLEDGE TOWER — THE TOWER OF DISCOVERY
+Founder message labelled this F-013; that id was already taken by the OMEGA
+graph-law entry above, so it is recorded here as F-014 with the Founder's own
+words preserved. Binding design rule, Founder's exact framing:
+"THE CHILD CLIMBS THE TOWER BECAUSE THEY WANT TO KNOW WHAT IS AT THE TOP —
+LEARNING IS WHAT HAPPENS ON THE WAY."
+Also binding, carried from the Movement Arena: no performance pressure. A wrong
+answer changes the adventure, reveals another clue, calls Captain over, or opens
+a different route — never shame, ranking, streak or punishment.
+High Halls sequence approved by Founder: Knowledge Tower -> Creator Workshop ->
+Captain Stage -> History Hall -> Mission HQ.
+Tower content ships as CREATIVE_PROPOSAL. It does NOT resolve the Starlight
+Door, the Northern Mist or Boreas: the summit is its own payoff (the Orrery).

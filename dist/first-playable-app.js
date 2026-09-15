@@ -157,6 +157,7 @@ function captainSays(text){
 
 /* ---------- spot geometry per zone scene ---------- */
 const SPOTXY = {
+  zon_knowledge_tower: { spot_tower_hall:[215,275], spot_gears:[120,245], spot_maps:[300,235], spot_echoes:[150,205], spot_prisms:[290,185], spot_observatory:[215,150], spot_hidden_stair:[70,215] },
   zon_movement_arena: { spot_arena_gate:[215,272], spot_arena_floor:[215,222], spot_arena_rings:[320,200] },
   zon_lion_gate:      { spot_arrival:[120,255], spot_gate:[215,235], spot_lantern:[300,248], spot_ledger:[60,232] },
   zon_captain_square: { spot_fountain:[215,262], spot_captain:[188,238], spot_cafe_door:[92,258], spot_mountain_path:[62,170], spot_globe_portal:[368,132], spot_stage_steps:[342,262], spot_telescope:[300,180] },
@@ -208,6 +209,13 @@ const SPOTACTIONS = {
   spot_arena_floor: [{label:'\u{1FA98} Beat the floor drum', run:"ui.useObject('obj_arena_drum','BEAT')"},
                      {label:'\u{1F981} Ask Captain for a routine', run:"ui.arenaOffer()"}],
   spot_arena_rings: [{label:'\u{1F6DF} Swing the rings', run:"ui.useObject('obj_arena_rings','SWING')"}],
+  spot_tower_hall:  [{label:'\u{1F50D} Look around', run:"ui.towerLook()"},{label:'Back to the Square', run:"ui.goZone('zon_captain_square')"}],
+  spot_gears:       [{label:'\u{2699} The gears', run:"ui.towerLook()"}],
+  spot_maps:        [{label:'\u{1F5FA} The old maps', run:"ui.towerLook()"}],
+  spot_echoes:      [{label:'\u{1F50A} The echoes', run:"ui.towerLook()"}],
+  spot_prisms:      [{label:'\u{1F308} The prisms', run:"ui.towerLook()"}],
+  spot_observatory: [{label:'\u{1F52D} The orrery', run:"ui.towerLook()"}],
+  spot_hidden_stair:[{label:'\u{1F573} The hidden stair', run:"ui.towerLook()"}],
   spot_arena_gate:  [{label:'Back to the Square', run:"ui.goZone('zon_captain_square')"}],
   spot_garden_gate: [],
   spot_well:        [{label:'\u{1FAA3} Draw cool water', run:"toast('You haul up a bucket of clear, cold water. A butterfly lands on the rim, approves, and leaves.')"}],
@@ -572,6 +580,13 @@ const ui = {
     try{ const r = L.garden.harvest(app.store, app.session_id, plot); app.gardenNote=r.line; app.celebrating=true; render(); setTimeout(()=>{app.celebrating=false; render();},1400); }
     catch(e){ toast(friendly(e)); }
   },
+  towerLook(){
+    try{ const v = L.tower.look(app.store, app.session_id); app.towerView = v; render(); toast(v.line || v.captain || v.floor); }
+    catch(e){ toast(friendly(e)); }
+  },
+  towerTurn(c){ try{ const r = L.tower.turn(app.store, app.session_id, c); toast(r.line); render(); }catch(e){ toast(friendly(e)); } },
+  towerSearch(){ try{ const r = L.tower.search(app.store, app.session_id); toast('You find '+r.found+'.'); render(); }catch(e){ toast(friendly(e)); } },
+  towerTake(){ try{ const r = L.tower.take(app.store, app.session_id); toast(r.already? 'Already yours.' : r.name+' \u2014 '+r.line); render(); }catch(e){ toast(friendly(e)); } },
   ringBell(){ toast('DONNNG! Gulls scatter, sailors wave, and somewhere a ship answers. \u{1F6A2}'); },
   expBoard(){
     try{

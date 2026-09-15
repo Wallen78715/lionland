@@ -402,6 +402,7 @@ __m["world/world-graph.json"] = function(module){ module.exports = {
    "name": "Knowledge Tower",
    "type": "LEARNING",
    "age_bands": [
+    "EARLY",
     "MIDDLE",
     "OLDER"
    ],
@@ -425,7 +426,7 @@ __m["world/world-graph.json"] = function(module){ module.exports = {
    "asset_ref": "placeholder:knowledge_tower",
    "mission_hooks": [],
    "event_hooks": [],
-   "state": "COMING_SOON"
+   "state": "OPEN"
   },
   {
    "zone_id": "zon_science_lab",
@@ -769,7 +770,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, presence:{}, coop:{}, held:{}, creations:{}, events2:{}, safetyReports:{}, quests:{}, predictions:{}, timelines:{}, arena:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, presence:{}, coop:{}, held:{}, creations:{}, events2:{}, safetyReports:{}, quests:{}, predictions:{}, timelines:{}, arena:{}, tower:{}, worldEvents:[] };
     // W29b hardening: a replay failure must not strand the writer lock. If the
     // log is corrupt we release ownership and rethrow, so the store stays
     // openable for inspection/repair instead of becoming permanently locked.
@@ -836,7 +837,8 @@ const REDUCERS = {
   QUEST_EVENT:     (s,e)=>{ if(e.payload.rec===null){ delete s.quests[e.payload.key]; } else { s.quests[e.payload.key]=e.payload.rec; } },
   PREDICTION_EVENT:(s,e)=>{ s.predictions[e.payload.session_id]=e.payload.rec; },
   TIMELINE_EVENT:  (s,e)=>{ s.timelines[e.payload.key]=e.payload.rec; },
-  ARENA_EVENT:     (s,e)=>{ s.arena[e.payload.key]=e.payload.rec; }
+  ARENA_EVENT:     (s,e)=>{ s.arena[e.payload.key]=e.payload.rec; },
+  TOWER_EVENT:     (s,e)=>{ s.tower[e.payload.key]=e.payload.rec; }
 };
 
 module.exports = { Store };
@@ -1616,6 +1618,7 @@ const SPOTS = {
   zon_lion_cafe:      ['spot_door','spot_table','spot_drum'],
   zon_world_explorer: ['spot_globe','spot_map_table','spot_compass_rose'],
   zon_movement_arena: ['spot_arena_gate','spot_arena_floor','spot_arena_rings'],
+  zon_knowledge_tower: ['spot_tower_hall','spot_gears','spot_maps','spot_echoes','spot_prisms','spot_observatory','spot_hidden_stair'],
   zon_science_lab:    ['spot_lab_door','spot_prism','spot_machine'],
   zon_adventure_harbor: ['spot_docks','spot_pier','spot_bell','spot_berth'],
   zon_isle_whispers:    ['spot_shore','spot_tidepool','spot_stones'],
@@ -1624,6 +1627,15 @@ const SPOTS = {
 const VERBS = ['WALK','RUN','SIT','STOP'];
 // LL-F-002E §2 — spot adjacency per zone (node/path world; no fake continuous nav)
 const SPOT_GRAPH = {
+  zon_knowledge_tower: {
+    spot_tower_hall:['spot_gears','spot_hidden_stair'],
+    spot_gears:['spot_tower_hall','spot_maps'],
+    spot_maps:['spot_gears','spot_echoes'],
+    spot_echoes:['spot_maps','spot_prisms'],
+    spot_prisms:['spot_echoes','spot_observatory'],
+    spot_observatory:['spot_prisms'],
+    spot_hidden_stair:['spot_tower_hall','spot_echoes']
+  },
   zon_movement_arena: { spot_arena_gate:['spot_arena_floor','spot_arena_rings'], spot_arena_floor:['spot_arena_gate','spot_arena_rings'], spot_arena_rings:['spot_arena_gate','spot_arena_floor'] },
   zon_world_explorer: { spot_globe:['spot_map_table','spot_compass_rose'], spot_map_table:['spot_globe','spot_compass_rose'], spot_compass_rose:['spot_globe','spot_map_table'] },
   zon_captain_square: {
@@ -2741,6 +2753,8 @@ __m["src/core/ambient.js"] = function(module, exports, require){
 'use strict';
 const { phase, weather } = require('./worldtime');
 const REGISTRY = [
+  { ambient_id:'amb_tower_dust',   zone:'zon_knowledge_tower', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'dust turns slowly in the shaft light' },
+  { ambient_id:'amb_tower_ticking',zone:'zon_knowledge_tower', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'somewhere above, something is still ticking' },
   { ambient_id:'amb_arena_echo',     zone:'zon_movement_arena', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'your paw-steps echo off the high walls' },
   { ambient_id:'amb_arena_dust',     zone:'zon_movement_arena', phases:['DAY','EVENING'], hint:'chalk dust hangs in the light' },
   { ambient_id:'amb_gate_moths',     zone:'zon_lion_gate', phases:['EVENING','NIGHT'], hint:'moths circle the gate lantern' },
@@ -2837,6 +2851,295 @@ function ctx(store, session_id){
   return ses;
 }
 module.exports = { SEEDS, STAGES, PLOTS, plots, plant, water, harvest, FACT_PROVENANCE };
+
+};
+__m["src/core/arena.js"] = function(module, exports, require){
+// F-012 — THE MOVEMENT ARENA. Captain calls a routine; the child's LION answers.
+// BINDING SAFETY FRAME: the lion moves, never the child. There is no camera, no
+// sensor and no body data anywhere in Lion Land, so this engine measures nothing
+// about a child — no calories, no fitness, no diagnosis, no speed, no ranking,
+// no streaks. It cannot, and it must never look as though it could.
+// ACCESSIBILITY IS THE DESIGN, not an option: every routine is turn-based with
+// no timing whatsoever, so it is completable with any motor ability, at any
+// pace, with a single switch if that is what a child uses.
+'use strict';
+const { assertPlayable } = require('./session');
+const { position } = require('./movement');
+
+const MOVES = ['HOP','SPIN','STRETCH','POUNCE','SWAY','BIG_FINISH'];
+const MOVE_WORDS = { // said aloud in text so nothing depends on seeing or hearing
+  HOP:'a little hop', SPIN:'a whole spin', STRETCH:'a long stretch',
+  POUNCE:'a soft pounce', SWAY:'a slow sway', BIG_FINISH:'the biggest finish you have'
+};
+// Routines are DATA. Length adapts by age band; difficulty is length and
+// nothing else — never speed, never precision, never a clock.
+const ROUTINES = {
+  rtn_morning_stretch: { routine_id:'rtn_morning_stretch', name:'The Morning Stretch',
+    bands:{ EARLY:['STRETCH','SWAY'], MIDDLE:['STRETCH','SWAY','HOP'], OLDER:['STRETCH','SWAY','HOP','SPIN'] },
+    captain:'Copy me if you like \u2014 or just watch. Your lion is doing the work!' },
+  rtn_lion_shuffle:    { routine_id:'rtn_lion_shuffle', name:'The Lion Shuffle',
+    bands:{ EARLY:['HOP','HOP'], MIDDLE:['HOP','SPIN','HOP'], OLDER:['HOP','SPIN','POUNCE','HOP'] },
+    captain:'Feet ready? Paws ready? Off we go!' },
+  rtn_big_finish:      { routine_id:'rtn_big_finish', name:'The Big Finish',
+    bands:{ EARLY:['BIG_FINISH'], MIDDLE:['SWAY','BIG_FINISH'], OLDER:['SWAY','POUNCE','BIG_FINISH'] },
+    captain:'Everything you have got \u2014 and then a bow.' }
+};
+function bandOf(store, session_id){
+  const ses = store.state.sessions[session_id];
+  return store.state.subjects?.[ses.subject_id]?.band ?? 'MIDDLE';
+}
+function key(p){ return `${p}:arena`; }
+function state(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  return store.state.arena?.[key(ses.player_id)] ?? null;
+}
+function emit(store, player_id, rec){ store.emit('ARENA_EVENT', 'arena', player_id, { key:key(player_id), rec }); }
+function atFloor(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  if (ses.zone_id !== 'zon_movement_arena') throw new Error('WRONG_ZONE_FOR_ARENA');
+  if (position(store, session_id) !== 'spot_arena_floor') throw new Error('TOO_FAR_AWAY: step onto the arena floor');
+  return ses;
+}
+function offer(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const band = bandOf(store, session_id);
+  return Object.values(ROUTINES).map(r=>({ routine_id:r.routine_id, name:r.name,
+    moves:r.bands[band] ?? r.bands.MIDDLE, length:(r.bands[band] ?? r.bands.MIDDLE).length }));
+}
+function start(store, session_id, routine_id){
+  const ses = atFloor(store, session_id);
+  const r = ROUTINES[routine_id]; if (!r) throw new Error('UNKNOWN_ROUTINE');
+  const cur = state(store, session_id);
+  if (cur && !cur.done) throw new Error('ROUTINE_ALREADY_RUNNING');
+  const moves = r.bands[bandOf(store, session_id)] ?? r.bands.MIDDLE;
+  emit(store, ses.player_id, { routine_id, moves, step:0, done:false });
+  return { routine:r.name, captain:r.captain, first: MOVE_WORDS[moves[0]], moves_total:moves.length,
+    note:'Take as long as you like. Nothing here is timed.' };
+}
+// The child answers one move at a time, at whatever pace they choose. A wrong
+// move is not a failure: Captain simply asks again, warmly, forever if needed.
+function perform(store, session_id, move){
+  const ses = atFloor(store, session_id);
+  const cur = state(store, session_id);
+  if (!cur || cur.done) throw new Error('NO_ROUTINE_RUNNING');
+  if (!MOVES.includes(move)) throw new Error('UNKNOWN_MOVE');
+  const expected = cur.moves[cur.step];
+  if (move !== expected){
+    return { matched:false, again:true, expected_word: MOVE_WORDS[expected],
+      captain:`Nearly! Try ${MOVE_WORDS[expected]} with me.`, penalty:null, step:cur.step };
+  }
+  const step = cur.step + 1;
+  const done = step >= cur.moves.length;
+  emit(store, ses.player_id, { ...cur, step, done });
+  if (!done) return { matched:true, next_word: MOVE_WORDS[cur.moves[step]], step, of:cur.moves.length };
+  // One badge, ever. Zero stars. No score, no time, nothing measured.
+  store.emit('PROGRESS_GRANTED', ses.player_id, 'system', { player_id:ses.player_id,
+    grant_id:`grant_${ses.player_id}_arena_first_routine`, stars:0, badge:'moved_together' });
+  return { matched:true, routine_complete:true,
+    captain:'HA! Look at us. That is exactly how it is done.',
+    measured:null, score:null, time:null,
+    note:'Lion Land did not time you, count anything, or compare you to anyone.' };
+}
+function stop(store, session_id){ // leaving mid-routine costs nothing at all
+  const ses = assertPlayable(store, session_id);
+  const cur = state(store, session_id);
+  if (!cur || cur.done) return { stopped:false };
+  emit(store, ses.player_id, { ...cur, done:true, abandoned:true });
+  return { stopped:true, captain:'Good stopping. Stopping when you want to is part of it.' };
+}
+module.exports = { MOVES, MOVE_WORDS, ROUTINES, offer, start, perform, stop, state, bandOf };
+
+};
+__m["src/core/tower.js"] = function(module, exports, require){
+// F-014 — THE KNOWLEDGE TOWER. A vertical mystery, not an educational room.
+//
+// BINDING RULE (Founder): the child climbs because they want to know what is at
+// the top. Learning is what happens on the way.
+//
+// THE ARCHITECTURE MOVES. Each landing is sealed until its mechanism turns, so
+// climbing is a physical act, not a menu. Crucially, EVERY floor has more than
+// one way through: turn the mechanism, answer the echo, or find what the floor
+// hides. A wrong answer NEVER blocks and never shames — it moves the tower into
+// a different configuration, which opens a different route and a different
+// discovery. Being wrong is how you find the hidden stair.
+'use strict';
+const { assertPlayable } = require('./session');
+const { position } = require('./movement');
+
+const FLOORS = {
+  f_hall: { floor_id:'f_hall', level:0, spot:'spot_tower_hall', name:'The Turning Hall',
+    sealed:false, blend:['STORY','LOGIC'], captain:'Nobody has been to the top in a long while. Shall we?' },
+  f_gears: { floor_id:'f_gears', level:1, spot:'spot_gears', name:'The Floor of Gears',
+    blend:['MATHS','LOGIC'],
+    mechanism:{ id:'mech_gears', prompt:'Three brass gears. The big one turns once for every FOUR turns of the small one. Turn the small one twelve times \u2014 how many times does the big one go round?',
+      options:['1','3','4','12'], answer:'3',
+      right:'The gears lock into place with a deep clunk and the ceiling opens.',
+      wrong:'The gears slip into a different arrangement \u2014 and a narrow gap grinds open behind them.' },
+    riddle:{ id:'rid_gears', prompt:'I have teeth but never eat, I turn but never walk. What am I?', options:['A gear','A lion','A river'], answer:'A gear' },
+    hides:{ id:'hid_gears', what:'a brass key shaped like a paw', leads_to:'spot_hidden_stair' },
+    artifact:{ artifact_id:'art_gear_tooth', name:'A single brass tooth', line:'Warm, worn smooth. Somebody carried this for years.' },
+    captain:'Listen \u2014 the whole tower is one machine. This floor is its heart.' },
+  f_maps: { floor_id:'f_maps', level:2, spot:'spot_maps', name:'The Room of Old Maps',
+    blend:['GEOGRAPHY','STORY'],
+    mechanism:{ id:'mech_maps', prompt:'The great wall map has one island drawn twice, in two different seas. Which sea is the LIE?',
+      options:['The northern sea','The eastern sea','Neither \u2014 the island moved'], answer:'Neither \u2014 the island moved',
+      right:'The map slides aside. Behind it: stairs, and a draught that smells of salt.',
+      wrong:'The map rolls itself up with a snap, revealing a older map beneath \u2014 and a different way on.' },
+    riddle:{ id:'rid_maps', prompt:'Which way does a compass point when it is lying on its back?', options:['North','Still north','Down'], answer:'Still north' },
+    hides:{ id:'hid_maps', what:'a map with your own harbour inked in a stranger\u2019s hand', leads_to:'spot_echoes' },
+    artifact:{ artifact_id:'art_torn_map', name:'A torn map corner', line:'The coastline matches Adventure Harbor. Older, though. Much older.' },
+    captain:'Someone mapped our harbour before we did. That is a good mystery.' },
+  f_echoes: { floor_id:'f_echoes', level:3, spot:'spot_echoes', name:'The Hall of Echoes',
+    blend:['LANGUAGE','LOGIC'],
+    mechanism:{ id:'mech_echoes', prompt:'The hall repeats the LAST word you say. To open the door you must say a sentence whose last word is its own echo. Choose one:',
+      options:['"Open the door door"','"Echo"','"Say nothing"'], answer:'"Echo"',
+      right:'The word comes back doubled and the door swings wide.',
+      wrong:'The hall swallows the words and hums instead \u2014 the hum shakes dust off a hatch in the floor.' },
+    riddle:{ id:'rid_echoes', prompt:'I speak only when spoken to, and only your own words. What am I?', options:['An echo','A friend','A book'], answer:'An echo' },
+    hides:{ id:'hid_echoes', what:'a hatch under the dust', leads_to:'spot_prisms' },
+    artifact:{ artifact_id:'art_echo_shell', name:'A listening shell', line:'Hold it up and you hear this room, even when you have left it.' },
+    captain:'Careful what you call up here. It answers.' },
+  f_prisms: { floor_id:'f_prisms', level:4, spot:'spot_prisms', name:'The Prism Gallery',
+    blend:['SCIENCE','MATHS'],
+    mechanism:{ id:'mech_prisms', prompt:'Five prisms, one beam. To light the stair you must send the beam through the prisms in the order of the colours it makes. Which colour comes FIRST?',
+      options:['Red','Green','Violet'], answer:'Red',
+      right:'The beam bends through all five and paints a staircase of light.',
+      wrong:'The beam scatters wildly \u2014 and where it strikes the wall, a door you had not seen glows around its edges.',
+      truth:'SIMPLIFIED_MODEL: a children\u2019s picture of light and colour, not a reviewed physics simulation.' },
+    riddle:{ id:'rid_prisms', prompt:'What do you get if you send white light through glass just so?', options:['All the colours','No colours','A shadow'], answer:'All the colours' },
+    hides:{ id:'hid_prisms', what:'a glass lens with a lion etched in it', leads_to:'spot_observatory' },
+    artifact:{ artifact_id:'art_lion_lens', name:'A lion-etched lens', line:'Look through it and everything gains a faint gold edge.' },
+    captain:'The Wonder Lab would love this floor. Do not tell them.' },
+  f_observatory: { floor_id:'f_observatory', level:5, spot:'spot_observatory', name:'The Observatory',
+    blend:['SCIENCE','STORY'], summit:true,
+    artifact:{ artifact_id:'art_orrery_key', name:'The orrery key', line:'Small, heavy, and it fits something enormous.' },
+    captain:'There it is. The whole sky in brass, and it has been waiting.' }
+};
+const ROUTES = ['MECHANISM','RIDDLE','DISCOVERY']; // three honest ways through every floor
+const ORDER = ['f_hall','f_gears','f_maps','f_echoes','f_prisms','f_observatory'];
+
+function key(p){ return `${p}:tower`; }
+function state(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  return store.state.tower?.[key(ses.player_id)] ??
+    // you walk in and the gear floor is right there; the tower seals from the
+    // SECOND floor up, so the first thing a child meets is a way on, not a wall.
+    { opened:['f_hall','f_gears'], artifacts:[], routes:{}, configuration:'ALIGNED', orrery:false };
+}
+function emit(store, player_id, rec){ store.emit('TOWER_EVENT', 'tower', player_id, { key:key(player_id), rec }); }
+function inTower(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  if (ses.zone_id !== 'zon_knowledge_tower') throw new Error('WRONG_ZONE_FOR_TOWER');
+  return ses;
+}
+function floorAt(spot){ return Object.values(FLOORS).find(f=>f.spot === spot) ?? null; }
+function opened(store, session_id, floor_id){ return state(store, session_id).opened.includes(floor_id); }
+
+// Standing on a sealed landing tells you so, physically, and offers every way on.
+function look(store, session_id){
+  const ses = inTower(store, session_id);
+  const spot = position(store, session_id);
+  if (spot === 'spot_hidden_stair'){
+    const st = state(store, session_id);
+    return { hidden_stair:true, usable: st.artifacts.includes('art_gear_tooth') || st.routes.f_gears === 'DISCOVERY',
+      line: 'A stair with no handrail, spiralling up inside the wall. It skips two floors entirely.' };
+  }
+  const f = floorAt(spot);
+  if (!f) throw new Error('NOT_A_LANDING');
+  const st = state(store, session_id);
+  if (!st.opened.includes(f.floor_id))
+    return { floor:f.name, sealed:true, line:'The landing is dark. The architecture above has not turned yet.',
+      captain:'Something down here moves something up there. Have a look around.' };
+  return { floor:f.name, sealed:false, blend:f.blend ?? [], captain:f.captain,
+    ways_on: f.summit ? [] : ROUTES,
+    mechanism: f.mechanism ? { prompt:f.mechanism.prompt, options:f.mechanism.options, truth:f.mechanism.truth ?? null } : null,
+    riddle: f.riddle ? { prompt:f.riddle.prompt, options:f.riddle.options } : null,
+    artifact_here: f.artifact && !st.artifacts.includes(f.artifact.artifact_id) ? 'something is here' : null };
+}
+// The mechanism. Right opens the way up. WRONG RECONFIGURES THE TOWER and opens
+// a different way — never a failure, never a penalty, never a retry counter.
+function turn(store, session_id, choice){
+  const ses = inTower(store, session_id);
+  const f = floorAt(position(store, session_id));
+  if (!f || !f.mechanism) throw new Error('NO_MECHANISM_HERE');
+  if (!opened(store, session_id, f.floor_id)) throw new Error('LANDING_SEALED');
+  if (!f.mechanism.options.includes(choice)) throw new Error('UNKNOWN_CHOICE');
+  const st = state(store, session_id);
+  const correct = choice === f.mechanism.answer;
+  const next = ORDER[ORDER.indexOf(f.floor_id) + 1];
+  if (correct){
+    emit(store, ses.player_id, { ...st, opened:[...new Set([...st.opened, next])],
+      routes:{ ...st.routes, [f.floor_id]:'MECHANISM' }, configuration:'ALIGNED' });
+    return { opened_way:'UP', line:f.mechanism.right, penalty:null, captain:f.captain };
+  }
+  // the tower moves instead
+  emit(store, ses.player_id, { ...st, configuration:'SHIFTED',
+    discovered:[...new Set([...(st.discovered ?? []), f.hides.id])] });
+  return { opened_way:'ELSEWHERE', line:f.mechanism.wrong, penalty:null, shame:null, retry_count:null,
+    now_visible:f.hides.what, captain:'Ha! Look what that did. I would never have found that on purpose.',
+    note:'Nothing was wrong here. The tower simply went another way.' };
+}
+// The riddle: a second honest route, same destination.
+function answerRiddle(store, session_id, choice){
+  const ses = inTower(store, session_id);
+  const f = floorAt(position(store, session_id));
+  if (!f || !f.riddle) throw new Error('NO_RIDDLE_HERE');
+  if (!opened(store, session_id, f.floor_id)) throw new Error('LANDING_SEALED');
+  const st = state(store, session_id);
+  if (choice !== f.riddle.answer)
+    return { correct:false, penalty:null, captain:'Say it again slowly. The tower is patient and so am I.' };
+  const next = ORDER[ORDER.indexOf(f.floor_id) + 1];
+  emit(store, ses.player_id, { ...st, opened:[...new Set([...st.opened, next])],
+    routes:{ ...st.routes, [f.floor_id]:'RIDDLE' } });
+  return { correct:true, opened_way:'UP', captain:'That is the one. Up we go.' };
+}
+// The third route: what the floor hides, found by looking rather than answering.
+function search(store, session_id){
+  const ses = inTower(store, session_id);
+  const f = floorAt(position(store, session_id));
+  if (!f || !f.hides) throw new Error('NOTHING_HIDDEN_HERE');
+  if (!opened(store, session_id, f.floor_id)) throw new Error('LANDING_SEALED');
+  const st = state(store, session_id);
+  const next = ORDER[ORDER.indexOf(f.floor_id) + 1];
+  emit(store, ses.player_id, { ...st, opened:[...new Set([...st.opened, next])],
+    routes:{ ...st.routes, [f.floor_id]:'DISCOVERY' },
+    discovered:[...new Set([...(st.discovered ?? []), f.hides.id])] });
+  return { found:f.hides.what, opened_way:'UP', leads_to:f.hides.leads_to,
+    captain:'You went looking instead of answering. That is its own kind of clever.' };
+}
+// Artifacts: one of each in the world, taken by being there. No grind, no stars.
+function take(store, session_id){
+  const ses = inTower(store, session_id);
+  const f = floorAt(position(store, session_id));
+  if (!f || !f.artifact) throw new Error('NOTHING_TO_TAKE_HERE');
+  if (!opened(store, session_id, f.floor_id)) throw new Error('LANDING_SEALED');
+  const st = state(store, session_id);
+  if (st.artifacts.includes(f.artifact.artifact_id)) return { already:true, artifact:f.artifact.name };
+  emit(store, ses.player_id, { ...st, artifacts:[...st.artifacts, f.artifact.artifact_id] });
+  return { artifact:f.artifact.artifact_id, name:f.artifact.name, line:f.artifact.line, stars:null };
+}
+// The summit. The reason to climb — and it answers none of the Founder mysteries.
+function wakeOrrery(store, session_id){
+  const ses = inTower(store, session_id);
+  if (position(store, session_id) !== 'spot_observatory') throw new Error('NOT_AT_THE_SUMMIT');
+  if (!opened(store, session_id, 'f_observatory')) throw new Error('LANDING_SEALED');
+  const st = state(store, session_id);
+  if (!st.artifacts.includes('art_orrery_key')) throw new Error('NO_KEY: something small and heavy is missing');
+  if (st.orrery) return { already:true };
+  emit(store, ses.player_id, { ...st, orrery:true });
+  store.emit('PROGRESS_GRANTED', ses.player_id, 'system', { player_id:ses.player_id,
+    grant_id:`grant_${ses.player_id}_tower_summit`, stars:0, badge:'climbed_the_tower' });
+  return { orrery:true, stars:null,
+    line:'The key turns. Brass planets lift, swing, and begin to move \u2014 the whole sky, wheeling slowly over your head, lit from inside.',
+    captain:'THAT is what was at the top. Worth the climb, little lion?',
+    note:'Nothing here explains the Starlight Door or the northern mist. Those are still theirs to keep.' };
+}
+function progress(store, session_id){
+  const st = state(store, session_id);
+  return { floors_opened:st.opened.length, of:ORDER.length, artifacts:st.artifacts.length,
+    routes_taken:st.routes, orrery:st.orrery, configuration:st.configuration };
+}
+module.exports = { FLOORS, ORDER, ROUTES, state, look, turn, answerRiddle, search, take, wakeOrrery, progress, opened };
 
 };
 __m["src/core/expression.js"] = function(module, exports, require){
@@ -3620,6 +3923,8 @@ globalThis.LionLand = {
   worldtime: __require('.', './src/core/worldtime.js'),
   ambient: __require('.', './src/core/ambient.js'),
   garden: __require('.', './src/core/garden.js'),
+  arena: __require('.', './src/core/arena.js'),
+  tower: __require('.', './src/core/tower.js'),
   expression: __require('.', './src/core/expression.js'),
   interaction: __require('.', './src/core/interaction.js'),
   langbridge: __require('.', './src/core/langbridge.js'),
@@ -3800,6 +4105,7 @@ function captainSays(text){
 
 /* ---------- spot geometry per zone scene ---------- */
 const SPOTXY = {
+  zon_knowledge_tower: { spot_tower_hall:[215,275], spot_gears:[120,245], spot_maps:[300,235], spot_echoes:[150,205], spot_prisms:[290,185], spot_observatory:[215,150], spot_hidden_stair:[70,215] },
   zon_movement_arena: { spot_arena_gate:[215,272], spot_arena_floor:[215,222], spot_arena_rings:[320,200] },
   zon_lion_gate:      { spot_arrival:[120,255], spot_gate:[215,235], spot_lantern:[300,248], spot_ledger:[60,232] },
   zon_captain_square: { spot_fountain:[215,262], spot_captain:[188,238], spot_cafe_door:[92,258], spot_mountain_path:[62,170], spot_globe_portal:[368,132], spot_stage_steps:[342,262], spot_telescope:[300,180] },
@@ -3851,6 +4157,13 @@ const SPOTACTIONS = {
   spot_arena_floor: [{label:'\u{1FA98} Beat the floor drum', run:"ui.useObject('obj_arena_drum','BEAT')"},
                      {label:'\u{1F981} Ask Captain for a routine', run:"ui.arenaOffer()"}],
   spot_arena_rings: [{label:'\u{1F6DF} Swing the rings', run:"ui.useObject('obj_arena_rings','SWING')"}],
+  spot_tower_hall:  [{label:'\u{1F50D} Look around', run:"ui.towerLook()"},{label:'Back to the Square', run:"ui.goZone('zon_captain_square')"}],
+  spot_gears:       [{label:'\u{2699} The gears', run:"ui.towerLook()"}],
+  spot_maps:        [{label:'\u{1F5FA} The old maps', run:"ui.towerLook()"}],
+  spot_echoes:      [{label:'\u{1F50A} The echoes', run:"ui.towerLook()"}],
+  spot_prisms:      [{label:'\u{1F308} The prisms', run:"ui.towerLook()"}],
+  spot_observatory: [{label:'\u{1F52D} The orrery', run:"ui.towerLook()"}],
+  spot_hidden_stair:[{label:'\u{1F573} The hidden stair', run:"ui.towerLook()"}],
   spot_arena_gate:  [{label:'Back to the Square', run:"ui.goZone('zon_captain_square')"}],
   spot_garden_gate: [],
   spot_well:        [{label:'\u{1FAA3} Draw cool water', run:"toast('You haul up a bucket of clear, cold water. A butterfly lands on the rim, approves, and leaves.')"}],
@@ -4215,6 +4528,13 @@ const ui = {
     try{ const r = L.garden.harvest(app.store, app.session_id, plot); app.gardenNote=r.line; app.celebrating=true; render(); setTimeout(()=>{app.celebrating=false; render();},1400); }
     catch(e){ toast(friendly(e)); }
   },
+  towerLook(){
+    try{ const v = L.tower.look(app.store, app.session_id); app.towerView = v; render(); toast(v.line || v.captain || v.floor); }
+    catch(e){ toast(friendly(e)); }
+  },
+  towerTurn(c){ try{ const r = L.tower.turn(app.store, app.session_id, c); toast(r.line); render(); }catch(e){ toast(friendly(e)); } },
+  towerSearch(){ try{ const r = L.tower.search(app.store, app.session_id); toast('You find '+r.found+'.'); render(); }catch(e){ toast(friendly(e)); } },
+  towerTake(){ try{ const r = L.tower.take(app.store, app.session_id); toast(r.already? 'Already yours.' : r.name+' \u2014 '+r.line); render(); }catch(e){ toast(friendly(e)); } },
   ringBell(){ toast('DONNNG! Gulls scatter, sailors wave, and somewhere a ship answers. \u{1F6A2}'); },
   expBoard(){
     try{

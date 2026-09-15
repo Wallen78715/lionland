@@ -172,6 +172,7 @@
    "name": "Knowledge Tower",
    "type": "LEARNING",
    "age_bands": [
+    "EARLY",
     "MIDDLE",
     "OLDER"
    ],
@@ -195,7 +196,7 @@
    "asset_ref": "placeholder:knowledge_tower",
    "mission_hooks": [],
    "event_hooks": [],
-   "state": "COMING_SOON"
+   "state": "OPEN"
   },
   {
    "zone_id": "zon_science_lab",

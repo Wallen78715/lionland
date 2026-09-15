@@ -8,6 +8,7 @@ const SPOTS = {
   zon_lion_cafe:      ['spot_door','spot_table','spot_drum'],
   zon_world_explorer: ['spot_globe','spot_map_table','spot_compass_rose'],
   zon_movement_arena: ['spot_arena_gate','spot_arena_floor','spot_arena_rings'],
+  zon_knowledge_tower: ['spot_tower_hall','spot_gears','spot_maps','spot_echoes','spot_prisms','spot_observatory','spot_hidden_stair'],
   zon_science_lab:    ['spot_lab_door','spot_prism','spot_machine'],
   zon_adventure_harbor: ['spot_docks','spot_pier','spot_bell','spot_berth'],
   zon_isle_whispers:    ['spot_shore','spot_tidepool','spot_stones'],
@@ -16,6 +17,15 @@ const SPOTS = {
 const VERBS = ['WALK','RUN','SIT','STOP'];
 // LL-F-002E §2 — spot adjacency per zone (node/path world; no fake continuous nav)
 const SPOT_GRAPH = {
+  zon_knowledge_tower: {
+    spot_tower_hall:['spot_gears','spot_hidden_stair'],
+    spot_gears:['spot_tower_hall','spot_maps'],
+    spot_maps:['spot_gears','spot_echoes'],
+    spot_echoes:['spot_maps','spot_prisms'],
+    spot_prisms:['spot_echoes','spot_observatory'],
+    spot_observatory:['spot_prisms'],
+    spot_hidden_stair:['spot_tower_hall','spot_echoes']
+  },
   zon_movement_arena: { spot_arena_gate:['spot_arena_floor','spot_arena_rings'], spot_arena_floor:['spot_arena_gate','spot_arena_rings'], spot_arena_rings:['spot_arena_gate','spot_arena_floor'] },
   zon_world_explorer: { spot_globe:['spot_map_table','spot_compass_rose'], spot_map_table:['spot_globe','spot_compass_rose'], spot_compass_rose:['spot_globe','spot_map_table'] },
   zon_captain_square: {

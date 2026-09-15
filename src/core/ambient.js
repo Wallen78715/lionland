@@ -3,6 +3,8 @@
 'use strict';
 const { phase, weather } = require('./worldtime');
 const REGISTRY = [
+  { ambient_id:'amb_tower_dust',   zone:'zon_knowledge_tower', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'dust turns slowly in the shaft light' },
+  { ambient_id:'amb_tower_ticking',zone:'zon_knowledge_tower', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'somewhere above, something is still ticking' },
   { ambient_id:'amb_arena_echo',     zone:'zon_movement_arena', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'your paw-steps echo off the high walls' },
   { ambient_id:'amb_arena_dust',     zone:'zon_movement_arena', phases:['DAY','EVENING'], hint:'chalk dust hangs in the light' },
   { ambient_id:'amb_gate_moths',     zone:'zon_lion_gate', phases:['EVENING','NIGHT'], hint:'moths circle the gate lantern' },
