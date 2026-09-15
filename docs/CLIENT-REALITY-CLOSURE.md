@@ -147,3 +147,39 @@ Campaign D adds the case a shared family tablet actually presents:
 Negative controls corrupt state deliberately — forged progress on a sibling, a
 client drifted onto another child's session, a report attributed to the wrong
 child — and each is required to be caught.
+
+| E — long quiet soak after a no-change interval | 2800 steps, two seeds, invariants after every step, **15/15 door coverage** | **clean** |
+
+## Closure evidence as it now stands
+
+| Campaign | Technique | Repairs made | Result |
+|---|---|---|---|
+| B | perceptual surface | none | clean (one false positive withdrawn) |
+| C | browser/runtime/degraded | none | clean (one finding declined as unrealistic) |
+| D | composed multi-child/multi-guardian concurrency | none | clean |
+| E | long quiet soak, coverage-directed | none | clean, 15/15 transitions |
+
+Four consecutive clean campaigns, four orthogonal techniques, and **no product
+repair in any of them**. The last product change was the Finding 17 repair.
+
+### What Campaign E fixed about soaking itself
+Campaign 10's soak covered 5 of 15 doors. This one is COVERAGE-DIRECTED: every
+sixth step classifies the live client and walks toward a transition that has not
+yet been opened, so length and breadth are proven together rather than length
+being mistaken for breadth. Two driver defects of my own were corrected on the
+way — a blind rotation that fired doors the client was not standing in front of,
+and a fallback that always took the first available door and so cycled
+world -> studio -> world forever, leaving `t_ended_to_studio` permanently shut.
+
+### Three fixture errors of mine in this campaign, all corrected against reality
+1. Stars were compared globally across a CHILD CHANGE, so a new child's zero
+   read as decay. Now tracked per child.
+2. A coverage threshold of 8/15 was asserted for the second seed with no
+   justification. Broad coverage is the first test's job; the second seed exists
+   to show the invariants are not one lucky sequence, and now says so.
+3. The blind door rotation described above.
+
+### What remains outside this closure
+CLIENT PERSISTENCE = NOT IMPLEMENTED / NOT CLAIMED / NOT AUDITED AT CLIENT LEVEL.
+Deferred to LL-MAX's Persistence Contract by Founder ruling, where it will get
+its own hostile client-level corruption programme before entering any candidate.
