@@ -42,3 +42,17 @@
   consecutive full runs afterwards. Recorded rather than averaged away; the two
   previously known flake sources (recursive gate-in-a-test, random port) remain
   fixed. No unexplained active nondeterminism is known at freeze time.
+- CENSUS FINDING (consolidation): src/core/wellbeing.js — the guardian daily
+  time policy — was proven by four batteries and was NOT in the engine bundle
+  and NOT called by the shipped client. A child could play past the guardian's
+  daily limit in the actual playable, because the control existed only in the
+  engine. Now bundled and called at three authoritative boundaries, with a
+  battery asserting that every safety-critical engine is reachable from the
+  client. This is the CREATED != PLAYABLE law applied to a safety control, and
+  it went unnoticed for twenty programmes because every battery tested the
+  engine directly and none asked whether a client could reach it.
+- Two modules remain classed "declared reachable but not client-facing":
+  characters.js (capability manifests, consumed by the motion pipeline) and
+  driver-fs.js (storage driver). Both are correctly architecture-only; the
+  census classifies by directory, which is a crude heuristic, and this is
+  recorded rather than tuned away.

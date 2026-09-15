@@ -558,6 +558,7 @@ const ui = {
     catch(e){ toast(friendly(e)); }
   },
   useObject(id, verb, args){
+    if (!ui.checkWellbeing()) return;
     try{
       const r = L.interact.interact(app.store, app.session_id, id, verb, args||{});
       if(r.world_response && r.world_response.line){
@@ -676,7 +677,19 @@ const ui = {
     }catch(e){ toast(friendly(e)); }
   },
   wish(){ toast('You toss a pebble... the fountain sparkles! \u2728'); },
+  checkWellbeing(){
+    try{
+      const r = L.wellbeing.checkTimePolicy(app.store, app.session_id);
+      if (r.action === 'ENDED_BY_TIME_POLICY'){
+        toast('That is today\u2019s time used up. The kingdom will be here tomorrow, exactly as you left it.');
+        render();
+        return false;
+      }
+      return true;
+    }catch(e){ return true; }
+  },
   goZone(zid){
+    if (!ui.checkWellbeing()) return;
     try{
       L.world.enterZone(app.store, app.session_id, zid);
       app.screen = zid==='zon_captain_square'?'square': zid==='zon_math_mountain'?'mountain': zid==='zon_world_explorer'?'explorer': zid==='zon_lion_cafe'?'cafe': zid==='zon_lion_gate'?'gate': zid==='zon_science_lab'?'lab': zid==='zon_adventure_harbor'?'harbor': zid==='zon_health_garden'?'garden':'square';
