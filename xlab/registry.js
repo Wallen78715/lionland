@@ -136,12 +136,23 @@ const CARDS = {
     non_claims:['nobody simulates anybody','characters learn nothing','the child is never part of this'] }
 };
 function card(id){ const c = CARDS[id]; if (!c) throw new Error('UNKNOWN_EXPERIMENT'); return c; }
+// A HELD experiment is complete on different terms: it was not built, so it has
+// no mutation targets and no performance budget to report. What it MUST carry is
+// a stated reason for the hold and explicit non-claims, so that "we did not build
+// this" can never be mistaken for "this works".
 function complete(id){
   const c = card(id);
+  if (c.state === 'HELD'){
+    const required = ['hypothesis','baseline','differentiator','hold_reason','non_claims','graduation_criteria'];
+    const missing = required.filter(k => c[k] == null || (Array.isArray(c[k]) && !c[k].length));
+    if (c.mutation_targets && c.mutation_targets.length)
+      missing.push('mutation_targets must be EMPTY on a held card: nothing was built to attack');
+    return { complete: missing.length === 0, missing, held:true };
+  }
   const required = ['hypothesis','baseline','differentiator','authority_touched','data_touched','safety_class',
     'test_oracle','negative_control','mutation_targets','performance_budget','rollback','failure_mode',
     'graduation_criteria','non_claims'];
   const missing = required.filter(k => c[k] == null || (Array.isArray(c[k]) && !c[k].length));
-  return { complete: missing.length === 0, missing };
+  return { complete: missing.length === 0, missing, held:false };
 }
 module.exports = { STATES, SAFETY_CLASSES, CARDS, card, complete };

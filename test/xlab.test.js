@@ -13,9 +13,21 @@ test('EXPERIMENT PROTOCOL: every card carries a baseline, a differentiator and a
     assert.deepEqual(c.missing, [], id+' card is incomplete');
     const card = registry.card(id);
     assert.ok(registry.SAFETY_CLASSES.includes(card.safety_class));
-    assert.ok(card.negative_control.length > 20, id+' must name a control that separates the mechanism from coincidence');
     assert.ok(card.non_claims.length >= 2, id+' must say what it is NOT');
+    if (card.state === 'HELD'){
+      // a held card is judged on different terms: it must say WHY it is held and
+      // must claim no attacks, so "not built" can never read as "works"
+      assert.equal(c.held, true);
+      assert.ok(card.hold_reason.length > 30, id+' must state why it is held');
+      assert.deepEqual(card.mutation_targets, [], id+' claims no attacks because nothing was built');
+    } else {
+      assert.ok(card.negative_control.length > 20, id+' must name a control that separates the mechanism from coincidence');
+      assert.ok(card.mutation_targets.length >= 2, id+' must name what will be attacked');
+    }
   }
+  // and a built card can never masquerade as complete with an empty control
+  const built = Object.values(registry.CARDS).filter(c=>c.state !== 'HELD');
+  assert.ok(built.length >= 4, 'most experiments are built, not held');
   assert.throws(() => registry.card('xp_imaginary'), /UNKNOWN_EXPERIMENT/);
 });
 
