@@ -6,6 +6,7 @@
 'use strict';
 const crypto = require('node:crypto');
 const SAVE_VERSION = 2;
+const STORY_BINDING_VERSION = 1;
 const MIN_SUPPORTED = 1;
 const FAILURES = ['STORAGE_FULL','PERMISSION_DENIED','PARTIAL_WRITE','CORRUPT_CHECKSUM',
   'VERSION_TOO_OLD','VERSION_FROM_FUTURE','WRONG_USER','CLOUD_CONFLICT','INTERRUPTED'];
@@ -33,6 +34,19 @@ function seal(events){
       payload:{ ...ev.payload, session_id, state:'ENDED_AT_SAVE' } }));
   }
   return { sealed, sealed_sessions:[...open.keys()] };
+}
+// §44: a save that carries story state must name the graph version it was told
+// under. A newer graph may not silently reinterpret an old choice id.
+function bindStory(save, { work_id, graph_version, timeline_id }){
+  if (!work_id || graph_version == null || !timeline_id) throw new Error('INCOMPLETE_STORY_BINDING');
+  return { ...save, story:{ binding_version:STORY_BINDING_VERSION, work_id, graph_version, timeline_id } };
+}
+function checkStoryBinding(save, currentGraphVersion){
+  if (!save.story) return { ok:true, story:null };
+  if (save.story.graph_version !== currentGraphVersion)
+    return { ok:false, failure:'STORY_GRAPH_VERSION_MISMATCH',
+      message:'This telling was saved under a different version of the story. Lion Land will not reinterpret your choices.' };
+  return { ok:true, story:save.story };
 }
 function write(events, { platform_user, slot = 'auto', version = SAVE_VERSION }){
   if (!platform_user) throw new Error('WRONG_USER');
@@ -71,4 +85,4 @@ function resolveConflict(local, cloud){
     local:{ written_at:local.written_at }, cloud:{ written_at:cloud.written_at },
     note:'Lion Land never overwrites one world with another on its own.' };
 }
-module.exports = { SAVE_VERSION, MIN_SUPPORTED, FAILURES, write, read, resolveConflict, checksum, seal, MIGRATIONS };
+module.exports = { SAVE_VERSION, STORY_BINDING_VERSION, MIN_SUPPORTED, FAILURES, write, read, resolveConflict, checksum, seal, bindStory, checkStoryBinding, MIGRATIONS };
