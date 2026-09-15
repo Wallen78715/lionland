@@ -128,4 +128,14 @@ test('MALFORMED INPUT AT THE SCREEN IS REFUSED KINDLY, NOT CRASHED THROUGH', () 
     assert.ok(!/undefined|\[object Object\]|NaN/.test(t), 'broken message: '+t);
     assert.ok(!/[A-Z][A-Z_]{5,}/.test(t), 'an engine code reached a child: '+t);
   }
+  // FORCE an unmapped engine failure and prove the child still gets plain words.
+  // Without this, restoring the old "that did not work: "+message fallback was
+  // invisible, because nothing in the suite reached that branch.
+  // walking to a spot that does not exist reaches the TRUE fallback: no branch
+  // in friendly() names it, which is exactly the path that used to print the
+  // engine's own message to a child.
+  c.ui.walk('spot_definitely_not_a_place');
+  const unmapped = c.toasts[c.toasts.length-1];
+  assert.ok(!/[A-Z][A-Z_]{5,}/.test(unmapped), 'an unmapped error leaked a code: '+unmapped);
+  assert.ok(unmapped.length > 12 && /[a-z]/.test(unmapped), 'and still says something human: '+unmapped);
 });
