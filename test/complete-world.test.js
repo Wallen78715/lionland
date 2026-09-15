@@ -254,6 +254,42 @@ test('THE HOSTILE SESSION (§5): out-of-order, wrong-place, spam, interleaved sy
   store2.close();
 });
 
+test('TWO EXPLORERS, ONE FAMILY (§5): concurrent sessions never see each other\'s transient state', () => {
+  const dir = fs.mkdtempSync('/tmp/ll-family-');
+  const store = new Store(new FsDriver(dir));
+  const par = parentA.createParent(store);
+  const a = identity.createChildSubject(store, { displayName:'Nova', age:8 });
+  const b = identity.createChildSubject(store, { displayName:'Miro', age:6 });
+  parentA.linkParent(store, par, a.subject_id); parentA.linkParent(store, par, b.subject_id);
+  avatar.saveAvatarAuthorized(store, a.subject_id, a.player_id, { fur:'copper', mane:'star', outfit:'explorer', accessory:'none', expression:'brave' }, null);
+  avatar.saveAvatarAuthorized(store, b.subject_id, b.player_id, { fur:'sand', mane:'classic', outfit:'artist', accessory:'none', expression:'happy' }, null);
+  const eA = entry.enterLionLand(store, par, a.subject_id);
+  const eB = entry.enterLionLand(store, par, b.subject_id);
+  // A earns Coral and boards the ship
+  world.enterZone(store, eA.session_id, 'zon_lion_gate');
+  world.enterZone(store, eA.session_id, 'zon_captain_square', DAY);
+  world.enterZone(store, eA.session_id, 'zon_world_explorer');
+  mission.startMission(store, eA.session_id, 'msn_explorer_KE');
+  mission.answer(store, eA.session_id, 'msn_explorer_KE', 'Africa');
+  world.enterZone(store, eA.session_id, 'zon_adventure_harbor');
+  move.walkTo(store, eA.session_id, 'spot_pier');
+  discovery.attempt(store, eA.session_id, 'disc_coral', 'Africa');
+  exped.prepare(store, eA.session_id);
+  move.walkTo(store, eA.session_id, 'spot_docks'); move.walkTo(store, eA.session_id, 'spot_berth');
+  exped.boardShip(store, eA.session_id); travel.depart(store, eA.session_id);
+  assert.equal(travel.travelState(store, eA.session_id).state, 'IN_TRANSIT');
+  // B, meanwhile, is a landlubber: no travel record, no expedition, no Coral, no leak
+  assert.equal(travel.travelState(store, eB.session_id), null, 'B has no travel — A\'s voyage never leaks');
+  world.enterZone(store, eB.session_id, 'zon_lion_gate');
+  world.enterZone(store, eB.session_id, 'zon_captain_square', DAY);
+  assert.equal(exped.state(store, eB.session_id).status, 'INELIGIBLE');
+  assert.deepEqual(companions.present(store, eB.session_id), []);
+  assert.throws(() => world.enterZone(store, eB.session_id, 'zon_isle_whispers'), /arrive by ship/);
+  // and B's captain is B's: rhythm state per session
+  assert.equal(cap.captainState(store, eB.session_id).spot, 'spot_captain');
+  store.close();
+});
+
 test('SCALE SANITY (§6): the grand-tour log replays fast and stays small', () => {
   const T = globalThis.__TOUR__;
   const t0 = Date.now();
