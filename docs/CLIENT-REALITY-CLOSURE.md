@@ -239,3 +239,26 @@ demo). That is a Founder call about what the product claims.
 - **A hostile clock changes scenery and never permission.** Phase, weather and
   ambient life vary with time and gate nothing; every zone is enterable at every
   hour.
+
+| I — claim integrity | every claim the code makes about itself, checked against the shipped artifact | 8/9 upheld; the ninth is Finding 20, now marked as an OPEN DECISION rather than a false claim |
+
+### What Campaign I is for
+Finding 20 was not only a bypass — it was **a lie in a comment**. `wellbeing.js`
+asserted "client clocks never authoritative" while the shipped client injects no
+clock at all. A claim that does not match the artifact is a defect whether or not
+the behaviour beneath it is acceptable, and correcting it decides nothing about
+where time authority should live.
+
+The header now states what is TRUE: the engine accepts an injected clock, the
+client does not use one, the capability exists and is unused, and the decision is
+open and recorded. The census marks that claim `open_decision: FINDING-20`, so a
+broken claim can never pass silently but a known open question does not read as a
+failure either.
+
+### Fifth occurrence of one error class
+The census's first run reported "every social participant is synthetic" as
+BROKEN — because `npcs.js` contains the words `REAL_PLAYER` inside the comment
+that FORBIDS them. Calorie scan, claim census, creation fabric, Captain metrics,
+and now this: **a prohibition read as a violation, five times.** The census now
+strips comments through a shared `code()` helper, and prose is asserted
+separately where it matters.

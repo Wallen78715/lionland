@@ -1833,8 +1833,19 @@ module.exports = { playerOf, familyProfiles, returningSummary, enterLionLand };
 
 };
 __m["src/core/wellbeing.js"] = function(module, exports, require){
-// §042/§040/§041 — healthy-use architecture: server-side time policy with injected
-// clock (client clocks never authoritative), calm transitions, no endless-play design.
+// §042/§040/§041 — healthy-use architecture: time policy with an INJECTABLE
+// clock, calm transitions, no endless-play design.
+//
+// TRUTH CORRECTION (Finding 20). This header previously read "client clocks
+// never authoritative". That is what the ENGINE makes possible — the Store
+// accepts a clock — but it is NOT what the shipped client does: it constructs
+// its store with the default `() => Date.now()`, so in the demo runtime the
+// guardian's daily limit is measured by the child's own device and winding that
+// clock back extends play. The capability exists and is not used.
+//
+// Where time authority should live is an open Founder decision, recorded in
+// docs/FINDING-20-CLOCK-BYPASS.md. Until it is made, this file states what is
+// true rather than what was intended.
 'use strict';
 function minutesActive(store, session_id, now){
   const ses = store.state.sessions[session_id];
