@@ -10,6 +10,8 @@ const REGISTRY = [
   { ambient_id:'amb_cafe_steam',       zone:'zon_lion_cafe', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'steam curls from warm cups' },
   { ambient_id:'amb_mountain_leaves',  zone:'zon_math_mountain', phases:['DAY','EVENING'], hint:'leaves tumble along the trail' },
   { ambient_id:'amb_isle_breeze',      zone:'zon_isle_whispers', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'grass bends in the sea breeze' },
+  { ambient_id:'amb_garden_butterflies', zone:'zon_health_garden', phases:['MORNING','DAY'], hint:'butterflies loop between the orchard rings' },
+  { ambient_id:'amb_garden_crickets', zone:'zon_health_garden', phases:['EVENING','NIGHT'], hint:'crickets sing in the warm grass' },
   { ambient_id:'amb_lab_dust',         zone:'zon_science_lab', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'dust motes float in the light beam' }
 ];
 function ambientFor(zone_id, now = Date.now()){

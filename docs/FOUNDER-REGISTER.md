@@ -43,3 +43,10 @@ Land fiction referencing one journey, labeled as such.
 - Ship "The Wavesong": CANON.
 - "The Island of Whispers": CANON.
 - Harbor sub-areas (docks / pier / berth / bell): approved as built.
+
+## F-009 (LOGGED): v0.2.0 hold lifted by Founder instruction "Continue build"
+Post-002I hold released by the Founder. Builder continuation scope chosen under
+the deep-or-not-at-all precedent: THE HEALTH GARDEN as the next built zone.
+Boreas, the northern mist and the Starlight Door remain deliberately untouched
+(002G §24/§25) pending explicit directives. Garden mechanics ship as
+CREATIVE_PROPOSAL pending Founder ruling.

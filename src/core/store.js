@@ -14,7 +14,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, worldEvents:[] };
     for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
   }
   emit(type, subject, actor, payload, version = 1) { // §047 canonical events
@@ -61,7 +61,8 @@ const REDUCERS = {
   ZONE_OVERRIDE:   (s,e)=>{ s.zoneOverrides[e.payload.zone_id]={state:e.payload.state, provenance:e.payload.provenance, at:e.timestamp}; },
   TRAVEL_EVENT:    (s,e)=>{ if(e.payload.travel===null){ delete s.travel[e.payload.session_id]; } else { s.travel[e.payload.session_id]=e.payload.travel; } },
   DESTINATION_EVENT:(s,e)=>{ s.destinations[`${e.payload.player_id}:${e.payload.destination}`]={status:e.payload.status, at:e.timestamp}; },
-  EXPEDITION_EVENT:(s,e)=>{ s.expeditions[e.payload.key]={status:e.payload.status, at:e.timestamp}; }
+  EXPEDITION_EVENT:(s,e)=>{ s.expeditions[e.payload.key]={status:e.payload.status, at:e.timestamp}; },
+  GARDEN_EVENT:    (s,e)=>{ if(e.payload.rec===null){ delete s.garden[e.payload.key]; } else { s.garden[e.payload.key]=e.payload.rec; } }
 };
 
 module.exports = { Store };

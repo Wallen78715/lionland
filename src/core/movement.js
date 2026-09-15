@@ -9,7 +9,8 @@ const SPOTS = {
   zon_world_explorer: ['spot_globe'],
   zon_science_lab:    ['spot_lab_door','spot_prism','spot_machine'],
   zon_adventure_harbor: ['spot_docks','spot_pier','spot_bell','spot_berth'],
-  zon_isle_whispers:    ['spot_shore','spot_tidepool','spot_stones']
+  zon_isle_whispers:    ['spot_shore','spot_tidepool','spot_stones'],
+  zon_health_garden:    ['spot_garden_gate','spot_plots','spot_well']
 };
 const VERBS = ['WALK','RUN','SIT','STOP'];
 // LL-F-002E §2 — spot adjacency per zone (node/path world; no fake continuous nav)
@@ -28,7 +29,8 @@ const SPOT_GRAPH = {
   zon_lion_gate: { spot_arrival:['spot_gate'], spot_gate:['spot_arrival'] },
   zon_science_lab: { spot_lab_door:['spot_prism','spot_machine'], spot_prism:['spot_lab_door','spot_machine'], spot_machine:['spot_lab_door','spot_prism'] },
   zon_adventure_harbor: { spot_docks:['spot_pier','spot_bell','spot_berth'], spot_pier:['spot_docks'], spot_bell:['spot_docks'], spot_berth:['spot_docks'] },
-  zon_isle_whispers: { spot_shore:['spot_tidepool','spot_stones'], spot_tidepool:['spot_shore'], spot_stones:['spot_shore'] }
+  zon_isle_whispers: { spot_shore:['spot_tidepool','spot_stones'], spot_tidepool:['spot_shore'], spot_stones:['spot_shore'] },
+  zon_health_garden: { spot_garden_gate:['spot_plots','spot_well'], spot_plots:['spot_garden_gate','spot_well'], spot_well:['spot_garden_gate','spot_plots'] }
 };
 function route(zone_id, from, to){ // BFS over the spot graph — smallest correct routing
   const g = SPOT_GRAPH[zone_id];
