@@ -404,7 +404,7 @@
    "asset_ref": "placeholder:mission_hq",
    "mission_hooks": [],
    "event_hooks": [],
-   "state": "COMING_SOON"
+   "state": "OPEN"
   },
   {
    "zone_id": "zon_captain_stage",

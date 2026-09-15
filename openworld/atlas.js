@@ -45,7 +45,8 @@ const ZONE_CAPS = { // declared per built zone; anything absent is simply not of
   zon_knowledge_tower:['locomotion','camera','quest','story','safety','accessibility','persistence'],
   zon_creator_workshop:['locomotion','camera','quest','safety','accessibility','persistence'],
   zon_captain_stage:['locomotion','camera','social','story','safety','accessibility','persistence'],
-  zon_history_hall:['locomotion','camera','quest','story','safety','accessibility','persistence']
+  zon_history_hall:['locomotion','camera','quest','story','safety','accessibility','persistence'],
+  zon_mission_hq:['locomotion','camera','quest','story','safety','accessibility','persistence']
 };
 function canonZones(){
   const p = path.join(__dirname,'..','world','world-graph.json');

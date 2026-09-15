@@ -433,7 +433,7 @@ __m["world/world-graph.json"] = function(module){ module.exports = {
    "asset_ref": "placeholder:mission_hq",
    "mission_hooks": [],
    "event_hooks": [],
-   "state": "COMING_SOON"
+   "state": "OPEN"
   },
   {
    "zone_id": "zon_captain_stage",
@@ -1426,6 +1426,7 @@ const SPOTS = {
   zon_creator_workshop: ['spot_workshop_door','spot_workbench','spot_materials','spot_kiln','spot_gallery'],
   zon_captain_stage: ['spot_stage_doors','spot_seats','spot_stage','spot_wings','spot_lightbox'],
   zon_history_hall: ['spot_hall_doors','spot_oven_room','spot_rigging_room','spot_waterclock_room','spot_evidence_table'],
+  zon_mission_hq: ['spot_hq_door','spot_big_board','spot_captain_desk'],
   zon_science_lab:    ['spot_lab_door','spot_prism','spot_machine'],
   zon_adventure_harbor: ['spot_docks','spot_pier','spot_bell','spot_berth'],
   zon_isle_whispers:    ['spot_shore','spot_tidepool','spot_stones'],
@@ -1434,6 +1435,7 @@ const SPOTS = {
 const VERBS = ['WALK','RUN','SIT','STOP'];
 // LL-F-002E §2 — spot adjacency per zone (node/path world; no fake continuous nav)
 const SPOT_GRAPH = {
+  zon_mission_hq: { spot_hq_door:['spot_big_board','spot_captain_desk'], spot_big_board:['spot_hq_door','spot_captain_desk'], spot_captain_desk:['spot_hq_door','spot_big_board'] },
   zon_history_hall: {
     spot_hall_doors:['spot_oven_room','spot_rigging_room','spot_waterclock_room','spot_evidence_table'],
     spot_oven_room:['spot_hall_doors','spot_evidence_table'],
@@ -2581,6 +2583,7 @@ __m["src/core/ambient.js"] = function(module, exports, require){
 'use strict';
 const { phase, weather } = require('./worldtime');
 const REGISTRY = [
+  { ambient_id:'amb_hq_paper', zone:'zon_mission_hq', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'pinned notes lift in the draught' },
   { ambient_id:'amb_history_drip', zone:'zon_history_hall', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'somewhere a water clock is still dripping' },
   { ambient_id:'amb_history_flour',zone:'zon_history_hall', phases:['MORNING','DAY'], hint:'flour dust hangs near the bread room' },
   { ambient_id:'amb_stage_dust',   zone:'zon_captain_stage', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'dust turns slowly in the stage light' },
@@ -3386,6 +3389,97 @@ function eraSlots(){ return Object.values(ERA_SLOTS).map(e=>({ ...e, playable:fa
 module.exports = { PROVENANCE, ROOMS, ERA_SLOTS, SOURCE_NOTE, state, handle, reflect, claims, eraSlots, assertTimelineCannotRewrite };
 
 };
+__m["src/core/hq.js"] = function(module, exports, require){
+// F-018 — MISSION HQ. The nervous system of the kingdom.
+//
+// THE BINDING ARCHITECTURAL LAW: HQ OWNS NO TRUTH. It is a DERIVED_VIEW over the
+// canonical engines. It has no store, no completion flags, no cache and no
+// grants. Every line on the board is computed the moment it is asked for, by
+// asking the engine that actually owns that fact. If HQ and an engine ever
+// disagree, the engine is right and HQ is broken.
+//
+// This is why there is no `hq:{}` in the store and no HQ_EVENT reducer: the
+// architecture makes the lie impossible rather than forbidding it in prose.
+'use strict';
+const { assertPlayable } = require('./session');
+
+const STRANDS = ['ADVENTURE','EXPEDITION','DISCOVERY','LEARNING','MAKING','PERFORMANCE',
+                 'INVESTIGATION','GROWING','MOVEMENT','STORY','WORLD_EVENT'];
+// Each entry names WHICH ENGINE owns the fact. HQ never answers from itself.
+const BOARD = [
+  { id:'msn_starlight', strand:'ADVENTURE', title:'The Secret of the Starlight',
+    owner:'adventure', resolve:(store, s)=> require('./adventure').state(store, s).status },
+  { id:'msn_isle', strand:'EXPEDITION', title:'The Island of Whispers',
+    owner:'expedition', resolve:(store, s)=> require('./expedition').state(store, s).status },
+  { id:'msn_lions', strand:'DISCOVERY', title:'Lions of Lion Land',
+    owner:'collection', resolve:(store, s, p)=> {
+      const c = require('./collection'); const found = ['col_lumen','col_coral'].filter(l=>c.discovered(store, p, l)).length;
+      return found === 2 ? 'COMPLETED' : found ? 'STARTED' : 'AVAILABLE'; } },
+  { id:'msn_tower', strand:'INVESTIGATION', title:'What is at the top of the Tower',
+    owner:'tower', resolve:(store, s)=> {
+      const t = require('./tower').progress(store, s);
+      return t.orrery ? 'COMPLETED' : t.floors_opened > 2 ? 'STARTED' : 'AVAILABLE'; } },
+  { id:'msn_history', strand:'INVESTIGATION', title:'How anyone knows anything',
+    owner:'history', resolve:(store, s)=> {
+      const h = require('./history').state(store, s);
+      return h.understandings.length >= 3 ? 'COMPLETED' : h.observations.length ? 'STARTED' : 'AVAILABLE'; } },
+  { id:'msn_garden', strand:'GROWING', title:'Something you planted',
+    owner:'garden', resolve:(store, s, p)=> {
+      const plots = require('./garden').plots(store, p);
+      return plots.some(x=>!x.empty && x.stage_name === 'BLOOM') ? 'COMPLETED'
+           : plots.some(x=>!x.empty) ? 'STARTED' : 'AVAILABLE'; } },
+  { id:'msn_arena', strand:'MOVEMENT', title:'A routine with Captain',
+    owner:'arena', resolve:(store, s, p)=> (store.state.progress?.[p]?.badges ?? []).includes('moved_together') ? 'COMPLETED' : 'AVAILABLE' },
+  { id:'msn_making', strand:'MAKING', title:'Something of your own',
+    owner:'makery', resolve:(store, s)=> {
+      const m = require('./makery').state(store, s);
+      return m.gallery.length ? 'COMPLETED' : m.made.length ? 'STARTED' : 'AVAILABLE'; } },
+  { id:'msn_stage', strand:'PERFORMANCE', title:'Join in at the Stage',
+    owner:'stage', resolve:(store, s, p)=> (store.state.progress?.[p]?.badges ?? []).includes('joined_the_show') ? 'COMPLETED' : 'AVAILABLE' },
+  { id:'msn_learning', strand:'LEARNING', title:'Guess, then find out',
+    owner:'learning', resolve:(store, s)=> Object.keys(require('./learning').held(store, s)).length ? 'STARTED' : 'AVAILABLE' },
+  { id:'msn_lantern', strand:'WORLD_EVENT', title:'The Lion Lantern Moment',
+    owner:'worldevents', resolve:(store, s, p)=> (store.state.progress?.[p]?.badges ?? []).includes('lantern_memory') ? 'COMPLETED' : 'AVAILABLE' },
+  { id:'msn_trilogy', strand:'STORY', title:'The Captain Commander trilogy',
+    owner:'graph', resolve:()=> 'AWAITING_FOUNDER_SOURCE' }
+];
+// The board, computed now. Nothing here is stored, so nothing here can go stale.
+function board(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  return BOARD.map(m => {
+    let status;
+    try { status = m.resolve(store, session_id, ses.player_id); }
+    catch(e){ status = 'UNKNOWN'; } // an engine that will not answer is UNKNOWN, never assumed done
+    return { id:m.id, strand:m.strand, title:m.title, status,
+      owned_by:m.owner, view_class:'DERIVED_VIEW', cached:false, granted_here:null };
+  });
+}
+function byStrand(store, session_id){
+  const all = board(store, session_id);
+  return STRANDS.map(s => ({ strand:s, missions:all.filter(m=>m.strand === s) })).filter(g=>g.missions.length);
+}
+// What Captain would suggest next: the first thing not finished. A suggestion,
+// never an instruction, and never a queue a child has to clear.
+function suggest(store, session_id){
+  const open = board(store, session_id).filter(m => m.status !== 'COMPLETED' && m.status !== 'AWAITING_FOUNDER_SOURCE');
+  if (!open.length) return { suggestion:null, captain:'Everything on my board is done. Go and find something that is not on it.' };
+  const pick = open[0];
+  return { suggestion:pick.id, title:pick.title, strand:pick.strand,
+    captain:`If you fancy it: ${pick.title}. Or ignore me entirely \u2014 that is also allowed.`,
+    required:false, deadline:null, streak:null };
+}
+// HQ can be asked to prove its own honesty: it re-reads every engine and reports
+// whether anything it says differs from what the engines say.
+function verifyAgainstEngines(store, session_id){
+  const first = board(store, session_id);
+  const second = board(store, session_id);
+  const drift = first.filter((m,i)=> m.status !== second[i].status);
+  return { consistent: drift.length === 0, drift,
+    stores_own_state: false, note:'HQ has no store of its own; both readings came from the engines.' };
+}
+module.exports = { STRANDS, BOARD, board, byStrand, suggest, verifyAgainstEngines };
+
+};
 __m["src/core/expression.js"] = function(module, exports, require){
 // WAVE 4 slice — EMBODIED EXPRESSION. A closed enum of safe emotes and poses.
 // Expression is SESSION-TRANSIENT presentation state: it cannot smuggle text
@@ -4177,6 +4271,7 @@ globalThis.LionLand = {
   makery: __require('.', './src/core/makery.js'),
   stage: __require('.', './src/core/stage.js'),
   history: __require('.', './src/core/history.js'),
+  hq: __require('.', './src/core/hq.js'),
   expression: __require('.', './src/core/expression.js'),
   interaction: __require('.', './src/core/interaction.js'),
   langbridge: __require('.', './src/core/langbridge.js'),

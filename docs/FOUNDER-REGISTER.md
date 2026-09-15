@@ -142,3 +142,14 @@ NO FABRICATED HISTORY: this build supplies no researched era content. The
 exhibits are explicitly FICTIONAL_RECONSTRUCTIONS of everyday activities, and
 every specific-era slot is marked AWAITING_SOURCED_HISTORY pending Founder or
 expert supply — the same discipline used for the trilogy works.
+
+## F-018 (AUTHORIZED): MISSION HQ — THE ORCHESTRATION LAYER
+Founder: HQ is not the fifteenth room. It is the gameplay nervous system for the
+whole kingdom — Captain assignments, discoveries, expeditions, trilogy missions,
+mysteries, cooperative missions, learning adventures, world events, character
+missions and future regions — ALL RESOLVING AGAINST CANONICAL ENGINES RATHER
+THAN HQ OWNING THEIR TRUTH.
+BINDING ARCHITECTURAL LAW, enforced in code and by mutation: Mission HQ is a
+DERIVED_VIEW. It holds no completion state, caches nothing, grants nothing, and
+every line on its board is computed live by asking the engine that actually owns
+that fact. If HQ and an engine ever disagree, the engine is right.

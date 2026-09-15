@@ -12,6 +12,7 @@ const SPOTS = {
   zon_creator_workshop: ['spot_workshop_door','spot_workbench','spot_materials','spot_kiln','spot_gallery'],
   zon_captain_stage: ['spot_stage_doors','spot_seats','spot_stage','spot_wings','spot_lightbox'],
   zon_history_hall: ['spot_hall_doors','spot_oven_room','spot_rigging_room','spot_waterclock_room','spot_evidence_table'],
+  zon_mission_hq: ['spot_hq_door','spot_big_board','spot_captain_desk'],
   zon_science_lab:    ['spot_lab_door','spot_prism','spot_machine'],
   zon_adventure_harbor: ['spot_docks','spot_pier','spot_bell','spot_berth'],
   zon_isle_whispers:    ['spot_shore','spot_tidepool','spot_stones'],
@@ -20,6 +21,7 @@ const SPOTS = {
 const VERBS = ['WALK','RUN','SIT','STOP'];
 // LL-F-002E §2 — spot adjacency per zone (node/path world; no fake continuous nav)
 const SPOT_GRAPH = {
+  zon_mission_hq: { spot_hq_door:['spot_big_board','spot_captain_desk'], spot_big_board:['spot_hq_door','spot_captain_desk'], spot_captain_desk:['spot_hq_door','spot_big_board'] },
   zon_history_hall: {
     spot_hall_doors:['spot_oven_room','spot_rigging_room','spot_waterclock_room','spot_evidence_table'],
     spot_oven_room:['spot_hall_doors','spot_evidence_table'],

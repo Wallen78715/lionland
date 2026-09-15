@@ -3,6 +3,7 @@
 'use strict';
 const { phase, weather } = require('./worldtime');
 const REGISTRY = [
+  { ambient_id:'amb_hq_paper', zone:'zon_mission_hq', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'pinned notes lift in the draught' },
   { ambient_id:'amb_history_drip', zone:'zon_history_hall', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'somewhere a water clock is still dripping' },
   { ambient_id:'amb_history_flour',zone:'zon_history_hall', phases:['MORNING','DAY'], hint:'flour dust hangs near the bread room' },
   { ambient_id:'amb_stage_dust',   zone:'zon_captain_stage', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'dust turns slowly in the stage light' },

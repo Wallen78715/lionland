@@ -157,6 +157,7 @@ function captainSays(text){
 
 /* ---------- spot geometry per zone scene ---------- */
 const SPOTXY = {
+  zon_mission_hq: { spot_hq_door:[215,275], spot_big_board:[215,215], spot_captain_desk:[320,245] },
   zon_history_hall: { spot_hall_doors:[215,275], spot_oven_room:[105,235], spot_rigging_room:[215,205], spot_waterclock_room:[325,235], spot_evidence_table:[215,255] },
   zon_captain_stage: { spot_stage_doors:[215,278], spot_seats:[215,240], spot_stage:[215,185], spot_wings:[320,195], spot_lightbox:[350,240] },
   zon_creator_workshop: { spot_workshop_door:[215,275], spot_workbench:[215,222], spot_materials:[110,240], spot_kiln:[310,232], spot_gallery:[60,262] },
@@ -212,6 +213,9 @@ const SPOTACTIONS = {
   spot_arena_floor: [{label:'\u{1FA98} Beat the floor drum', run:"ui.useObject('obj_arena_drum','BEAT')"},
                      {label:'\u{1F981} Ask Captain for a routine', run:"ui.arenaOffer()"}],
   spot_arena_rings: [{label:'\u{1F6DF} Swing the rings', run:"ui.useObject('obj_arena_rings','SWING')"}],
+  spot_big_board:   [{label:'\u{1F4CB} Read the big board', run:"ui.hqBoard()"}],
+  spot_captain_desk:[{label:'\u{1F981} Ask Captain what next', run:"ui.hqSuggest()"}],
+  spot_hq_door:     [{label:'Back to the Square', run:"ui.goZone('zon_captain_square')"}],
   spot_oven_room:   [{label:'\u{1F33E} Handle the hand quern', run:"ui.hhHandle('h_quern')"},{label:'\u{1F525} Touch the clay oven', run:"ui.hhHandle('h_oven')"},{label:'\u{1F35E} Lift the loaf', run:"ui.hhHandle('h_loaf')"},{label:'\u{1F914} What do you notice?', run:"ui.hhReflect()"}],
   spot_rigging_room:[{label:'\u{1FAA2} Pull the rope', run:"ui.hhHandle('h_rope')"},{label:'\u2699 Try the pulley', run:"ui.hhHandle('h_pulley')"},{label:'\u{1F914} What do you notice?', run:"ui.hhReflect()"}],
   spot_waterclock_room:[{label:'\u{1F4A7} Watch the bowl drip', run:"ui.hhHandle('h_bowl')"},{label:'\u{1F50D} Read the scratched marks', run:"ui.hhHandle('h_marks')"},{label:'\u{1F914} What do you notice?', run:"ui.hhReflect()"}],
