@@ -12,3 +12,7 @@ D-006 Canonical directive: LL-MEGA-001 CANONICAL V2 (uploaded .docx, hash in
       programme/PROVENANCE.sha256) supersedes the earlier pasted V1. Normalized
       diff: single wording change in §095 (reviewer "challenges" vs "attacks").
       No architectural impact; build continues unchanged.
+D-007 RC1 superseded by RC2: clean-room restore proof exposed a harness defect —
+      census.js wrote a timestamped file into the tracked tree, dirtying any
+      verify run (gate RED on restored clones). Fix: census output path is now a
+      parameter; verify.sh writes census to /tmp. RC1 tag left intact, unshipped.

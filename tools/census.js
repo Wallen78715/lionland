@@ -20,5 +20,6 @@ const census = {
   file_hashes: Object.fromEntries(files.map(f=>[f, crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0,16)]))
 };
 fs.mkdirSync('evidence',{recursive:true});
-fs.writeFileSync('evidence/census.json', JSON.stringify(census,null,2));
+const out = process.argv[2] || 'evidence/census.json';
+fs.writeFileSync(out, JSON.stringify(census,null,2));
 console.log(JSON.stringify({head:census.head, dirty:census.dirty, files:census.file_count, modules:census.modules.length, tests:census.tests.length, zones:census.zones, capabilities:census.capabilities, stores:census.stores}, null, 2));
