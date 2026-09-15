@@ -30,3 +30,14 @@ purpose-minimized: display name + avatar + optional country flag only.
 Every governed action passes: authority check → policy evaluation → explicit
 safety state (§024, UNKNOWN representable) → evidence event (§048, minimized).
 Mandatory child-safety policy is non-overridable by any other subsystem (§074).
+
+## Systems added 002C–002H (consolidated at 002I)
+- collection/discovery: Liondex + opportunity engine (answers never leave the engine)
+- captain-presence: canonical position, derived knowledge, journeys (BFS-routed), daily rhythm
+- adventure: staged multi-zone stories; ZONE_OVERRIDE world consequences with provenance
+- travel/expedition: The Wavesong, session-transient transit, durable VISITED on true arrival only
+- companions: data-driven presence/voice/idle configs; zero lion-identity branching in engines
+- worldtime/ambient: pure cosmetic world rhythm (24-min day), mutation-proven to gate nothing
+- reality-bridge: AR/VR DEFERRED, location/camera OFF, frozen SAFE_ZONE_POLICY
+- Reducer invariant (002I): transient per-session stores (travel, captain) are deleted by the
+  SESSION_EVENT reducer when a session leaves ACTIVE — holds under full log replay.
