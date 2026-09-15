@@ -157,6 +157,7 @@ function captainSays(text){
 
 /* ---------- spot geometry per zone scene ---------- */
 const SPOTXY = {
+  zon_captain_stage: { spot_stage_doors:[215,278], spot_seats:[215,240], spot_stage:[215,185], spot_wings:[320,195], spot_lightbox:[350,240] },
   zon_creator_workshop: { spot_workshop_door:[215,275], spot_workbench:[215,222], spot_materials:[110,240], spot_kiln:[310,232], spot_gallery:[60,262] },
   zon_knowledge_tower: { spot_tower_hall:[215,275], spot_gears:[120,245], spot_maps:[300,235], spot_echoes:[150,205], spot_prisms:[290,185], spot_observatory:[215,150], spot_hidden_stair:[70,215] },
   zon_movement_arena: { spot_arena_gate:[215,272], spot_arena_floor:[215,222], spot_arena_rings:[320,200] },
@@ -210,6 +211,11 @@ const SPOTACTIONS = {
   spot_arena_floor: [{label:'\u{1FA98} Beat the floor drum', run:"ui.useObject('obj_arena_drum','BEAT')"},
                      {label:'\u{1F981} Ask Captain for a routine', run:"ui.arenaOffer()"}],
   spot_arena_rings: [{label:'\u{1F6DF} Swing the rings', run:"ui.useObject('obj_arena_rings','SWING')"}],
+  spot_seats:       [{label:'\u{1F3AD} What is on tonight?', run:"ui.stShowbill()"}],
+  spot_stage:       [{label:'\u{1F9CD} Step up and take a part', run:"ui.stStepUp()"},{label:'\u{1F3AC} Do your part', run:"ui.stPerform()"},{label:'Step down', run:"ui.stStepDown()"}],
+  spot_wings:       [{label:'\u{1FA9D} Pull the curtain rope', run:"ui.stHouse('PULL_THE_ROPE')"}],
+  spot_lightbox:    [{label:'\u{1F308} Change the gel', run:"ui.stHouse('CHANGE_THE_GEL')"}],
+  spot_stage_doors: [{label:'Back to the Square', run:"ui.goZone('zon_captain_square')"}],
   spot_materials:   [{label:'\u{1FAB5} Take river clay', run:"ui.mkGather('mat_clay')"},{label:'\u{1F33E} Take dry reeds', run:"ui.mkGather('mat_reed')"},{label:'\u{1F48E} Take sea glass', run:"ui.mkGather('mat_glass')"},{label:'\u{1F36F} Take honey wax', run:"ui.mkGather('mat_wax')"}],
   spot_workbench:   [{label:'\u{1F528} Combine what you are holding', run:"ui.mkCombine()"},{label:'\u{1F3A8} Build a picture', run:"ui.gPickSeed && ui.showTab('world')"}],
   spot_kiln:        [{label:'\u{1F525} Fire the kiln', run:"ui.mkFire()"}],

@@ -112,3 +112,20 @@ component set, closed title vocabulary, no free text, no uploads, no links,
 creation is never canon, ownership never crosses children. Carried from the
 Tower and Arena: an unexpected combination produces something delightful and
 labelled, never an error or a scolding. Content CREATIVE_PROPOSAL.
+
+## F-016 (AUTHORIZED by sequence): CAPTAIN STAGE — THE LIVE WORLD
+Third of the High Halls. A theatre where Captain hosts short shows and a child
+may step up and take part. Binding laws, carried forward and extended:
+- NO EVALUATION. Performing is never scored, rated, ranked or counted. The
+  audience reacts as a FEELING, never as a metric. There is no best performer.
+- NO FOMO. Every show is always available and repeatable; missing one costs
+  nothing. (Carried from the Lantern Moment.)
+- STOPPING IS PART OF IT. Stepping down mid-show is praised, never penalised.
+  (Carried from the Movement Arena.)
+- THE AUDIENCE IS PRETEND. Synthetic participants stay synthetic at the
+  authority boundary and are labelled in words a child reads.
+- CAPTAIN HOSTS, HE DOES NOT GRANT. No progression comes from his performing,
+  and his personality and authority are unchanged (no Founder escalation used).
+- WATCHING needs only play permission; TAKING PART alongside others respects the
+  guardian's social setting, because joining in is joining in.
+Content CREATIVE_PROPOSAL.
