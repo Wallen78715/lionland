@@ -568,7 +568,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, presence:{}, coop:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, presence:{}, coop:{}, held:{}, creations:{}, events2:{}, worldEvents:[] };
     for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
   }
   emit(type, subject, actor, payload, version = 1) { // §047 canonical events
@@ -595,7 +595,7 @@ const REDUCERS = {
   AVATAR_SAVED:    (s,e)=>{ if(e.payload.equip){ const av=s.avatars[e.payload.player_id]; if(av){ av.equipped=av.equipped||{}; av.equipped[e.payload.equip.slot]=e.payload.equip.asset_id; } return; } const prev=s.avatars[e.payload.player_id]; s.avatars[e.payload.player_id]={...e.payload, equipped: prev?.equipped ?? {}}; },
   SESSION_EVENT:   (s,e)=>{ const p=e.payload; const cur=s.sessions[p.session_id]||{}; s.sessions[p.session_id]={...cur,...p};
     // 002I invariant: transient state dies WITH its session — canonically, in replay too.
-    if (p.state && p.state !== 'ACTIVE'){ delete s.travel[p.session_id]; delete s.captain[p.session_id]; delete s.expressions[p.session_id]; delete s.presence[p.session_id]; delete s.coop[p.session_id]; } },
+    if (p.state && p.state !== 'ACTIVE'){ delete s.travel[p.session_id]; delete s.captain[p.session_id]; delete s.expressions[p.session_id]; delete s.presence[p.session_id]; delete s.coop[p.session_id]; delete s.held[p.session_id]; delete s.events2[p.session_id]; } },
   ZONE_ENTERED:    (s,e)=>{ const ses=s.sessions[e.payload.session_id]; if(ses){ ses.zone_id=e.payload.zone_id; ses.zone_history=[...(ses.zone_history||[]),e.payload.zone_id]; } },
   SOCIAL_EVENT:    (s,e)=>{ const k=e.payload.pair_key; s.social[k]={state:e.payload.state, updated:e.timestamp}; },
   MISSION_EVENT:   (s,e)=>{ const k=`${e.payload.player_id}:${e.payload.mission_id}`; const cur=s.missions[k]||{steps_done:[]}; s.missions[k]={...cur,...e.payload}; },
@@ -619,7 +619,10 @@ const REDUCERS = {
   GARDEN_EVENT:    (s,e)=>{ if(e.payload.rec===null){ delete s.garden[e.payload.key]; } else { s.garden[e.payload.key]=e.payload.rec; } },
   EXPRESSION_EVENT:(s,e)=>{ s.expressions[e.payload.session_id]=e.payload.rec; },
   PRESENCE_EVENT:  (s,e)=>{ if(e.payload.rec===null){ delete s.presence[e.payload.session_id]; } else { s.presence[e.payload.session_id]=e.payload.rec; } },
-  COOP_EVENT:      (s,e)=>{ s.coop[e.payload.session_id]=e.payload.rec; }
+  COOP_EVENT:      (s,e)=>{ s.coop[e.payload.session_id]=e.payload.rec; },
+  HELD_EVENT:      (s,e)=>{ if(e.payload.item_id===null){ delete s.held[e.payload.session_id]; } else { s.held[e.payload.session_id]=e.payload.item_id; } },
+  CREATION_EVENT:  (s,e)=>{ if(e.payload.rec===null){ delete s.creations[e.payload.key]; } else { s.creations[e.payload.key]=e.payload.rec; } },
+  WORLD_EVENT2:    (s,e)=>{ if(e.payload.rec===null){ delete s.events2[e.payload.session_id]; } else { s.events2[e.payload.session_id]=e.payload.rec; } }
 };
 
 module.exports = { Store };
@@ -2814,6 +2817,168 @@ function finish(store, session_id){
 module.exports = { PARTS, ACTIVITY, state, start, contribute, syntheticTurn, finish };
 
 };
+__m["src/core/inventory.js"] = function(module, exports, require){
+// WAVE 5 — INVENTORY & POSSESSIONS. Separates OWNERSHIP (durable) from EQUIP
+// (durable, one per slot) from HELD (session-transient). Items enter ONLY
+// through canonical grants — there is no mint API a client could reach.
+// No randomized acquisition, no real money: commerce seam documented, inert.
+'use strict';
+const { assertPlayable } = require('./session');
+const ITEMS = {
+  itm_shell_of_one_note:{ item_id:'itm_shell_of_one_note', name:'Shell of One Note', kind:'KEEPSAKE', from_badge:'shell_of_one_note', holdable:true,  line:'It sings one soft sea-note when you hold it.' },
+  itm_garden_basket:    { item_id:'itm_garden_basket',     name:'Garden Basket',     kind:'TOOL',     from_badge:'garden_grower',      holdable:true,  line:'A woven basket that smells faintly of sunfruit.' },
+  itm_band_ribbon:      { item_id:'itm_band_ribbon',       name:'Band Ribbon',       kind:'KEEPSAKE', from_badge:'made_music_together',holdable:false, line:'A ribbon from the day the caf\u00e9 made a song.' }
+};
+const COMMERCE = { status:'OFF', note:'Future commerce seam documented only: no store, no currency, no randomized acquisition, no real money. REAL_MONEY=OFF.' };
+// Ownership DERIVES from canonical badges: nothing to forge, nothing to duplicate.
+function owned(store, player_id){
+  const badges = store.state.progress?.[player_id]?.badges ?? [];
+  return Object.values(ITEMS).filter(i => badges.includes(i.from_badge));
+}
+function ownsItem(store, player_id, item_id){ return owned(store, player_id).some(i=>i.item_id===item_id); }
+function hold(store, session_id, item_id){
+  const ses = assertPlayable(store, session_id);
+  const it = ITEMS[item_id]; if (!it) throw new Error('UNKNOWN_ITEM');
+  if (!ownsItem(store, ses.player_id, item_id)) throw new Error('ITEM_NOT_OWNED'); // cross-child reach fails here
+  if (!it.holdable) throw new Error('ITEM_NOT_HOLDABLE');
+  store.emit('HELD_EVENT', item_id, session_id, { session_id, item_id });
+  return { holding:item_id, line:it.line };
+}
+function drop(store, session_id){
+  assertPlayable(store, session_id);
+  store.emit('HELD_EVENT', 'none', session_id, { session_id, item_id:null });
+  return { holding:null };
+}
+function held(store, session_id){ return store.state.held?.[session_id] ?? null; }
+module.exports = { ITEMS, COMMERCE, owned, ownsItem, hold, drop, held };
+
+};
+__m["src/core/workshop.js"] = function(module, exports, require){
+// WAVE 15 — CREATOR WORKSHOP. Bounded creation: the child arranges APPROVED
+// components on a small grid. No free text, no uploads, no links, no code —
+// a creation is a list of (component_id, x, y) triples and a title chosen
+// from an approved word list. Creation is DURABLE and OWNED; it is never canon.
+'use strict';
+const { assertPlayable } = require('./session');
+const { position } = require('./movement');
+const COMPONENTS = {
+  cmp_star:   { component_id:'cmp_star',   name:'Star',        glyph:'star' },
+  cmp_leaf:   { component_id:'cmp_leaf',   name:'Leaf',        glyph:'leaf' },
+  cmp_shell:  { component_id:'cmp_shell',  name:'Shell',       glyph:'shell' },
+  cmp_lantern:{ component_id:'cmp_lantern',name:'Lantern',     glyph:'lantern' },
+  cmp_flower: { component_id:'cmp_flower', name:'Flower',      glyph:'flower' },
+  cmp_pawprint:{component_id:'cmp_pawprint',name:'Paw Print',  glyph:'paw' }
+};
+// Approved title words: the child composes a name from a closed vocabulary.
+// This is why no arbitrary text (or PII) can ever live in a creation title.
+const TITLE_WORDS = ['Sunny','Starry','Brave','Quiet','Golden','Little','Wandering','Happy',
+                     'Garden','Harbor','Mountain','Island','Meadow','Lantern','Song','Dream'];
+const GRID = { w:5, h:4, max_pieces:12 };
+const STATUS = ['DRAFT','SAVED'];
+function key(p, id){ return `${p}:creation:${id}`; }
+function atBench(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  if (ses.zone_id !== 'zon_lion_cafe') throw new Error('WRONG_ZONE_FOR_WORKSHOP');
+  if (position(store, session_id) !== 'spot_table') throw new Error('TOO_FAR_AWAY: sit at the table');
+  return ses;
+}
+function validate(pieces, title_words){
+  if (!Array.isArray(pieces) || pieces.length === 0) throw new Error('EMPTY_CREATION');
+  if (pieces.length > GRID.max_pieces) throw new Error('TOO_MANY_PIECES');
+  for (const p of pieces){
+    if (!COMPONENTS[p.component_id]) throw new Error('UNKNOWN_COMPONENT'); // closed set: no injection surface
+    if (!Number.isInteger(p.x) || !Number.isInteger(p.y) || p.x<0 || p.y<0 || p.x>=GRID.w || p.y>=GRID.h) throw new Error('OFF_GRID');
+  }
+  if (!Array.isArray(title_words) || title_words.length < 1 || title_words.length > 3) throw new Error('BAD_TITLE_LENGTH');
+  for (const w of title_words) if (!TITLE_WORDS.includes(w)) throw new Error('UNKNOWN_TITLE_WORD'); // closed vocabulary: no free text, no PII
+  return true;
+}
+function save(store, session_id, { creation_id, pieces, title_words }){
+  const ses = atBench(store, session_id);
+  validate(pieces, title_words);
+  const id = creation_id ?? `cre_${ses.player_id}_${Object.keys(store.state.creations||{}).length+1}`;
+  const existing = store.state.creations?.[key(ses.player_id, id)];
+  if (existing && existing.owner !== ses.player_id) throw new Error('NOT_YOUR_CREATION');
+  store.emit('CREATION_EVENT', id, ses.player_id, { key:key(ses.player_id, id),
+    rec:{ creation_id:id, owner:ses.player_id, pieces, title: title_words.join(' '),
+          status:'SAVED', canon:false, visibility:'PRIVATE_TO_SELF' } });
+  return { saved:id, title:title_words.join(' '), canon:false,
+    note:'Yours to keep. Lion Land keeps its own stories separate \u2014 your creation stays yours.' };
+}
+function mine(store, player_id){
+  return Object.values(store.state.creations ?? {}).filter(c=>c.owner===player_id);
+}
+function remove(store, session_id, creation_id){
+  const ses = atBench(store, session_id);
+  const rec = store.state.creations?.[key(ses.player_id, creation_id)];
+  if (!rec) throw new Error('UNKNOWN_CREATION');
+  if (rec.owner !== ses.player_id) throw new Error('NOT_YOUR_CREATION');
+  store.emit('CREATION_EVENT', creation_id, ses.player_id, { key:key(ses.player_id, creation_id), rec:null });
+  return { deleted:creation_id };
+}
+module.exports = { COMPONENTS, TITLE_WORDS, GRID, STATUS, save, mine, remove, validate };
+
+};
+__m["src/core/worldevents.js"] = function(module, exports, require){
+// WAVE 14 — GOVERNED WORLD EVENTS, distinct from ambient decoration.
+// THE LION LANTERN MOMENT (name: CREATIVE_PROPOSAL). Anti-FOMO by design:
+// the event is ALWAYS AVAILABLE at its zone (no clock window, no countdown,
+// no "last chance"), repeatable forever, and grants nothing but a keepsake
+// memory that is idempotent. Missing it is impossible; that is the point.
+'use strict';
+const { assertPlayable } = require('./session');
+const { position } = require('./movement');
+const EVENTS = {
+  evt_lantern_moment: {
+    event_id:'evt_lantern_moment', title:'The Lion Lantern Moment', title_status:'CREATIVE_PROPOSAL',
+    type:'SCHEDULED_EVENT', scope:'zone', zone_id:'zon_captain_square', spot:'spot_stage_steps',
+    availability:'ALWAYS_AVAILABLE_NO_FOMO', repeatable:true,
+    host:'CANON_CHARACTER:captain',
+    invite:'Captain lifts a paper lantern. "Every lion who comes gets a light. Shall we?"',
+    beat:'You hold your lantern up. Captain counts \u2014 three, two, one \u2014 and every light lifts at once.',
+    close:'The lanterns drift over the square like slow gold fireflies. Captain says: "Same again whenever you like, little lion."'
+  }
+};
+function state(store, session_id){ return store.state.events2?.[session_id] ?? null; }
+function available(store, session_id){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state !== 'ACTIVE') return [];
+  return Object.values(EVENTS).filter(e => e.zone_id === ses.zone_id)
+    .map(e => ({ event_id:e.event_id, title:e.title, status:'AVAILABLE', no_fomo:true }));
+}
+function join(store, session_id, event_id){
+  const ses = assertPlayable(store, session_id);
+  const e = EVENTS[event_id]; if (!e) throw new Error('UNKNOWN_EVENT');
+  if (ses.zone_id !== e.zone_id) throw new Error('WRONG_ZONE_FOR_EVENT');
+  if (position(store, session_id) !== e.spot) throw new Error('TOO_FAR_AWAY: walk to the stage steps');
+  if (state(store, session_id)) throw new Error('ALREADY_IN_EVENT');
+  store.emit('WORLD_EVENT2', event_id, session_id, { session_id, rec:{ event_id, stage:'JOINED' } });
+  return { joined:e.title, invite:e.invite };
+}
+function participate(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const st = state(store, session_id);
+  if (!st) throw new Error('NOT_IN_EVENT');
+  const e = EVENTS[st.event_id];
+  store.emit('WORLD_EVENT2', st.event_id, session_id, { session_id, rec:{ ...st, stage:'PARTICIPATED' } });
+  return { beat:e.beat };
+}
+function leave(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const st = state(store, session_id);
+  if (!st) throw new Error('NOT_IN_EVENT');
+  const e = EVENTS[st.event_id];
+  const participated = st.stage === 'PARTICIPATED';
+  store.emit('WORLD_EVENT2', st.event_id, session_id, { session_id, rec:null }); // transient participation ends
+  if (participated){
+    store.emit('PROGRESS_GRANTED', ses.player_id, 'system', { player_id:ses.player_id,
+      grant_id:`grant_${ses.player_id}_lantern_memory`, stars:0, badge:'lantern_memory' }); // a memory, not a prize
+  }
+  return { left:true, participated, close: participated ? e.close : null };
+}
+module.exports = { EVENTS, available, join, participate, leave, state };
+
+};
 
 globalThis.LionLand = {
   Store: __require('.', './src/core/store.js').Store,
@@ -2857,6 +3022,9 @@ globalThis.LionLand = {
   presence: __require('.', './src/core/presence.js'),
   communication: __require('.', './src/core/communication.js'),
   coop: __require('.', './src/core/coop.js'),
+  inventory: __require('.', './src/core/inventory.js'),
+  workshop: __require('.', './src/core/workshop.js'),
+  worldevents: __require('.', './src/core/worldevents.js'),
   policy: {
     agebands: __require('.', './src/policy/agebands.js'),
     communication: __require('.', './src/policy/communication.js'),
