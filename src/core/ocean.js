@@ -30,12 +30,16 @@ const WAYPOINTS = {
     discovery:{ id:'dsc_reef_flotsam', name:'a float of green glass', provenance:'LION_LAND_STORY' } },
   wp_isle_approach:{ id:'wp_isle_approach', sees:'The island stands up out of the sea, closer than you expected.' }
 };
-function key(p){ return `${p}:ocean`; }
+// A VOYAGE DOES NOT OUTLIVE ITS SESSION. Ocean state is keyed by SESSION, exactly
+// as travel is, and dies with it through the 002I transient-death invariant.
+// Found in the Grand Kingdom Journey: it was keyed by player and survived, which
+// would have meant a child returning days later to a half-finished crossing.
+function key(session_id){ return session_id; }
 function state(store, session_id){
-  const ses = assertPlayable(store, session_id);
-  return store.state.ocean?.[key(ses.player_id)] ?? { route:null, sailed:[], found:[] };
+  assertPlayable(store, session_id);
+  return store.state.ocean?.[key(session_id)] ?? { route:null, sailed:[], found:[] };
 }
-function emit(store, player_id, rec){ store.emit('OCEAN_EVENT', 'ocean', player_id, { key:key(player_id), rec }); }
+function emit(store, session_id, rec){ store.emit('OCEAN_EVENT', 'ocean', session_id, { key:key(session_id), rec }); }
 function atSea(store, session_id){
   const ses = assertPlayable(store, session_id);
   const t = travel.travelState(store, session_id);
@@ -56,7 +60,7 @@ function setRoute(store, session_id, route_id, now = Date.now()){
   const r = SEA_ROUTES[route_id]; if (!r) throw new Error('UNKNOWN_SEA_ROUTE');
   const wx = worldtime.weather(now);
   if (r.weather_closed.includes(wx)) throw new Error('ROUTE_CLOSED_BY_WEATHER');
-  emit(store, ses.player_id, { ...state(store, session_id), route:route_id, sailed:[] });
+  emit(store, session_id, { ...state(store, session_id), route:route_id, sailed:[] });
   return { route:r.name, legs:r.waypoints.length, first:WAYPOINTS[r.waypoints[0]].sees,
     captain:'Good choice. Hold her steady and tell me what you see.' };
 }
@@ -70,7 +74,7 @@ function sail(store, session_id){
   if (!next) return { done:true, line:'The island is right there. You can make landfall whenever you like.' };
   const wp = WAYPOINTS[next];
   const found = wp.discovery && !st.found.includes(wp.discovery.id) ? wp.discovery : null;
-  emit(store, ses.player_id, { ...st, sailed:[...st.sailed, next],
+  emit(store, session_id, { ...st, sailed:[...st.sailed, next],
     found: found ? [...st.found, found.id] : st.found });
   return { waypoint:next, sees:wp.sees, legs_sailed:st.sailed.length + 1, of:r.waypoints.length,
     found: found ? { ...found, stars:null } : null,

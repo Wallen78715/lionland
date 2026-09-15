@@ -25,3 +25,15 @@
   without a recursive full-suite run. The live-server battery also now obtains a
   free port from the OS instead of guessing a random one. Five consecutive clean
   full runs after the fix; recorded here rather than averaged away.
+- F-023 composed-journey finding: ocean voyage state was keyed by PLAYER and
+  therefore survived session death — a child could have returned days later to a
+  half-finished crossing. It is now keyed by SESSION and dies with it through the
+  002I transient-death invariant. The hostile battery's matching assertion had
+  been passing by accident (it read a session key against a player-keyed store);
+  it now tests the real thing. Found only by walking the whole world in one
+  session, which is the argument for doing that after every few slices.
+- F-023 flake watch: one full-suite run reported a single failure that did not
+  reproduce in a per-battery scan or in five subsequent full runs. Recorded, not
+  averaged away. Known flake sources (recursive gate-in-a-test, random ports)
+  were fixed earlier; if this recurs the next step is per-battery temp-root
+  isolation.
