@@ -153,3 +153,14 @@ BINDING ARCHITECTURAL LAW, enforced in code and by mutation: Mission HQ is a
 DERIVED_VIEW. It holds no completion state, caches nothing, grants nothing, and
 every line on its board is computed live by asking the engine that actually owns
 that fact. If HQ and an engine ever disagree, the engine is right.
+
+## F-019 (AUTHORIZED): LL-OMEGA-002 — WORLD PLATFORM GOVERNANCE SLICE
+Outward expansion begins with its spine, not its surface. This slice builds the
+four laws everything later rests on, each enforced in code and by mutation:
+- §4  ONLY LION LAND MAY AUTHORIZE LION LAND. Other engines may create for it.
+- §5  AUTONOMOUS CREATION != AUTONOMOUS AUTHORITY.
+- §6  THE EXPANSION ENGINE OPTIMIZES THE WORLD, NOT THE CHILD.
+- §3  DEVICE CAPABILITY MAY CHANGE PRESENTATION, NEVER AUTHORITY.
+Regions, ocean, NPC society and transport are the NEXT slice; they are deferred
+deliberately so they are built on top of this governance rather than beside it.
+No Founder canon used. Trilogy and era slots remain AWAITING_FOUNDER_SOURCE.
