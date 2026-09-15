@@ -211,3 +211,31 @@ inline expression it targeted — and E's single-guard mutant remains equivalent
 because `enterZone` calls two independent session checks. Neither was a new
 finding; both were stale bookkeeping in the mutation script, now corrected. A
 mutation set is code too, and it rots against the product it attacks.
+
+| H — temporal adversarial | hostile clock against the daily limit, growth, phases | **FINDING 20** — the guardian daily limit runs on the device clock |
+
+### Finding 20 resets the streak
+A child 59 minutes into a 60-minute allowance who winds the device clock back
+keeps playing, with no limit ever reached. `checkTimePolicy` measures
+`now - started_at` from `store.clock()`, and the shipped client constructs its
+store without injecting one — so the guardian's control is measured by the
+child's own device.
+
+The wellbeing module's header says *"client clocks never authoritative"*. The
+ENGINE supports an injected clock; the CLIENT does not use it. **The capability
+exists and is not used — the same shape as the original wellbeing gap, one layer
+deeper.** Four campaigns of pressing buttons could not see it, because nothing
+before this one varied TIME.
+
+It is classified and NOT repaired: where time authority lives is a design
+decision with at least three defensible answers (a monotonic high-water mark in
+canon, a monotonic browser source, or accepting device time in a declared local
+demo). That is a Founder call about what the product claims.
+
+### What Campaign H also confirmed as genuine strengths
+- **Growth is care-driven, never clock-driven.** A year of clock change grows
+  nothing; only returning and watering does. The garden engine consults no clock
+  at all, asserted statically.
+- **A hostile clock changes scenery and never permission.** Phase, weather and
+  ambient life vary with time and gate nothing; every zone is enterable at every
+  hour.
