@@ -68,3 +68,26 @@ final zone that the loop never produced, and blamed the product. Expectations
 are now computed from the loop. This is the fourth fixture-premise error in this
 programme, and every one has been corrected against the system's real behaviour
 rather than by loosening a check.
+
+## Campaign A and Campaign B (post-Finding-17)
+
+| Campaign | Technique | Result |
+|---|---|---|
+| A — transition/authority coverage | classify the live client; record which doors a campaign opens | no product defect; **measured the soak at 5/15 declared transitions** |
+| B — perceptual surface | wrong-answer feedback, reduced-motion play, single-channel facts | **clean** — one suspected finding withdrawn as a false positive |
+
+### Campaign B nearly filed a phantom
+A static scan of the line where the Star Bridge's shake flag is set found no
+`toast(` on it, and the draft finding read: "a wrong answer produces no text at
+all". The behavioural probe, running the real client, showed the child is told
+"Not yet — have another look with Captain!" — the message is emitted earlier in
+the same handler.
+
+The heuristic was then narrowed to the enclosing handler and produced the SAME
+false positive a second time. It was removed rather than narrowed again, and the
+invariant is now verified by PLAYING with reduced motion switched on and
+requiring the sentences to arrive.
+
+**A STATIC PROXY CANNOT ANSWER A PERCEPTUAL QUESTION.** Campaign 9's real finding
+was proven by reading the render sites, but only because the absence was total.
+Where a channel might exist elsewhere in a handler, only behaviour can tell.
