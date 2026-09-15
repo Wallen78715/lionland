@@ -80,6 +80,25 @@ const CARDS = {
     failure_mode:'Unknown character or unknown fact refuses; an unresolved source is NO_SOURCE, never assumed.',
     graduation_criteria:'Counterfactual passes; firewall holds; memory proven bounded.',
     non_claims:['this is not a memory model','characters learn nothing on their own','nothing here profiles a child'] }
+  ,xp_captain: {
+    experiment_id:'xp_captain', title:'Embodied Captain Intelligence', order:5, state:'ATTACKED',
+    hypothesis:'If Captain decides what to offer from WHAT HE LEGITIMATELY KNOWS and WHAT THE WORLD CURRENTLY IS, he feels like someone who is actually there \u2014 without any model of the child.',
+    baseline:'A fixed line per zone, or a hint counter that fires after N failures.',
+    differentiator:'Captain offers the thing that is genuinely possible right now, and offers nothing he did not witness; the same child in the same place gets a different offer once the world changes.',
+    authority_touched:'NONE. He suggests. Every engine still decides.',
+    data_touched:'World state and his own bounded knowledge. NO child metrics of any kind.',
+    safety_class:'READS_CANON',
+    deterministic_core:'situation (world) \u2229 knowledge (xp_knowledge) -> bounded offer set. Pure.',
+    generative_surface:'none.',
+    test_oracle:'Every offer is possible in the world at that moment and justified by a known fact.',
+    negative_control:'A Captain who knows nothing offers only his generic greeting \u2014 proving offers come from knowledge, not from the child being present. And a STATIC proof that the module contains no attempt, failure, struggle, frustration or timing tracking.',
+    counterfactual_control:'The same child in the same spot, in two worlds differing only in whether a door is open, receives different offers \u2014 so the WORLD is driving the offer, not a profile of the player.',
+    mutation_targets:['offer without knowledge','Captain solves it','help escalates on repeated failure','offer becomes required','child is measured'],
+    performance_budget:'offer computed under 10ms.',
+    rollback:'delete xlab/captain.js.',
+    failure_mode:'No situation matched -> the generic greeting, never an invented task.',
+    graduation_criteria:'Counterfactual passes; static no-metrics proof passes; mutations killed.',
+    non_claims:['this is not adaptive difficulty','it does not detect struggling','it models no child'] }
 };
 function card(id){ const c = CARDS[id]; if (!c) throw new Error('UNKNOWN_EXPERIMENT'); return c; }
 function complete(id){
