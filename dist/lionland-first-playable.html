@@ -768,7 +768,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, presence:{}, coop:{}, held:{}, creations:{}, events2:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, presence:{}, coop:{}, held:{}, creations:{}, events2:{}, safetyReports:{}, quests:{}, predictions:{}, worldEvents:[] };
     // W29b hardening: a replay failure must not strand the writer lock. If the
     // log is corrupt we release ownership and rethrow, so the store stays
     // openable for inspection/repair instead of becoming permanently locked.
@@ -803,7 +803,7 @@ const REDUCERS = {
   AVATAR_SAVED:    (s,e)=>{ if(e.payload.equip){ const av=s.avatars[e.payload.player_id]; if(av){ av.equipped=av.equipped||{}; av.equipped[e.payload.equip.slot]=e.payload.equip.asset_id; } return; } const prev=s.avatars[e.payload.player_id]; s.avatars[e.payload.player_id]={...e.payload, equipped: prev?.equipped ?? {}}; },
   SESSION_EVENT:   (s,e)=>{ const p=e.payload; const cur=s.sessions[p.session_id]||{}; s.sessions[p.session_id]={...cur,...p};
     // 002I invariant: transient state dies WITH its session — canonically, in replay too.
-    if (p.state && p.state !== 'ACTIVE'){ delete s.travel[p.session_id]; delete s.captain[p.session_id]; delete s.expressions[p.session_id]; delete s.presence[p.session_id]; delete s.coop[p.session_id]; delete s.held[p.session_id]; delete s.events2[p.session_id]; } },
+    if (p.state && p.state !== 'ACTIVE'){ delete s.travel[p.session_id]; delete s.captain[p.session_id]; delete s.expressions[p.session_id]; delete s.presence[p.session_id]; delete s.coop[p.session_id]; delete s.held[p.session_id]; delete s.events2[p.session_id]; delete s.predictions[p.session_id]; } },
   ZONE_ENTERED:    (s,e)=>{ const ses=s.sessions[e.payload.session_id]; if(ses){ ses.zone_id=e.payload.zone_id; ses.zone_history=[...(ses.zone_history||[]),e.payload.zone_id]; } },
   SOCIAL_EVENT:    (s,e)=>{ const k=e.payload.pair_key; s.social[k]={state:e.payload.state, updated:e.timestamp}; },
   MISSION_EVENT:   (s,e)=>{ const k=`${e.payload.player_id}:${e.payload.mission_id}`; const cur=s.missions[k]||{steps_done:[]}; s.missions[k]={...cur,...e.payload}; },
@@ -830,7 +830,10 @@ const REDUCERS = {
   COOP_EVENT:      (s,e)=>{ s.coop[e.payload.session_id]=e.payload.rec; },
   HELD_EVENT:      (s,e)=>{ if(e.payload.item_id===null){ delete s.held[e.payload.session_id]; } else { s.held[e.payload.session_id]=e.payload.item_id; } },
   CREATION_EVENT:  (s,e)=>{ if(e.payload.rec===null){ delete s.creations[e.payload.key]; } else { s.creations[e.payload.key]=e.payload.rec; } },
-  WORLD_EVENT2:    (s,e)=>{ if(e.payload.rec===null){ delete s.events2[e.payload.session_id]; } else { s.events2[e.payload.session_id]=e.payload.rec; } }
+  WORLD_EVENT2:    (s,e)=>{ if(e.payload.rec===null){ delete s.events2[e.payload.session_id]; } else { s.events2[e.payload.session_id]=e.payload.rec; } },
+  SAFETY_REPORT:   (s,e)=>{ s.safetyReports[e.payload.report_id]=e.payload; },
+  QUEST_EVENT:     (s,e)=>{ if(e.payload.rec===null){ delete s.quests[e.payload.key]; } else { s.quests[e.payload.key]=e.payload.rec; } },
+  PREDICTION_EVENT:(s,e)=>{ s.predictions[e.payload.session_id]=e.payload.rec; }
 };
 
 module.exports = { Store };
@@ -972,6 +975,7 @@ function enterZone(store, session_id, zone_id, opts = {}) {
     if (req === 'expedition_arrival'){
       const t = store.state.travel?.[session_id];
       if (!t || t.state !== 'ARRIVED' || t.destination !== zone_id) throw new Error('ACCESS_REQUIREMENT_NOT_MET: arrive by ship'); // walking onto a deck is not authority
+      if (!t.disembarked){ try{ require('./travel').disembark(store, session_id); }catch(e){} } // stepping ashore is canonical, not cosmetic
     }
   }
   store.emit('ZONE_ENTERED', session_id, ses.player_id, { session_id, zone_id });
@@ -2396,12 +2400,21 @@ __m["src/core/travel.js"] = function(module, exports, require){
 const { position } = require('./movement');
 const { assertPlayable } = require('./session');
 
+// Generalized vehicle contract: a future vessel declares these fields and needs
+// no change to canonical travel authority.
+const VEHICLE_CONTRACT = ['vehicle_id','type','name','name_status','location','berth','availability',
+  'capacity','routes','interaction_capabilities','access_policy','deck_spots','presentation','state','version'];
+const DECK_SPOTS = ['deck_helm','deck_bow','deck_rail'];
+const DECK_ACTIONS = { STEER:'You hold the wheel. The Wavesong answers like a big patient animal.',
+  RING_BELL:'Clang! The sound rolls out over open water and comes back smaller.',
+  LOOK_HORIZON:'Far off: islands, a lighthouse, an unknown coast. Visible \u2014 not reachable.' };
 const VEHICLES = {
   veh_wavesong: {
     vehicle_id:'veh_wavesong', type:'harbor_ship', name:'The Wavesong', name_status:'FOUNDER_APPROVED_CANON',
     location:'zon_adventure_harbor', berth:'spot_berth', availability:'AVAILABLE',
     capacity:'PLAYER_PLUS_CHARACTERS', routes:['rt_isle_whispers'],
-    interaction_capabilities:['RING_BELL','LOOK_HORIZON','SET_BEARING'],
+    interaction_capabilities:['RING_BELL','LOOK_HORIZON','SET_BEARING','STEER'],
+    deck_spots:['deck_helm','deck_bow','deck_rail'],
     access_policy:'EXPEDITION_ELIGIBLE', presentation:'dev_svg_ship', state:'MOORED', version:1
   }
 };
@@ -2421,7 +2434,7 @@ function board(store, session_id, vehicle_id, route_id, eligibility){
   if (travelState(store, session_id)) throw new Error('ALREADY_TRAVELLING');
   if (!eligibility) throw new Error('BOARDING_NOT_AUTHORIZED'); // walking onto a visual deck is not authority (§4)
   emit(store, session_id, { vehicle_id, route_id, origin:r.origin, destination:r.destination,
-    state:'BOARDING', bearing_set:false });
+    passenger: ses.player_id, deck_spot:'deck_rail', state:'BOARDING', bearing_set:false, disembarked:false });
   return { state:'BOARDING', vehicle:v.name };
 }
 function depart(store, session_id){
@@ -2461,10 +2474,50 @@ function returnVoyage(store, session_id){ // §19 — return is architecture, no
   emit(store, session_id, null); // travel record closes; the harbor takes you back through the normal world
   return { state:'RETURNED', to:t.origin };
 }
+function aboard(store, session_id){ // deck view: derives entirely from travel state
+  const t = travelState(store, session_id);
+  if (!t || !['BOARDING','IN_TRANSIT'].includes(t.state)) return null;
+  const v = VEHICLES[t.vehicle_id];
+  return { vehicle:v.name, spot:t.deck_spot, spots:v.deck_spots,
+    actions: t.state === 'IN_TRANSIT' ? ['STEER','RING_BELL','LOOK_HORIZON'] : ['RING_BELL'] };
+}
+function moveOnDeck(store, session_id, deck_spot){
+  assertPlayable(store, session_id);
+  const t = travelState(store, session_id);
+  if (!t || !['BOARDING','IN_TRANSIT'].includes(t.state)) throw new Error('NOT_ABOARD');
+  if (!DECK_SPOTS.includes(deck_spot)) throw new Error('UNKNOWN_DECK_SPOT');
+  emit(store, session_id, { ...t, deck_spot });
+  return { deck_spot };
+}
+function deckAction(store, session_id, action){ // free play at sea: grants nothing
+  const ses = assertPlayable(store, session_id);
+  const t = travelState(store, session_id);
+  if (!t || t.state !== 'IN_TRANSIT') throw new Error('NOT_IN_TRANSIT');
+  if (!DECK_ACTIONS[action]) throw new Error('UNKNOWN_DECK_ACTION');
+  if (action === 'STEER' && t.deck_spot !== 'deck_helm') throw new Error('TOO_FAR_AWAY: walk to the wheel');
+  return { action, line: DECK_ACTIONS[action], reward:null };
+}
+function disembark(store, session_id){ // ARRIVED -> ashore; idempotent, passenger-bound
+  const ses = assertPlayable(store, session_id);
+  const t = travelState(store, session_id);
+  if (!t || t.state !== 'ARRIVED') throw new Error('NOT_ARRIVED');
+  if (t.passenger && t.passenger !== ses.player_id) throw new Error('WRONG_PASSENGER');
+  if (t.disembarked) return { disembarked:true, already:true };
+  emit(store, session_id, { ...t, disembarked:true, deck_spot:null });
+  return { disembarked:true, ashore:t.destination };
+}
+function vehicleView(store, session_id){ // the separated state the contract requires
+  const t = travelState(store, session_id);
+  if (!t) return null;
+  return { vehicle:t.vehicle_id, route:t.route_id, origin:t.origin, destination:t.destination,
+    passenger:t.passenger ?? null, session:session_id,
+    boarding: t.state === 'BOARDING', transit: t.state === 'IN_TRANSIT',
+    arrival_authority: t.state === 'ARRIVED', disembarked: !!t.disembarked };
+}
 function destinationStatus(store, player_id, destination){
   return store.state.destinations?.[`${player_id}:${destination}`]?.status ?? 'RUMORED';
 }
-module.exports = { VEHICLES, ROUTES, travelState, board, depart, setBearing, arrive, returnVoyage, destinationStatus };
+module.exports = { VEHICLES, ROUTES, VEHICLE_CONTRACT, DECK_SPOTS, DECK_ACTIONS, travelState, board, depart, setBearing, arrive, returnVoyage, destinationStatus, aboard, moveOnDeck, deckAction, disembark, vehicleView };
 
 };
 __m["src/core/expedition.js"] = function(module, exports, require){
@@ -2979,7 +3032,10 @@ function start(store, session_id){
   if (communication.tierOf(store, ses.subject_id) === 'OFF') throw new Error('SOCIAL_OFF'); // co-op is social
   if (!presence.isPresent(store, session_id)) throw new Error('NOT_IN_A_SOCIAL_VENUE');
   if (state(store, session_id)) throw new Error('ACTIVITY_ALREADY_RUNNING');
-  const ros = presence.roster(store, session_id);
+  // block bites here too: a lion the child blocked is not in the band at all
+  const socialGraph = require('./socialGraph');
+  const ros = presence.roster(store, session_id)
+    .filter(r => r.is_self || socialGraph.relationship(store, ses.player_id, r.participant_id) !== 'BLOCKED');
   store.emit('COOP_EVENT', 'act_cafe_band', session_id, { session_id,
     rec:{ activity_id:ACTIVITY.activity_id, participants: ros.map(r=>({ id:r.participant_id, cls:r.cls, name:r.displayName })), contributions:[], completed:false } });
   return { started:ACTIVITY.title, participants: ros.length,
@@ -3187,6 +3243,250 @@ function leave(store, session_id){
 module.exports = { EVENTS, available, join, participate, leave, state };
 
 };
+__m["src/core/safety.js"] = function(module, exports, require){
+// LL-METAVERSE-002 GAP D — SAFETY ENGINE & CHILD HELP PATHS.
+// Core distinction: an ordinary gameplay refusal is NOT a safety event. Forcing
+// "you're too far from the fountain" into a safety taxonomy would drown the real
+// signals. Every refusal is first CLASSIFIED by kind; only some kinds carry a
+// safety outcome at all.
+'use strict';
+const { assertPlayable } = require('./session');
+
+const OUTCOMES = ['ALLOWED','RESTRICTED','BLOCKED','REVIEW_REQUIRED','UNKNOWN'];
+const KINDS = ['GAMEPLAY_REFUSAL','POLICY_RESTRICTION','SAFETY_BLOCK','UNCERTAINTY','REVIEW_REQUIRED','TECHNICAL_FAILURE'];
+
+// Reason code -> { kind, outcome, why (child words), instead (what CAN I do) }.
+// "why" and "instead" never expose policy internals, evidence, or another
+// person's state. SILENCE IS NOT SAFETY: every entry answers both questions.
+const CLASSIFY = {
+  // --- ordinary play. No safety outcome: these are just the world's shape. ---
+  TOO_FAR_AWAY:            { kind:'GAMEPLAY_REFUSAL', outcome:null, why:'Your lion is standing too far away.', instead:'Pad over to it and try again!' },
+  UNKNOWN_SPOT_IN_ZONE:    { kind:'GAMEPLAY_REFUSAL', outcome:null, why:'There is no path to that spot from here.', instead:'Look for the glowing paw-prints \u2014 those are places you can go.' },
+  OBJECT_NOT_IN_THIS_ZONE: { kind:'GAMEPLAY_REFUSAL', outcome:null, why:'That thing is somewhere else in Lion Land.', instead:'Check the map to see where it lives.' },
+  VERB_NOT_SUPPORTED:      { kind:'GAMEPLAY_REFUSAL', outcome:null, why:'That does not work on this.', instead:'Try looking at it first \u2014 looking always works.' },
+  UNKNOWN_VERB:            { kind:'GAMEPLAY_REFUSAL', outcome:null, why:'Lions cannot do that here.', instead:'Walk, look, touch, or call Captain over.' },
+  ACCESS_REQUIREMENT_NOT_MET:{ kind:'GAMEPLAY_REFUSAL', outcome:null, why:'That place is not open to you yet.', instead:'Adventures open new doors \u2014 ask Captain what is next.' },
+  EXPEDITION_NOT_ELIGIBLE: { kind:'GAMEPLAY_REFUSAL', outcome:null, why:'The ship only sails for explorers who have been exploring.', instead:'Visit the great globe and learn about a country first.' },
+  // --- a grown-up decided. Named as a decision, never as the child's fault. ---
+  PLAY_NOT_PERMITTED:      { kind:'POLICY_RESTRICTION', outcome:'RESTRICTED', why:'Lion Land is having quiet time right now. A grown-up chose that.', instead:'Come back when your grown-up opens it again \u2014 everything you made is safe.' },
+  SOCIAL_OFF:              { kind:'POLICY_RESTRICTION', outcome:'RESTRICTED', why:'Playing with other lions is turned off right now.', instead:'You can still explore, garden, build and adventure.' },
+  TIER_EMOTES_ONLY:        { kind:'POLICY_RESTRICTION', outcome:'RESTRICTED', why:'Right now you can wave and cheer, but not send phrases.', instead:'Try an emote \u2014 lions understand a good cheer!' },
+  SESSION_NOT_ACTIVE:      { kind:'POLICY_RESTRICTION', outcome:'RESTRICTED', why:'This adventure has finished.', instead:'Ask a grown-up to start Lion Land again.' },
+  // --- a person was blocked. The child's own choice is honoured, quietly. ---
+  RELATIONSHIP_BLOCKED:    { kind:'SAFETY_BLOCK', outcome:'BLOCKED', why:'You blocked that lion, so messages do not go through.', instead:'You can unblock later if you change your mind. Nobody is told you blocked them.' },
+  // --- shapes that cannot carry meaning. Not the child's fault either. ---
+  UNKNOWN_EMOTE:           { kind:'GAMEPLAY_REFUSAL', outcome:null, why:'That is not one of the lion signals.', instead:'Pick a signal from the wheel \u2014 wave, cheer, laugh, dance.' },
+  UNKNOWN_PRESET:          { kind:'GAMEPLAY_REFUSAL', outcome:null, why:'That is not one of the phrases lions can say.', instead:'Open the phrase book and choose one.' },
+  UNKNOWN_MESSAGE_KIND:    { kind:'TECHNICAL_FAILURE', outcome:'UNKNOWN', why:'Something went wrong sending that.', instead:'Try again \u2014 and tell a grown-up if it keeps happening.' }
+};
+
+// DOUBT WITHHOLDS at the machine boundary: an unrecognised reason code is
+// UNKNOWN, never ALLOWED. But at the child boundary it must still SPEAK.
+function classify(reason_code){
+  const hit = CLASSIFY[reason_code];
+  if (hit) return { reason_code, ...hit };
+  return { reason_code, kind:'UNCERTAINTY', outcome:'UNKNOWN',
+    why:'Something stopped that, and Lion Land is not sure why.',
+    instead:'Try something else \u2014 and you can always tap Help.' };
+}
+function isSafetyRelevant(reason_code){ return classify(reason_code).outcome !== null; }
+
+// Child help surfaces -------------------------------------------------------
+function whyCantI(reason_code){
+  const c = classify(reason_code);
+  return { why:c.why, instead:c.instead, kind:c.kind, outcome:c.outcome };
+}
+const HELP_TOPICS = [
+  { topic_id:'hlp_block',  title:'A lion is bothering me', body:'You can block any lion. They will not be told. You can unblock whenever you like.', action:'BLOCK' },
+  { topic_id:'hlp_report', title:'Something felt wrong',   body:'You can tell us about it. A grown-up you trust is always the best first person to tell, too.', action:'REPORT' },
+  { topic_id:'hlp_stuck',  title:'I am stuck',             body:'Captain will walk you to the next thing. Nothing in Lion Land can be broken by trying.', action:'ASK_CAPTAIN' },
+  { topic_id:'hlp_quiet',  title:'I want it quieter',      body:'You can turn off other lions and just explore. Ask your grown-up to change it.', action:'PARENT' }
+];
+function help(){ return { topics: HELP_TOPICS,
+  note:'Lion Land never tells another lion that you asked for help.' }; }
+
+const REPORT_CATEGORIES = ['MEAN_MESSAGE','SCARY','SOMEONE_ASKED_PERSONAL_THINGS','SOMETHING_BROKEN','SOMETHING_ELSE'];
+// An honest report: recorded locally, acknowledged truthfully. There is no
+// external human review service wired to this build, so we say exactly that
+// and never imply police, parents or moderators have been notified.
+function report(store, session_id, { category, about_participant = null }){
+  const ses = assertPlayable(store, session_id);
+  if (!REPORT_CATEGORIES.includes(category)) throw new Error('UNKNOWN_REPORT_CATEGORY');
+  const report_id = `rep_${ses.player_id}_${Object.keys(store.state.safetyReports||{}).length+1}`;
+  store.emit('SAFETY_REPORT', report_id, ses.player_id, { report_id, player_id:ses.player_id,
+    category, about_participant, outcome:'REVIEW_REQUIRED',
+    external_handoff:'BLOCKED_EXTERNAL', delivered_externally:false });
+  return { report_id, outcome:'REVIEW_REQUIRED',
+    external_handoff:'BLOCKED_EXTERNAL', delivered_externally:false,
+    child_message:'Thank you for telling us. Lion Land wrote it down. Please tell a grown-up you trust as well \u2014 they can help in ways Lion Land cannot.',
+    truth_note:'No external moderation service exists in this build; nothing was sent anywhere.' };
+}
+function myReports(store, player_id){
+  return Object.values(store.state.safetyReports ?? {}).filter(r=>r.player_id===player_id);
+}
+module.exports = { OUTCOMES, KINDS, CLASSIFY, classify, UNMAPPED_PROBE:'__unmapped_probe__', isSafetyRelevant, whyCantI, help, HELP_TOPICS, report, myReports, REPORT_CATEGORIES };
+
+};
+__m["src/core/quest.js"] = function(module, exports, require){
+// LL-METAVERSE-002 GAP B — QUEST ENGINE 2.0. A reusable canonical quest graph
+// above individual content. The Secret of the Starlight is PROJECTED through
+// this engine (its 002E authority is untouched — no migration, no behaviour
+// change), and a clearly-labelled SYNTHETIC_FIXTURE quest proves the generic
+// machinery (prerequisites, branching, retry, evidence) without inventing canon.
+'use strict';
+const { assertPlayable } = require('./session');
+
+const QUESTS = {
+  qst_starlight: {
+    quest_id:'qst_starlight', title:'The Secret of the Starlight',
+    provenance:'FOUNDER_APPROVED_CANON', version:2, kind:'PROJECTED',
+    delegate:'adventure', // authority stays in the adventure engine
+    prerequisites:[{ type:'COLLECTION', lion_id:'col_lumen' }],
+    stages:['stg_flicker','stg_bridge','stg_wonderlab']
+  },
+  qst_fixture_paths: {
+    quest_id:'qst_fixture_paths', title:'Two Ways Round the Rock',
+    provenance:'SYNTHETIC_FIXTURE', version:1, kind:'NATIVE',
+    availability:'TEST_FIXTURE_ONLY', // never offered to a child
+    prerequisites:[{ type:'BADGE', badge:'first_explorer' }],
+    stages:{
+      s_start:  { stage_id:'s_start',  requires:[],          next:['s_left','s_right'] }, // a real branch
+      s_left:   { stage_id:'s_left',   requires:['s_start'], next:['s_end'] },
+      s_right:  { stage_id:'s_right',  requires:['s_start'], next:['s_end'] },
+      s_end:    { stage_id:'s_end',    requires:['s_left','s_right'], requires_any:true, next:[] }
+    },
+    entry:'s_start', terminal:'s_end',
+    reward:{ grant_suffix:'fixture_paths', stars:0, badge:null }
+  }
+};
+function key(p, q){ return `${p}:quest:${q}`; }
+function rec(store, player_id, quest_id){ return store.state.quests?.[key(player_id, quest_id)] ?? null; }
+
+function prerequisitesMet(store, ses, q){
+  for (const pre of q.prerequisites ?? []){
+    if (pre.type === 'COLLECTION'){
+      if (!require('./collection').discovered(store, ses.player_id, pre.lion_id)) return false;
+    } else if (pre.type === 'BADGE'){
+      if (!(store.state.progress?.[ses.player_id]?.badges ?? []).includes(pre.badge)) return false;
+    } else if (pre.type === 'QUEST'){
+      if (state(store, ses.session_id ?? null, pre.quest_id)?.status !== 'COMPLETED') return false;
+    } else return false; // unknown prerequisite type: doubt withholds
+  }
+  return true;
+}
+function state(store, session_id, quest_id){
+  const ses = assertPlayable(store, session_id);
+  const q = QUESTS[quest_id]; if (!q) throw new Error('UNKNOWN_QUEST');
+  if (q.kind === 'PROJECTED'){
+    // read-through projection: the delegate remains the single authority
+    const d = require('./'+q.delegate);
+    const s = d.state(store, session_id);
+    return { quest_id, title:q.title, provenance:q.provenance, version:q.version,
+      status:s.status, stage:s.stage ?? null, projected_from:q.delegate };
+  }
+  const r = rec(store, ses.player_id, quest_id);
+  const available = prerequisitesMet(store, ses, q);
+  return { quest_id, title:q.title, provenance:q.provenance, version:q.version,
+    status: r?.status ?? (available ? 'AVAILABLE' : 'LOCKED'),
+    stage: r?.stage ?? null, cleared: r?.cleared ?? [], attempts: r?.attempts ?? 0 };
+}
+function start(store, session_id, quest_id){
+  const ses = assertPlayable(store, session_id);
+  const q = QUESTS[quest_id]; if (!q) throw new Error('UNKNOWN_QUEST');
+  if (q.kind === 'PROJECTED') throw new Error('PROJECTED_QUEST_STARTS_VIA_DELEGATE');
+  if (!prerequisitesMet(store, ses, q)) throw new Error('PREREQUISITES_NOT_MET');
+  if (rec(store, ses.player_id, quest_id)) throw new Error('QUEST_ALREADY_STARTED');
+  emit(store, ses, quest_id, { status:'STARTED', stage:q.entry, cleared:[], attempts:0 });
+  return { started:quest_id, stage:q.entry };
+}
+function emit(store, ses, quest_id, r){
+  store.emit('QUEST_EVENT', quest_id, ses.player_id, { key:key(ses.player_id, quest_id), rec:r });
+}
+function stageAllowed(q, r, stage_id){
+  const st = q.stages[stage_id]; if (!st) return false;
+  if (st.requires.length === 0) return true;
+  return st.requires_any ? st.requires.some(x=>r.cleared.includes(x))
+                         : st.requires.every(x=>r.cleared.includes(x));
+}
+function clearStage(store, session_id, quest_id, stage_id, evidence){
+  const ses = assertPlayable(store, session_id);
+  const q = QUESTS[quest_id]; if (!q || q.kind !== 'NATIVE') throw new Error('UNKNOWN_QUEST');
+  const r = rec(store, ses.player_id, quest_id); if (!r || r.status !== 'STARTED') throw new Error('QUEST_NOT_STARTED');
+  if (!stageAllowed(q, r, stage_id)) throw new Error('STAGE_PREREQUISITES_NOT_MET'); // no stage skipping
+  if (r.cleared.includes(stage_id)) return { already:true, cleared:r.cleared };
+  if (!evidence || evidence.ok !== true){ // retry is free, completion is not
+    emit(store, ses, quest_id, { ...r, attempts:r.attempts+1 });
+    return { cleared:false, retry:true, attempts:r.attempts+1 };
+  }
+  const cleared = [...r.cleared, stage_id];
+  const done = stage_id === q.terminal;
+  emit(store, ses, quest_id, { ...r, stage: done ? q.terminal : stage_id, cleared, status: done ? 'COMPLETED' : 'STARTED' });
+  if (done){
+    store.emit('PROGRESS_GRANTED', ses.player_id, 'system', { player_id:ses.player_id,
+      grant_id:`grant_${ses.player_id}_${q.reward.grant_suffix}`, stars:q.reward.stars, badge:q.reward.badge });
+  }
+  return { cleared:true, stage_id, completed:done, path:cleared };
+}
+function catalogue(store, session_id){ // what a CHILD may see: fixtures never appear
+  return Object.values(QUESTS).filter(q=>q.availability !== 'TEST_FIXTURE_ONLY')
+    .map(q=>({ quest_id:q.quest_id, title:q.title, provenance:q.provenance,
+               status: state(store, session_id, q.quest_id).status }));
+}
+module.exports = { QUESTS, state, start, clearStage, catalogue, prerequisitesMet };
+
+};
+__m["src/core/learning.js"] = function(module, exports, require){
+// LL-METAVERSE-002 GAP A — LEARNING BY DOING. Not more quizzes: a PREDICT →
+// ACT → OBSERVE loop layered onto the surfaces that are already world actions.
+// Predictions are SESSION_TRANSIENT and grant NOTHING, right or wrong — being
+// wrong is how finding out works, and rewarding a guess would teach guessing.
+// NOTE: synthetic battery completion is NOT evidence of educational efficacy.
+// Nothing here diagnoses, measures a child, or leaves the device.
+'use strict';
+const { assertPlayable } = require('./session');
+
+const PREDICTIONS = {
+  prd_prism_colours: { prediction_id:'prd_prism_colours', domain:'SCIENCE', zone:'zon_science_lab',
+    question:'What will happen when you turn the prism into the beam?',
+    options:['Nothing','One bright dot','A band of colours','It goes dark'],
+    observe_hint:'Turn the prism and watch the wall.',
+    truth:'SIMPLIFIED_MODEL: white light splitting into colours \u2014 simplified for children, not a reviewed physics simulation.' },
+  prd_bridge_stars:  { prediction_id:'prd_bridge_stars', domain:'MATHS', zone:'zon_math_mountain',
+    question:'How many stars do you think the gap needs?',
+    options:['1','2','3','4'], observe_hint:'Place stars on the bridge and see.' },
+  prd_garden_stage:  { prediction_id:'prd_garden_stage', domain:'NATURE', zone:'zon_health_garden',
+    question:'If you water it today, what will it look like next visit?',
+    options:['The same','A little bigger','A flower already','Gone'],
+    observe_hint:'Water it, go and play, and come back to look.' },
+  prd_voyage_bearing:{ prediction_id:'prd_voyage_bearing', domain:'GEOGRAPHY', zone:'zon_adventure_harbor',
+    question:'Which way do you think the island lies?',
+    options:['North','East','South','West'], observe_hint:'Watch which way Coral keeps looking, then set the bearing.' }
+};
+function key(s){ return s; }
+function held(store, session_id){ return store.state.predictions?.[session_id] ?? {}; }
+function predict(store, session_id, prediction_id, value){
+  const ses = assertPlayable(store, session_id);
+  const p = PREDICTIONS[prediction_id]; if (!p) throw new Error('UNKNOWN_PREDICTION');
+  if (!p.options.includes(String(value))) throw new Error('UNKNOWN_PREDICTION_OPTION'); // closed set: no free text
+  if (ses.zone_id !== p.zone) throw new Error('WRONG_ZONE_FOR_PREDICTION');
+  const cur = held(store, session_id);
+  store.emit('PREDICTION_EVENT', prediction_id, session_id, { session_id, rec:{ ...cur, [prediction_id]:String(value) } });
+  return { predicted:String(value), then:p.observe_hint, reward:null };
+}
+function observe(store, session_id, prediction_id, actual){
+  assertPlayable(store, session_id);
+  const p = PREDICTIONS[prediction_id]; if (!p) throw new Error('UNKNOWN_PREDICTION');
+  const guess = held(store, session_id)[prediction_id] ?? null;
+  const matched = guess !== null && String(actual) === guess;
+  return { predicted:guess, actual:String(actual), matched,
+    line: guess === null ? 'You watched it happen \u2014 next time try guessing first!'
+        : matched ? 'You called it! Scientists feel exactly like that.'
+                  : 'Not what you guessed \u2014 that is the most interesting kind of answer.',
+    reward:null, truth: p.truth ?? null }; // never grants, never penalises
+}
+module.exports = { PREDICTIONS, predict, observe, held };
+
+};
 
 globalThis.LionLand = {
   Store: __require('.', './src/core/store.js').Store,
@@ -3233,6 +3533,9 @@ globalThis.LionLand = {
   inventory: __require('.', './src/core/inventory.js'),
   workshop: __require('.', './src/core/workshop.js'),
   worldevents: __require('.', './src/core/worldevents.js'),
+  safety: __require('.', './src/core/safety.js'),
+  quest: __require('.', './src/core/quest.js'),
+  learning: __require('.', './src/core/learning.js'),
   policy: {
     agebands: __require('.', './src/policy/agebands.js'),
     communication: __require('.', './src/policy/communication.js'),
