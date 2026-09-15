@@ -1,4 +1,4 @@
-node_modules/
-*.log
-evidence/tmp/
-.tmp/
+# LL-PLUG-001 §10 — runtime data is not source. The local synthetic world lives
+# under data_dir and must never dirty the repository or enter an archive.
+.lionland-data/
+*.lock
