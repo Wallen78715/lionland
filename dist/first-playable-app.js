@@ -13,7 +13,7 @@ const app = {
   look: { fur:'golden', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy' },
   flag: null, name:'', age:7, tab:'world', screen:'opening', nameNote:null, pose:'stand', facing:1, activeSubject:null,
   cafeGuest:null, lastBubble:null, celebrating:false,
-  arrival:null, squareView:'plaza', bridgeFizzle:false, teleLine:null, expState:'pick', expCC:null, expBrief:null
+  arrival:null, squareView:'plaza', bridgeFizzle:false, discPanel:null, discFizzle:false, teleLine:null, expState:'pick', expCC:null, expBrief:null
 };
 app.parent_id = L.parent.createParent(app.store);
 
@@ -111,6 +111,26 @@ function captainMini(x,y,scale=0.5){
     <rect x="-15" y="20" width="30" height="18" rx="7" fill="#2C5568"/>
   </g>`;
 }
+function starLionSVG(size=84){
+  return `<svg viewBox="0 0 120 122" width="${size}" height="${size}" role="img" aria-label="Lumen the Star Lion">
+    <circle cx="60" cy="56" r="40" fill="#FFF3D6" opacity=".35"/>
+    <circle cx="60" cy="56" r="33" fill="#FFE9A8"/>
+    <circle cx="60" cy="58" r="22" fill="#FFF7E8"/>
+    <circle cx="44" cy="38" r="6" fill="#FFF7E8"/><circle cx="76" cy="38" r="6" fill="#FFF7E8"/>
+    <circle cx="52" cy="54" r="3.6" fill="#B98A2E"/><circle cx="68" cy="54" r="3.6" fill="#B98A2E"/>
+    <path d="M54 66 q6 6 12 0" stroke="#B98A2E" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M60 8 l3 8 h8 l-6 5 2 8 -7 -5 -7 5 2 -8 -6 -5 h8 Z" fill="#FFC94D"/>
+    <circle cx="26" cy="70" r="2.4" fill="#FFC94D"/><circle cx="94" cy="66" r="2.4" fill="#FFC94D"/><circle cx="86" cy="90" r="2" fill="#FFC94D"/>
+  </svg>`;
+}
+function silhouetteSVG(size=84){
+  return `<svg viewBox="0 0 120 122" width="${size}" height="${size}" role="img" aria-label="An undiscovered lion">
+    <circle cx="60" cy="56" r="40" fill="#43535F"/>
+    <circle cx="60" cy="58" r="26" fill="#5A6B7A"/>
+    <circle cx="44" cy="36" r="7" fill="#43535F"/><circle cx="76" cy="36" r="7" fill="#43535F"/>
+    <text x="60" y="66" text-anchor="middle" font-size="26" fill="#26323C" font-weight="800">?</text>
+  </svg>`;
+}
 function captainSays(text){
   return `<div class="captain-says">${captainSVG(56)}<div><span class="who">Captain Commander</span><div class="words">${esc(text)}</div></div></div>`;
 }
@@ -119,7 +139,7 @@ function captainSays(text){
 const SPOTXY = {
   zon_lion_gate:      { spot_arrival:[120,255], spot_gate:[215,235] },
   zon_captain_square: { spot_fountain:[215,262], spot_captain:[188,238], spot_cafe_door:[92,258], spot_mountain_path:[62,170], spot_globe_portal:[368,132], spot_stage_steps:[342,262], spot_telescope:[300,180] },
-  zon_math_mountain:  { spot_trailhead:[110,265], spot_bridge:[232,196] },
+  zon_math_mountain:  { spot_trailhead:[110,265], spot_bridge:[232,196], spot_summit:[152,120] },
   zon_lion_cafe:      { spot_door:[215,268], spot_table:[140,250], spot_drum:[300,250] },
   zon_world_explorer: { spot_globe:[215,250] }
 };
@@ -136,6 +156,8 @@ const SPOTACTIONS = {
   spot_telescope:   [{label:'Look through the telescope', run:"ui.useObject('obj_square_telescope','LOOK')"}],
   spot_fountain:    [{label:'Make a wish', run:"ui.wish()"}],
   spot_bridge:      [],
+  spot_summit:      [{label:'Look at the glitter', run:"ui.openEncounter()", when:()=>!!L.discovery.activeClue(app.store, app.session_id)},
+                     {label:'Visit Lumen', run:"ui.greetLumen()", when:()=>L.collection.discovered(app.store, app.player_id, 'col_lumen')}],
   spot_trailhead:   [{label:'Walk to the Star Bridge', run:"ui.walk('spot_bridge')"}],
   spot_door:        [{label:'Find a table', run:"ui.walk('spot_table')"}],
   spot_table:       [],
@@ -198,6 +220,7 @@ function squareScene(){
     <rect x="74" y="232" width="20" height="26" rx="4" fill="#5A3A12"/>
     <rect x="316" y="212" width="52" height="48" rx="9" fill="#2C5568"/><path d="M310 214 l32 -26 l32 26 Z" fill="#1B3A4B"/><circle cx="342" cy="232" r="8" fill="#FFC94D"/>
     <g transform="translate(300,180)"><rect x="-3" y="-2" width="6" height="26" rx="3" fill="#5A6B7A"/><rect x="-14" y="-16" width="30" height="10" rx="5" transform="rotate(-30)" fill="#2C5568"/><circle cx="0" cy="26" r="4" fill="#43535F"/></g>
+    ${L.collection.discovered(app.store, app.player_id, 'col_lumen') ? '<g transform="translate(240,236) scale(.4)"><circle cx="0" cy="0" r="30" fill="#FFE9A8"/><circle cx="0" cy="2" r="20" fill="#FFF7E8"/><circle cx="-7" cy="-2" r="3" fill="#B98A2E"/><circle cx="7" cy="-2" r="3" fill="#B98A2E"/><path d="M-6 8 q6 6 12 0" stroke="#B98A2E" stroke-width="3" fill="none"/><path d="M0 -34 l2 5 h5 l-4 3 1 5 -4 -3 -4 3 1 -5 -4 -3 h5 Z" fill="#FFC94D"/></g>' : ''}
     ${captainMini(188,232)}
     ${Object.keys(SPOTXY.zon_captain_square).map(s=>spotMarker('zon_captain_square',s)).join('')}
     ${lionAt('zon_captain_square')}
@@ -212,7 +235,10 @@ function mountainScene(){
     <path d="M150 210 q80 ${repaired?-34:-6} 164 -14" stroke="${repaired?'#FFC94D':'#7C8B96'}" stroke-width="${repaired?7:5}" fill="none" ${repaired?'':'stroke-dasharray="10 10"'} opacity="${repaired?1:.7}"/>
     ${repaired? '<g fill="#FFC94D"><circle cx="180" cy="201" r="4"/><circle cx="232" cy="192" r="4"/><circle cx="284" cy="190" r="4"/></g>' : '<g fill="#7C8B96" opacity=".8"><circle cx="180" cy="207" r="4"/><circle cx="232" cy="203" r="4"/><circle cx="284" cy="199" r="4"/></g>'}
     <ellipse cx="215" cy="296" rx="240" ry="22" fill="#6E8F6B"/>
-    ${spotMarker('zon_math_mountain','spot_bridge')}${spotMarker('zon_math_mountain','spot_trailhead')}
+    ${L.collection.discovered(app.store, app.player_id, 'col_lumen')
+      ? '<g transform="translate(150,96) scale(.45)"><circle cx="0" cy="0" r="30" fill="#FFE9A8"/><circle cx="0" cy="2" r="20" fill="#FFF7E8"/><circle cx="-7" cy="-2" r="3" fill="#B98A2E"/><circle cx="7" cy="-2" r="3" fill="#B98A2E"/><path d="M-6 8 q6 6 12 0" stroke="#B98A2E" stroke-width="3" fill="none"/></g>'
+      : (L.discovery.activeClue(app.store, app.session_id) ? '<g class="fadein"><circle cx="150" cy="98" r="7" fill="#FFC94D" opacity=".9"/><circle cx="150" cy="98" r="13" fill="none" stroke="#FFC94D" stroke-width="2" opacity=".5"/></g>' : '')}
+    ${spotMarker('zon_math_mountain','spot_summit')}${spotMarker('zon_math_mountain','spot_bridge')}${spotMarker('zon_math_mountain','spot_trailhead')}
     ${lionAt('zon_math_mountain')}
   `);
 }
@@ -320,6 +346,19 @@ const ui = {
     }catch(e){ toast(friendly(e)); }
   },
   placeStars(v){ ui.useObject('obj_star_bridge','PLACE_STARS',{value:v}); },
+  openEncounter(){
+    try{ L.discovery.encounter(app.store, app.session_id, 'disc_lumen'); app.discPanel='encounter'; render(); }
+    catch(e){ toast(friendly(e)); }
+  },
+  tryDiscovery(v){
+    try{
+      const r = L.discovery.attempt(app.store, app.session_id, 'disc_lumen', v);
+      if(!r.correct){ app.discFizzle=true; toast(r.feedback); render(); setTimeout(()=>{app.discFizzle=false; render();},450); return; }
+      app.discPanel='done'; render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  closeDiscovery(){ app.discPanel=null; render(); },
+  greetLumen(){ toast('Lumen glows warmly and hums: "2, 4, 6, 8!" \u2728'); },
   greetCaptain(){
     try{
       const mem = L.captainMemory.memoryLine(app.store, app.session_id);
@@ -513,7 +552,9 @@ function viewGate(){
 function viewSquare(){
   const sp = L.worldspace.spatialMap(app.store, app.session_id);
   const mem = L.captainMemory.memoryLine(app.store, app.session_id);
+  const clue = L.discovery.activeClue(app.store, app.session_id);
   let recLine = 'Where shall we go? Walk to a glowing circle!';
+  if(clue) recLine = clue.clue;
   try{
     const rec = L.recommend.recommendNext(app.store, app.session_id);
     if(rec && rec.domain==='GEOGRAPHY') recLine = 'How about the great globe? New countries are waiting!';
@@ -547,11 +588,33 @@ function viewSquare(){
   </div>`;
 }
 function viewMountain(){
+  const clue = L.discovery.activeClue(app.store, app.session_id);
   const repaired = objState('obj_star_bridge')==='REPAIRED';
   const band = app.store.state.subjects[app.subject_id].band;
   const answers = band==='OLDER'? [10,12,14,16] : [2,3,4,5];
   const atBridge = pos()==='spot_bridge';
   let panel;
+  if(app.discPanel==='encounter'){
+    const enc = L.discovery.encounter(app.store, app.session_id, 'disc_lumen');
+    panel = `${captainSays(enc.encounter)}
+    <div class="panel ${app.discFizzle?'shake':''}">
+      <h2>${esc(enc.challenge.prompt)}</h2>
+      <div class="row">${[5,7,8,10].map(n=>`<button onclick="ui.tryDiscovery(${n})">${n}</button>`).join('')}</div>
+      <div class="row"><button class="quiet" onclick="ui.closeDiscovery()">Step back</button><button class="paw" onclick="ui.paw()">\u{1F43E} Help</button></div>
+    </div>`;
+    return `<div class="stage scenewrap">${mountainScene()}</div>${contextBar()}<h1>Something glitters...</h1>${panel}`;
+  }
+  if(app.discPanel==='done'){
+    panel = `<div class="panel pop">
+      <div class="row center">${starLionSVG(110)}</div>
+      <h2 style="text-align:center">You discovered Lumen!</h2>
+      <p class="soft" style="text-align:center">The Star Lion joins your Liondex.</p>
+      ${captainSays('LUMEN! I have not seen a Star Lion since I was a cub! It likes you.')}
+      <div class="row"><button class="grow" onclick="ui.showTab('lion')">See my Liondex</button>
+      <button class="quiet" onclick="ui.closeDiscovery()">Keep exploring</button></div>
+    </div>`;
+    return `<div class="stage scenewrap">${mountainScene()}</div><h1>A new friend!</h1>${panel}`;
+  }
   if(app.celebrating || repaired){
     const p = progress();
     panel = `<div class="panel ${app.celebrating?'pop':''}">
@@ -665,6 +728,12 @@ function viewLion(){
     <h2 style="text-align:center">${esc(app.store.state.players[app.player_id].displayName)}</h2>
     <div class="stars" style="text-align:center">${'\u2b50'.repeat(Math.min(p.stars,5))||'\u2014'}</div>
     <p class="soft" style="text-align:center">${p.badges.length? 'Badges: '+p.badges.join(', ').replaceAll('_',' ') : 'Complete a mission to earn your first badge.'}</p>
+    <h2>Liondex</h2>
+    <div class="mapgrid">${L.collection.liondex(app.store, app.player_id).map(l=>{
+      if(l.state==='DISCOVERED') return `<div class="zone available" style="text-align:center">${starLionSVG(64)}<span class="zname">${esc(l.name)}</span><span class="zstat">${esc(l.archetype.replaceAll('_',' ').toLowerCase())} \u00b7 discovered</span></div>`;
+      return `<div class="zone blocked" style="text-align:center">${silhouetteSVG(64)}<span class="zname">???</span><span class="zstat">${esc(l.hint)}</span></div>`;
+    }).join('')}</div>
+    ${L.collection.liondex(app.store, app.player_id).filter(l=>l.state==='DISCOVERED').map(l=>`<p class="soft">${esc(l.name)}: ${esc(l.story)}</p>`).join('')}
     <h2>Adventure gear</h2>
     <div class="row">${L.wardrobe.assetCatalog(app.store, app.player_id).filter(a=>a.asset_type==='accessory'||a.status==='CONCEPT').map(a=>{
       const nm = a.asset_id.replace('acc_','').replace('out_','').replaceAll('_',' ');
@@ -710,6 +779,7 @@ function truthbox(assets){
       <li>Zones marked coming soon are genuinely not built; the engine refuses entry.</li>
       <li>Not production ready, not certified, not independently audited.</li>
       ${assets? '<li><strong>Captain asset truth:</strong><ul>'+assets+'</ul></li>' : '<li>All art is placeholder \u2014 not approved Captain Commander production assets.</li>'}
+      <li><strong>Reality bridge:</strong> AR and VR adapters DEFERRED \u00b7 location and camera OFF (never requested) \u00b7 real multiplayer BLOCKED. One child must never receive another child\u2019s precise live location \u2014 this invariant is frozen in the engine.</li>
     </ul>
   </div>`;
 }
