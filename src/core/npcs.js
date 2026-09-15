@@ -59,6 +59,25 @@ const NPCS = {
     routine:{ MORNING:'zon_captain_square', DAY:'zon_captain_square', EVENING:'zon_captain_stage', NIGHT:'zon_captain_square' },
     greet:'(They nod at you mid-chord and lose their place.)', notices:{} }
 };
+// NPC MEMORY != CHILD PROFILE. An inhabitant may remember authorized world
+// facts and nothing else. The memory is bounded by the closed NOTICEABLE set,
+// holds no timestamps, no visit counts and no frequencies, and cannot grow past
+// that set however many times a child comes back. A dossier is impossible here
+// because there is nowhere to put one.
+const MEMORY_BOUND = () => Object.keys(NOTICEABLE);
+function assertNotADossier(record){
+  const allowed = new Set(MEMORY_BOUND());
+  for (const [npc_id, mem] of Object.entries(record ?? {})){
+    const keys = Object.keys(mem);
+    for (const k of keys)
+      if (!['met','remembers'].includes(k))
+        throw new Error(`NPC_MEMORY_IS_NOT_A_PROFILE: ${npc_id} would store '${k}'`);
+    for (const f of mem.remembers ?? [])
+      if (!allowed.has(f))
+        throw new Error(`NPC_MEMORY_IS_NOT_A_PROFILE: ${npc_id} would remember '${f}', which is not an authorized world fact`);
+  }
+  return true;
+}
 function key(p){ return `${p}:npcs`; }
 function memory(store, player_id){ return store.state.npcs?.[key(player_id)] ?? {}; }
 function emit(store, player_id, rec){ store.emit('NPC_EVENT', 'npcs', player_id, { key:key(player_id), rec }); }
@@ -87,7 +106,9 @@ function talk(store, session_id, npc_id, now = Date.now()){
   const mem = memory(store, ses.player_id);
   const met = mem[npc_id]?.met ?? false;
   // remember THAT we met and WHAT was noticed — never a rating of the child
-  emit(store, ses.player_id, { ...mem, [npc_id]:{ met:true, remembers:seen } });
+  const next = { ...mem, [npc_id]:{ met:true, remembers:seen } };
+  assertNotADossier(next); // refuses to write anything that is not a world fact
+  emit(store, ses.player_id, next);
   return { name:n.name, participant_class:n.cls, synthetic:true,
     says: met && seen.length ? n.notices[seen[0]] : n.greet,
     remembers: seen, reputation:null, score:null, level:null, standing:null, popularity:null,
@@ -108,4 +129,4 @@ function census(){ // for the world report: pretend people, counted as pretend
     real_players:0, live_children:null,
     note:'Every inhabitant is synthetic. Lion Land has no networked players at all.' };
 }
-module.exports = { CLASSES, NPCS, NOTICEABLE, here, talk, noticed, relationship, census };
+module.exports = { CLASSES, NPCS, NOTICEABLE, MEMORY_BOUND, assertNotADossier, here, talk, noticed, relationship, census };

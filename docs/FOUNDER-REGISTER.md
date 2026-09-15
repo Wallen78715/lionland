@@ -195,3 +195,18 @@ laws, enforced in code and by mutation:
   and the network is cross-checked against the movement graph the way the World
   Graph Regression Law cross-checks presentation.
 Content CREATIVE_PROPOSAL.
+
+## F-022 (AUTHORIZED): OCEAN DEPTH ON THE TRANSPORT SUBSTRATE + TWO NEW LAWS
+- THE OCEAN IS A PLACE, NOT A LOADING SCREEN. A VOYAGE MUST BE EXPERIENCED TO
+  COUNT AS A VOYAGE: landfall by the ocean path requires the waypoints actually
+  sailed. Weather changes which route is advisable and what is seen; it can
+  never make arrival impossible, because a blocked child is a punished child.
+- NPC MEMORY != CHILD PROFILE. An inhabitant's memory is bounded to the closed
+  set of authorized world facts, holds no timestamps, counts or frequencies, and
+  cannot accumulate. Enforced mechanically, not promised.
+- COMPOSITION COUNT != SYSTEMIC DEPTH. A chain link counts only if it genuinely
+  causes or observes a canonical fact owned by a different engine.
+KNOWN LIMITATION recorded honestly: expedition.arriveIsland remains the original
+minimal arrival path (bearing required). The ocean adds an experienced voyage on
+top rather than replacing it; both are canonical and the minimal path is not a
+bypass, but they are two paths and that is written down rather than hidden.
