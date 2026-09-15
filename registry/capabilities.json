@@ -129,8 +129,10 @@
     },
     {
       "id": "cap_events_engine",
-      "status": "DEFERRED_BY_ARCHITECTURE",
-      "note": "Wave 17"
+      "status": "IMPLEMENTED_WITH_LIMITATION",
+      "note": "Wave 17",
+      "truth": "BUILDER_VERIFIED",
+      "limitation": "in-memory world registry; persistence when events go public-facing"
     },
     {
       "id": "cap_creation_system",
@@ -139,8 +141,9 @@
     },
     {
       "id": "cap_wellbeing_session_limits",
-      "status": "DEFERRED_BY_ARCHITECTURE",
-      "note": "Wave 16 \u2014 daily_minutes policy field present, enforcement pending"
+      "status": "IMPLEMENTED_AND_BUILDER_VERIFIED",
+      "note": "engine-enforced daily_minutes with injected clock; DST + boundary proven",
+      "truth": "BUILDER_VERIFIED"
     },
     {
       "id": "cap_accessibility_architecture",
@@ -149,8 +152,9 @@
     },
     {
       "id": "cap_mutation_programme",
-      "status": "DEFERRED_BY_ARCHITECTURE",
-      "note": "Wave 24 (\u00a7064)"
+      "status": "IMPLEMENTED_AND_BUILDER_VERIFIED",
+      "note": "45 mutants, 44 killed, 1 documented reachability-limited survivor (\u00a7067)",
+      "truth": "BUILDER_VERIFIED"
     },
     {
       "id": "cap_first_playable_ui",
