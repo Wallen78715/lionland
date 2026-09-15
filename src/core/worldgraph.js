@@ -1,10 +1,8 @@
 // §004/§038 — canonical world graph. UI must not invent accessible areas. LOCKED means locked.
 'use strict';
-const fs = require('node:fs');
-const path = require('node:path');
 const { assertActive } = require('./session');
 
-const GRAPH = JSON.parse(fs.readFileSync(path.join(__dirname,'../../world/world-graph.json'),'utf8'));
+const GRAPH = require('../../world/world-graph.json');
 
 function zones() { return GRAPH.zones.map(z => ({ ...z })); }
 function zone(zone_id) { return GRAPH.zones.find(z => z.zone_id === zone_id) ?? null; }

@@ -1,34 +1,21 @@
 // Canonical state (§005): global world / player / session separated; UI never source of truth.
-// D-002: append-only JSONL event log + in-memory state, snapshot/restore for §055.
+// D-002: append-only event log via injected persistence driver + in-memory state,
+// replay/restore for §055. Drivers: FsDriver (Node), MemoryDriver (demo/browser).
 'use strict';
-const fs = require('node:fs');
-const path = require('node:path');
 const crypto = require('node:crypto');
 
 class Store {
-  constructor(dataDir, clock = () => Date.now()) {
-    this.dataDir = dataDir;
+  constructor(driverOrDir, clock = () => Date.now()) {
+    this.driver = (typeof driverOrDir === 'string')
+      ? new (require('./driver-fs').FsDriver)(driverOrDir)
+      : driverOrDir;
     this.clock = clock;
-    this.logPath = path.join(dataDir, 'events.jsonl');
-    fs.mkdirSync(dataDir, { recursive: true });
     // §082 single-writer discipline
-    this.lockPath = path.join(dataDir, 'WRITER.lock');
-    if (fs.existsSync(this.lockPath)) {
-      const owner = fs.readFileSync(this.lockPath, 'utf8');
-      throw new Error(`OWNERSHIP_CONFLICT: another writer holds this store (${owner})`);
-    }
     this.writerId = `writer_${crypto.randomUUID()}`;
-    fs.writeFileSync(this.lockPath, this.writerId);
+    this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
                    social:{}, missions:{}, progress:{}, reports:{}, safety:{}, worldEvents:[] };
-    this._replay();
-  }
-  _replay() {
-    if (!fs.existsSync(this.logPath)) return;
-    for (const line of fs.readFileSync(this.logPath,'utf8').split('\n')) {
-      if (!line.trim()) continue;
-      this._apply(JSON.parse(line), false);
-    }
+    for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
   }
   emit(type, subject, actor, payload, version = 1) { // §047 canonical events
     const ev = { event_id:`evt_${crypto.randomUUID()}`, type, subject, actor,
@@ -40,9 +27,9 @@ class Store {
     const reducer = REDUCERS[ev.type];
     if (!reducer) throw new Error(`UNKNOWN_EVENT_TYPE: ${ev.type}`);
     reducer(this.state, ev);
-    if (persist) fs.appendFileSync(this.logPath, JSON.stringify(ev)+'\n');
+    if (persist) this.driver.append(JSON.stringify(ev));
   }
-  close() { try { fs.unlinkSync(this.lockPath); } catch {} }
+  close() { this.driver.releaseLock(); }
 }
 
 const REDUCERS = {
