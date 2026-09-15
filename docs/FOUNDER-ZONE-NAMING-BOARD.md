@@ -9,7 +9,7 @@ where creative improvement seems justified. Decision column is yours.
 | Lion Café | strong — warm, simple | The Roaring Kettle · Café Mane Street | working name likely best |
 | Adventure Harbor | strong | Expedition Bay · The Wondering Docks | Harbor reads younger + clearer |
 | Math Mountain | strong — alliterative | Number Peaks · Counting Cliffs | keep |
-| Science Lab | weakest name | The Curiosity Dome · Spark Works · The Wonder Lab | "Lab" is the most generic word on the map |
+| ~~Science Lab~~ | **DECIDED: THE WONDER LAB** (002D) | — | applied to canon |
 | History Hall | fine | The Story Doors · The Long Ago Hall | Story Doors matches the landmark |
 | World Explorer | strong | The Great Globe · Explorer's Point | landmark is already "the great globe" |
 | Knowledge Tower | fine | The Spiral Library · Lighthouse of Ideas | Spiral Library matches landmark |

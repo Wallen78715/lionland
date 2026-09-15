@@ -11,3 +11,15 @@ F-004 External providers (AI, translation, moderation, identity, payments) — a
       BLOCKED_EXTERNAL until Founder authorizes credentials/contracts.
 F-005 Country representation rules (§014) — educational framing implemented;
       final cultural policy is a Founder/creative decision.
+
+## F-006 (RESOLVED 002D): Collectible lion canon
+- Lumen the Star Lion: FOUNDER_APPROVED CANON.
+- Coral: FOUNDER_APPROVED CHARACTER CONCEPT (discovery/location/mechanics unresolved).
+- Boreas: FOUNDER_APPROVED CHARACTER CONCEPT (discovery/location/mechanics unresolved).
+
+## F-002 (PARTIAL RULING 002D): Zone naming
+- Science Lab -> THE WONDER LAB: FOUNDER_APPROVED. Applied to canon (zone_id stable).
+- All other names: still awaiting rulings; working names remain canonical.
+
+## F-001 (UNCHANGED): Captain production asset still external/unresolved.
+Captain Asset Adapter + honest development representation continue.

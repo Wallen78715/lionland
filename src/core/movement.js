@@ -14,12 +14,14 @@ function position(store, session_id){
   const ses = store.state.sessions[session_id];
   return ses?.pos ?? null;
 }
-function walkTo(store, session_id, spot){
+function walkTo(store, session_id, spot, mode='WALK'){
   const ses = store.state.sessions[session_id];
-  if (!ses || ses.state!=='ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
+  if (!ses || ses.state!=='ACTIVE') throw new Error('SESSION_NOT_ACTIVE'); // RUN bypasses nothing (§5)
+  require('./session').assertPlayable(store, session_id); // §16 live parent policy
   if (!ses.zone_id) throw new Error('NOT_IN_A_ZONE');
   if (!(SPOTS[ses.zone_id]||[]).includes(spot)) throw new Error('UNKNOWN_SPOT_IN_ZONE');
-  store.emit('SESSION_EVENT', session_id, ses.player_id, { session_id, pos:spot });
-  return { pos:spot, verb:'WALK' };
+  if (mode!=='WALK' && mode!=='RUN') throw new Error('UNKNOWN_MOVE_MODE');
+  store.emit('SESSION_EVENT', session_id, ses.player_id, { session_id, pos:spot, move_mode:mode });
+  return { pos:spot, verb:mode };
 }
 module.exports = { spotsIn, walkTo, position, VERBS, SPOTS };

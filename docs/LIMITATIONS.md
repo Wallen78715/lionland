@@ -11,3 +11,5 @@
 - Mutation survivor (§067 reachability): worldgraph AGE_BAND_NOT_PERMITTED guard is
   currently unreachable via enterZone because every OPEN zone admits all bands; it
   guards future band-restricted zones. Recorded, not silently excluded (§092).
+
+- 002D journeys assume Captain may begin a path from any square spot; if he starts mid-path (e.g. at the telescope after a previous journey), advance() snaps to path step 1 (spot_fountain). Cosmetically discontinuous, authority-correct. Fix candidate: nearest-path-entry routing.

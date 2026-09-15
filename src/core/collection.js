@@ -9,7 +9,7 @@ const LIONS = {
     story:'Lumen only appears to explorers who repair what is broken. It hums old counting songs.',
     learning_association:'MATHEMATICS', abilities:['GLOW','COUNT_ALONG'],
     unlock_conditions:{ mission:'msn_first_adventure' },
-    provenance:'builder_canon_proposal', version:1, availability:'DISCOVERABLE',
+    provenance:'FOUNDER_APPROVED_CANON', version:1, availability:'DISCOVERABLE',
     interaction_capabilities:['GREET','PLAY']
   },
   col_coral: {
@@ -18,7 +18,7 @@ const LIONS = {
     story:'Sailors say Coral collects lost buttons and true stories.',
     learning_association:'GEOGRAPHY', abilities:['SPLASH'],
     unlock_conditions:{ zone_open:'zon_adventure_harbor' },
-    provenance:'builder_canon_proposal', version:1, availability:'LOCKED',
+    provenance:'FOUNDER_APPROVED_CONCEPT', version:1, availability:'LOCKED',
     interaction_capabilities:['GREET']
   },
   col_boreas: {
@@ -26,7 +26,7 @@ const LIONS = {
     origin:'Somewhere past the northern mist', discovery_class:'HORIZON',
     story:'???', learning_association:null, abilities:[],
     unlock_conditions:{ concept:'con_polar_world' },
-    provenance:'builder_canon_proposal', version:1, availability:'CONCEPT_ONLY',
+    provenance:'FOUNDER_APPROVED_CONCEPT', version:1, availability:'CONCEPT_ONLY',
     interaction_capabilities:[]
   }
 };

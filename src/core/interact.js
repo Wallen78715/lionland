@@ -9,6 +9,7 @@ const mission = require('./mission');
 function interact(store, session_id, object_id, verb, args = {}){
   const ses = store.state.sessions[session_id];
   if (!ses || ses.state !== 'ACTIVE') throw new Error('SESSION_NOT_ACTIVE');   // authority first
+  require('./session').assertPlayable(store, session_id); // §16 live parent policy
   const def = objectDef(object_id);                                            // target
   if (ses.zone_id !== def.zone_id) throw new Error('OBJECT_NOT_IN_THIS_ZONE'); // context
   if (position(store, session_id) !== def.spot) throw new Error('TOO_FAR_AWAY: walk closer first'); // proximity

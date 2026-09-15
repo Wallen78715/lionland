@@ -9,6 +9,7 @@ function zone(zone_id) { return GRAPH.zones.find(z => z.zone_id === zone_id) ?? 
 
 function enterZone(store, session_id, zone_id) {
   const ses = assertActive(store, session_id); // authority at the boundary (§051)
+  require('./session').assertPlayable(store, session_id); // §16 live parent policy
   const z = zone(zone_id);
   if (!z) throw new Error('UNKNOWN_ZONE');
   if (z.state !== 'OPEN') throw new Error(`ZONE_NOT_OPEN: ${z.state}`); // COMING_SOON means not implemented

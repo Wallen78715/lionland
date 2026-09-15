@@ -34,4 +34,13 @@ function assertActive(store, session_id) {
   if (!ses || ses.state !== 'ACTIVE') throw new Error(`SESSION_NOT_ACTIVE: ${ses ? ses.state : 'UNKNOWN'}`);
   return ses;
 }
-module.exports = { STATES, startSession, transition, parentTerminate, assertActive };
+// LL-F-002D §16 — live policy enforcement: parent flipping play OFF bites
+// immediately at every world boundary, not just at the next session start.
+function assertPlayable(store, session_id){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state !== 'ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
+  const policy = store.state.links[ses.subject_id]?.policy;
+  if (policy && !policy.play) throw new Error('PLAY_NOT_PERMITTED');
+  return ses;
+}
+module.exports = { assertPlayable, STATES, startSession, transition, parentTerminate, assertActive };
