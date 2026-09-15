@@ -9,13 +9,24 @@ const { NPCS } = require('../src/core/npcs');
 const worldtime = require('../src/core/worldtime');
 const T = { MORNING:100000, DAY:500000, EVENING:950000, NIGHT:1300000 };
 
-test('xp_animation is HELD for an honest reason, not quietly skipped', () => {
+test('a held experiment is neither quietly skipped nor quietly un-held', () => {
+  // xp_animation was HELD (no runtime to measure visual quality against) and is
+  // now built under a NARROWER scope. Both moves must be written down: a hold
+  // needs a reason, and an un-hold needs a scope correction saying what the
+  // earlier judgement got right and what it got wrong.
   const card = registry.card('xp_animation');
-  assert.equal(card.state, 'HELD');
-  assert.match(card.hold_reason, /DEMO WITHOUT A DISTINGUISHING TEST/);
-  assert.match(card.differentiator, /UNMEASURABLE IN THIS BUILD/);
-  assert.ok(card.non_claims.includes('nothing was built'));
-  assert.deepEqual(card.mutation_targets, [], 'nothing was built, so nothing is claimed to be attacked');
+  if (card.state === 'HELD'){
+    assert.match(card.hold_reason, /DEMO WITHOUT A DISTINGUISHING TEST/);
+    assert.deepEqual(card.mutation_targets, [], 'nothing built, nothing claimed attacked');
+  } else {
+    assert.ok(card.scope_correction, 'a card that leaves HELD must say why the hold no longer applies');
+    assert.match(card.scope_correction, /HELD/, 'and must name the earlier position it is revising');
+    assert.ok(card.mutation_targets.length >= 2, 'and must now name what is attacked');
+    assert.ok(card.negative_control.length > 20);
+    assert.ok(card.non_claims.length >= 2, 'while still saying what it is NOT');
+  }
+  // whichever state it is in, the protocol check agrees with it
+  assert.equal(registry.complete('xp_animation').complete, true);
 });
 
 test('THE SOCIETY IS DERIVED FROM HOURS THAT ALREADY EXISTED — and contains no child data at all', () => {
