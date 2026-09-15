@@ -7,7 +7,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const LEVELS = ['KINGDOM','REGION','DISTRICT','ZONE','LANDMARK','INTERIOR','INTERACTION_NODE'];
-const BUILD_STATES = ['BUILT','COMING_SOON','RESERVED_UNBUILT'];
+const BUILD_STATES = ['BUILT','PARTIALLY_BUILT','COMING_SOON','RESERVED_UNBUILT'];
 // Capability declaration per traversable area (§76). Absent means NOT offered.
 const CAPABILITIES = ['locomotion','camera','social','quest','story','safety','accessibility','persistence'];
 
@@ -23,7 +23,7 @@ const REGIONS = {
       dst_harbor:{ district_id:'dst_harbor', name:'Adventure Harbor', zones:['zon_adventure_harbor'] },
       dst_isles:{ district_id:'dst_isles', name:'The Whisper Isles', zones:['zon_isle_whispers'] }
     } },
-  reg_highhall: { region_id:'reg_highhall', name:'The High Halls', build:'COMING_SOON',
+  reg_highhall: { region_id:'reg_highhall', name:'The High Halls', build:'PARTIALLY_BUILT',
     districts:{ dst_halls:{ district_id:'dst_halls', name:'Halls District',
       zones:['zon_knowledge_tower','zon_history_hall','zon_movement_arena','zon_creator_workshop','zon_captain_stage','zon_mission_hq'] } } },
   // §77: large future regions stay RESERVED rather than becoming fake explorable
@@ -40,7 +40,8 @@ const ZONE_CAPS = { // declared per built zone; anything absent is simply not of
   zon_lion_cafe:['locomotion','camera','social','quest','safety','accessibility','persistence'],
   zon_health_garden:['locomotion','camera','quest','safety','accessibility','persistence'],
   zon_adventure_harbor:['locomotion','camera','social','quest','safety','accessibility','persistence'],
-  zon_isle_whispers:['locomotion','camera','quest','story','safety','accessibility','persistence']
+  zon_isle_whispers:['locomotion','camera','quest','story','safety','accessibility','persistence'],
+  zon_movement_arena:['locomotion','camera','quest','safety','accessibility','persistence']
 };
 function canonZones(){
   const p = path.join(__dirname,'..','world','world-graph.json');

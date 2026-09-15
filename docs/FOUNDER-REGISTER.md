@@ -68,3 +68,15 @@ moves for real reasons. No new canon, lore, characters or places: only objects,
 spots and derived views inside two zones that already exist. Mechanics ship as
 CREATIVE_PROPOSAL. Starlight Door, Northern Mist, Boreas untouched; trilogy
 slots remain AWAITING_FOUNDER_SOURCE.
+
+## F-012 (LOGGED): v0.9.1 freeze lifted by Founder instruction "Continue build"
+Scope from the World Atlas's own evidence: reg_highhall was declared with six
+zones and none built — the largest honest gap in the world. This continuation
+opens THE MOVEMENT ARENA (zon_movement_arena, already a canon-named zone;
+no new lore, characters or places). Mechanics ship as CREATIVE_PROPOSAL.
+SAFETY FRAME (binding, §15): the LION moves, never the child. Lion Land has no
+camera, no sensors and no body data, so the arena measures nothing about a
+child's body — no calories, no fitness metrics, no diagnosis, no "too slow", no
+ranking, no streaks, no daily goals. The child is invited to join in if they
+like; the game neither verifies nor rewards that. Every routine is turn-based
+and completable with no timing or physical ability whatsoever.

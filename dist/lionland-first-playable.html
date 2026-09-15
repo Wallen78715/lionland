@@ -548,7 +548,7 @@ __m["world/world-graph.json"] = function(module){ module.exports = {
    "asset_ref": "placeholder:movement_arena",
    "mission_hooks": [],
    "event_hooks": [],
-   "state": "COMING_SOON"
+   "state": "OPEN"
   },
   {
    "zone_id": "zon_adventure_harbor",
@@ -769,7 +769,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, presence:{}, coop:{}, held:{}, creations:{}, events2:{}, safetyReports:{}, quests:{}, predictions:{}, timelines:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, presence:{}, coop:{}, held:{}, creations:{}, events2:{}, safetyReports:{}, quests:{}, predictions:{}, timelines:{}, arena:{}, worldEvents:[] };
     // W29b hardening: a replay failure must not strand the writer lock. If the
     // log is corrupt we release ownership and rethrow, so the store stays
     // openable for inspection/repair instead of becoming permanently locked.
@@ -835,7 +835,8 @@ const REDUCERS = {
   SAFETY_REPORT:   (s,e)=>{ s.safetyReports[e.payload.report_id]=e.payload; },
   QUEST_EVENT:     (s,e)=>{ if(e.payload.rec===null){ delete s.quests[e.payload.key]; } else { s.quests[e.payload.key]=e.payload.rec; } },
   PREDICTION_EVENT:(s,e)=>{ s.predictions[e.payload.session_id]=e.payload.rec; },
-  TIMELINE_EVENT:  (s,e)=>{ s.timelines[e.payload.key]=e.payload.rec; }
+  TIMELINE_EVENT:  (s,e)=>{ s.timelines[e.payload.key]=e.payload.rec; },
+  ARENA_EVENT:     (s,e)=>{ s.arena[e.payload.key]=e.payload.rec; }
 };
 
 module.exports = { Store };
@@ -1516,6 +1517,20 @@ const OBJECTS = {
     animation_hook:'splash_ring', sound_hook:'soft_splash',
     mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
   },
+  obj_arena_drum: {
+    object_id:'obj_arena_drum', zone_id:'zon_movement_arena', object_type:'floor_drum',
+    spot:'spot_arena_floor', interaction_capabilities:['BEAT'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'drum_ripple', sound_hook:'low_boom',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_arena_rings: {
+    object_id:'obj_arena_rings', zone_id:'zon_movement_arena', object_type:'hanging_rings',
+    spot:'spot_arena_rings', interaction_capabilities:['SWING'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'ring_sway', sound_hook:'rope_creak',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
   obj_gate_lantern: {
     object_id:'obj_gate_lantern', zone_id:'zon_lion_gate', object_type:'lantern',
     spot:'spot_lantern', interaction_capabilities:['LIGHT'], age_policy:'ALL',
@@ -1600,6 +1615,7 @@ const SPOTS = {
   zon_math_mountain:  ['spot_trailhead','spot_bridge','spot_summit'],
   zon_lion_cafe:      ['spot_door','spot_table','spot_drum'],
   zon_world_explorer: ['spot_globe','spot_map_table','spot_compass_rose'],
+  zon_movement_arena: ['spot_arena_gate','spot_arena_floor','spot_arena_rings'],
   zon_science_lab:    ['spot_lab_door','spot_prism','spot_machine'],
   zon_adventure_harbor: ['spot_docks','spot_pier','spot_bell','spot_berth'],
   zon_isle_whispers:    ['spot_shore','spot_tidepool','spot_stones'],
@@ -1608,6 +1624,7 @@ const SPOTS = {
 const VERBS = ['WALK','RUN','SIT','STOP'];
 // LL-F-002E §2 — spot adjacency per zone (node/path world; no fake continuous nav)
 const SPOT_GRAPH = {
+  zon_movement_arena: { spot_arena_gate:['spot_arena_floor','spot_arena_rings'], spot_arena_floor:['spot_arena_gate','spot_arena_rings'], spot_arena_rings:['spot_arena_gate','spot_arena_floor'] },
   zon_world_explorer: { spot_globe:['spot_map_table','spot_compass_rose'], spot_map_table:['spot_globe','spot_compass_rose'], spot_compass_rose:['spot_globe','spot_map_table'] },
   zon_captain_square: {
     spot_fountain: ['spot_captain','spot_cafe_door','spot_mountain_path','spot_globe_portal','spot_stage_steps','spot_telescope'],
@@ -1719,6 +1736,16 @@ function interact(store, session_id, object_id, verb, args = {}){
                    'Splash! The ripples race each other to the ships.'];
     return { ...result, state_after:'IDLE',
       world_response:{ animation:'splash_ring', sound:'soft_splash', line: lines[n % 2] } };
+  }
+  if (object_id === 'obj_arena_drum' && verb === 'BEAT'){
+    return { ...result, state_after:'IDLE',
+      world_response:{ animation:'drum_ripple', sound:'low_boom',
+        line:'BOOM. The floor drum answers under your paws and the whole hall hums.' } };
+  }
+  if (object_id === 'obj_arena_rings' && verb === 'SWING'){
+    return { ...result, state_after:'IDLE',
+      world_response:{ animation:'ring_sway', sound:'rope_creak',
+        line:'You set the rings swinging. They knock together, pleased with themselves.' } };
   }
   if (object_id === 'obj_gate_lantern' && verb === 'LIGHT'){
     const n = Object.keys(store.state.objects).length;
@@ -2714,6 +2741,8 @@ __m["src/core/ambient.js"] = function(module, exports, require){
 'use strict';
 const { phase, weather } = require('./worldtime');
 const REGISTRY = [
+  { ambient_id:'amb_arena_echo',     zone:'zon_movement_arena', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'your paw-steps echo off the high walls' },
+  { ambient_id:'amb_arena_dust',     zone:'zon_movement_arena', phases:['DAY','EVENING'], hint:'chalk dust hangs in the light' },
   { ambient_id:'amb_gate_moths',     zone:'zon_lion_gate', phases:['EVENING','NIGHT'], hint:'moths circle the gate lantern' },
   { ambient_id:'amb_gate_dust',      zone:'zon_lion_gate', phases:['MORNING','DAY'], hint:'sunlight picks out dust on the gate stones' },
   { ambient_id:'amb_explorer_pages', zone:'zon_world_explorer', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'map corners lift and settle in the draught' },

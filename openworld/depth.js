@@ -16,7 +16,8 @@ const SALIENT = { // hand-maintained: what a child's eye lands on, per zone
   zon_lion_cafe:        ['obj_cafe_drum','obj_cafe_chair','cafe_steam','workshop_table'],
   zon_health_garden:    ['garden_plots','garden_well','obj_garden_tree','butterflies'],
   zon_adventure_harbor: ['harbor_bell','obj_harbor_water','obj_ship_ropes','the_wavesong','horizon_lands','lighthouse'],
-  zon_isle_whispers:    ['tide_pool','whisper_stones','island_vegetation']
+  zon_isle_whispers:    ['tide_pool','whisper_stones','island_vegetation'],
+  zon_movement_arena:   ['arena_floor_marks','obj_arena_drum','obj_arena_rings','banner_lions']
 };
 const CLASSIFIED = { // the truth about each one
   obj_gate_doors:'INTERACTIVE', obj_gate_lantern:'INTERACTIVE', obj_gate_ledger:'INTERACTIVE',
@@ -31,7 +32,8 @@ const CLASSIFIED = { // the truth about each one
   garden_plots:'INTERACTIVE', garden_well:'INTERACTIVE', obj_garden_tree:'INTERACTIVE', butterflies:'DECORATIVE_BY_DESIGN',
   harbor_bell:'INTERACTIVE', obj_harbor_water:'INTERACTIVE', obj_ship_ropes:'INTERACTIVE',
   the_wavesong:'INTERACTIVE', horizon_lands:'BLOCKED', lighthouse:'BLOCKED',
-  tide_pool:'INTERACTIVE', whisper_stones:'INTERACTIVE', island_vegetation:'DECORATIVE_BY_DESIGN'
+  tide_pool:'INTERACTIVE', whisper_stones:'INTERACTIVE', island_vegetation:'DECORATIVE_BY_DESIGN',
+  arena_floor_marks:'INTERACTIVE', obj_arena_drum:'INTERACTIVE', obj_arena_rings:'INTERACTIVE', banner_lions:'DECORATIVE_BY_DESIGN'
 };
 function affordanceAudit(){
   const rows = [];

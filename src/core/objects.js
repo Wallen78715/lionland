@@ -46,6 +46,20 @@ const OBJECTS = {
     animation_hook:'splash_ring', sound_hook:'soft_splash',
     mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
   },
+  obj_arena_drum: {
+    object_id:'obj_arena_drum', zone_id:'zon_movement_arena', object_type:'floor_drum',
+    spot:'spot_arena_floor', interaction_capabilities:['BEAT'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'drum_ripple', sound_hook:'low_boom',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_arena_rings: {
+    object_id:'obj_arena_rings', zone_id:'zon_movement_arena', object_type:'hanging_rings',
+    spot:'spot_arena_rings', interaction_capabilities:['SWING'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'ring_sway', sound_hook:'rope_creak',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
   obj_gate_lantern: {
     object_id:'obj_gate_lantern', zone_id:'zon_lion_gate', object_type:'lantern',
     spot:'spot_lantern', interaction_capabilities:['LIGHT'], age_policy:'ALL',

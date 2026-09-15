@@ -57,6 +57,16 @@ function interact(store, session_id, object_id, verb, args = {}){
     return { ...result, state_after:'IDLE',
       world_response:{ animation:'splash_ring', sound:'soft_splash', line: lines[n % 2] } };
   }
+  if (object_id === 'obj_arena_drum' && verb === 'BEAT'){
+    return { ...result, state_after:'IDLE',
+      world_response:{ animation:'drum_ripple', sound:'low_boom',
+        line:'BOOM. The floor drum answers under your paws and the whole hall hums.' } };
+  }
+  if (object_id === 'obj_arena_rings' && verb === 'SWING'){
+    return { ...result, state_after:'IDLE',
+      world_response:{ animation:'ring_sway', sound:'rope_creak',
+        line:'You set the rings swinging. They knock together, pleased with themselves.' } };
+  }
   if (object_id === 'obj_gate_lantern' && verb === 'LIGHT'){
     const n = Object.keys(store.state.objects).length;
     const lines = ['You cup the lantern and it catches \u2014 warm gold spills across the gate stones.',
