@@ -1,13 +1,12 @@
 {
-  "derived_at": "2026-09-15T01:00:53.580Z",
+  "derived_at": "2026-09-15T01:01:23.588Z",
   "baseline": "GREEN",
   "population": 45,
   "tally": {
-    "KILLED": 43,
-    "SURVIVED": 2
+    "KILLED": 44,
+    "SURVIVED": 1
   },
   "survivors": [
-    "src/core/session.js#throw_removed@1",
     "src/core/worldgraph.js#throw_removed@2"
   ],
   "results": [
@@ -20,7 +19,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -33,7 +32,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 23,
+      "pass": 24,
       "fail": 3,
       "original_restored": true
     },
@@ -46,7 +45,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 16,
+      "pass": 17,
       "fail": 10,
       "original_restored": true
     },
@@ -59,7 +58,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -71,9 +70,9 @@
       "bytes_changed": 11,
       "syntax_valid": true,
       "battery_executed": true,
-      "verdict": "SURVIVED",
+      "verdict": "KILLED",
       "pass": 26,
-      "fail": 0,
+      "fail": 1,
       "original_restored": true
     },
     {
@@ -85,7 +84,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -98,7 +97,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 24,
+      "pass": 25,
       "fail": 2,
       "original_restored": true
     },
@@ -111,7 +110,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 23,
+      "pass": 24,
       "fail": 3,
       "original_restored": true
     },
@@ -124,7 +123,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 16,
+      "pass": 17,
       "fail": 10,
       "original_restored": true
     },
@@ -138,7 +137,7 @@
       "battery_executed": true,
       "verdict": "KILLED",
       "pass": 23,
-      "fail": 3,
+      "fail": 4,
       "original_restored": true
     },
     {
@@ -150,7 +149,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -163,7 +162,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -176,7 +175,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -189,7 +188,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -202,7 +201,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 16,
+      "pass": 17,
       "fail": 10,
       "original_restored": true
     },
@@ -215,7 +214,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -228,7 +227,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -241,7 +240,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -254,7 +253,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -267,7 +266,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "SURVIVED",
-      "pass": 26,
+      "pass": 27,
       "fail": 0,
       "original_restored": true
     },
@@ -280,7 +279,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 16,
+      "pass": 17,
       "fail": 10,
       "original_restored": true
     },
@@ -293,7 +292,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 21,
+      "pass": 22,
       "fail": 5,
       "original_restored": true
     },
@@ -306,7 +305,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -319,7 +318,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -332,7 +331,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 24,
+      "pass": 25,
       "fail": 2,
       "original_restored": true
     },
@@ -345,7 +344,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -358,7 +357,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -371,7 +370,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -384,7 +383,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -397,7 +396,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 22,
+      "pass": 23,
       "fail": 4,
       "original_restored": true
     },
@@ -410,7 +409,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 22,
+      "pass": 23,
       "fail": 4,
       "original_restored": true
     },
@@ -423,7 +422,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 22,
+      "pass": 23,
       "fail": 4,
       "original_restored": true
     },
@@ -436,7 +435,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -449,7 +448,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -462,7 +461,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -475,7 +474,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 23,
+      "pass": 24,
       "fail": 3,
       "original_restored": true
     },
@@ -488,7 +487,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -501,7 +500,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -514,7 +513,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -527,7 +526,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -540,7 +539,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 23,
+      "pass": 24,
       "fail": 3,
       "original_restored": true
     },
@@ -553,7 +552,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -566,7 +565,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -579,7 +578,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 25,
+      "pass": 26,
       "fail": 1,
       "original_restored": true
     },
@@ -592,7 +591,7 @@
       "syntax_valid": true,
       "battery_executed": true,
       "verdict": "KILLED",
-      "pass": 23,
+      "pass": 24,
       "fail": 3,
       "original_restored": true
     }
