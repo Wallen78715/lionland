@@ -768,8 +768,16 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, worldEvents:[] };
-    for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, presence:{}, coop:{}, held:{}, creations:{}, events2:{}, worldEvents:[] };
+    // W29b hardening: a replay failure must not strand the writer lock. If the
+    // log is corrupt we release ownership and rethrow, so the store stays
+    // openable for inspection/repair instead of becoming permanently locked.
+    try {
+      for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
+    } catch (e) {
+      this.driver.releaseLock();
+      throw e;
+    }
   }
   emit(type, subject, actor, payload, version = 1) { // §047 canonical events
     const ev = { event_id:`evt_${crypto.randomUUID()}`, type, subject, actor,
@@ -795,7 +803,7 @@ const REDUCERS = {
   AVATAR_SAVED:    (s,e)=>{ if(e.payload.equip){ const av=s.avatars[e.payload.player_id]; if(av){ av.equipped=av.equipped||{}; av.equipped[e.payload.equip.slot]=e.payload.equip.asset_id; } return; } const prev=s.avatars[e.payload.player_id]; s.avatars[e.payload.player_id]={...e.payload, equipped: prev?.equipped ?? {}}; },
   SESSION_EVENT:   (s,e)=>{ const p=e.payload; const cur=s.sessions[p.session_id]||{}; s.sessions[p.session_id]={...cur,...p};
     // 002I invariant: transient state dies WITH its session — canonically, in replay too.
-    if (p.state && p.state !== 'ACTIVE'){ delete s.travel[p.session_id]; delete s.captain[p.session_id]; } },
+    if (p.state && p.state !== 'ACTIVE'){ delete s.travel[p.session_id]; delete s.captain[p.session_id]; delete s.expressions[p.session_id]; delete s.presence[p.session_id]; delete s.coop[p.session_id]; delete s.held[p.session_id]; delete s.events2[p.session_id]; } },
   ZONE_ENTERED:    (s,e)=>{ const ses=s.sessions[e.payload.session_id]; if(ses){ ses.zone_id=e.payload.zone_id; ses.zone_history=[...(ses.zone_history||[]),e.payload.zone_id]; } },
   SOCIAL_EVENT:    (s,e)=>{ const k=e.payload.pair_key; s.social[k]={state:e.payload.state, updated:e.timestamp}; },
   MISSION_EVENT:   (s,e)=>{ const k=`${e.payload.player_id}:${e.payload.mission_id}`; const cur=s.missions[k]||{steps_done:[]}; s.missions[k]={...cur,...e.payload}; },
@@ -816,7 +824,13 @@ const REDUCERS = {
   TRAVEL_EVENT:    (s,e)=>{ if(e.payload.travel===null){ delete s.travel[e.payload.session_id]; } else { s.travel[e.payload.session_id]=e.payload.travel; } },
   DESTINATION_EVENT:(s,e)=>{ s.destinations[`${e.payload.player_id}:${e.payload.destination}`]={status:e.payload.status, at:e.timestamp}; },
   EXPEDITION_EVENT:(s,e)=>{ s.expeditions[e.payload.key]={status:e.payload.status, at:e.timestamp}; },
-  GARDEN_EVENT:    (s,e)=>{ if(e.payload.rec===null){ delete s.garden[e.payload.key]; } else { s.garden[e.payload.key]=e.payload.rec; } }
+  GARDEN_EVENT:    (s,e)=>{ if(e.payload.rec===null){ delete s.garden[e.payload.key]; } else { s.garden[e.payload.key]=e.payload.rec; } },
+  EXPRESSION_EVENT:(s,e)=>{ s.expressions[e.payload.session_id]=e.payload.rec; },
+  PRESENCE_EVENT:  (s,e)=>{ if(e.payload.rec===null){ delete s.presence[e.payload.session_id]; } else { s.presence[e.payload.session_id]=e.payload.rec; } },
+  COOP_EVENT:      (s,e)=>{ s.coop[e.payload.session_id]=e.payload.rec; },
+  HELD_EVENT:      (s,e)=>{ if(e.payload.item_id===null){ delete s.held[e.payload.session_id]; } else { s.held[e.payload.session_id]=e.payload.item_id; } },
+  CREATION_EVENT:  (s,e)=>{ if(e.payload.rec===null){ delete s.creations[e.payload.key]; } else { s.creations[e.payload.key]=e.payload.rec; } },
+  WORLD_EVENT2:    (s,e)=>{ if(e.payload.rec===null){ delete s.events2[e.payload.session_id]; } else { s.events2[e.payload.session_id]=e.payload.rec; } }
 };
 
 module.exports = { Store };
@@ -1198,7 +1212,7 @@ module.exports = { recommendNext };
 __m["src/core/socialGraph.js"] = function(module, exports, require){
 // §020 — governed social graph. Same space ≠ friends. Parent approval enforced.
 'use strict';
-const STATES = ['NONE','REQUEST_PENDING','APPROVED','BLOCKED','RESTRICTED'];
+const STATES = ['NONE','REQUEST_PENDING','APPROVED','BLOCKED','RESTRICTED','REVOKED'];
 const key = (a,b) => [a,b].sort().join('|');
 
 function relationship(store, a, b) { return store.state.social[key(a,b)]?.state ?? 'NONE'; }
@@ -1231,7 +1245,12 @@ function block(store, actor_player, other_player) {
   store.emit('SOCIAL_EVENT', k, actor_player, { pair_key:k, state:'BLOCKED', blocked_by: actor_player });
   return 'BLOCKED';
 }
-module.exports = { STATES, relationship, requestFriend, approveFriend, block };
+function revoke(store, actor_player, other_player){ // an approved friendship can end; deterministic precedence: block > revoke > approve
+  if (relationship(store, actor_player, other_player) !== 'APPROVED') throw new Error('NOTHING_TO_REVOKE');
+  store.emit('SOCIAL_EVENT', key(actor_player, other_player), actor_player, { pair_key:key(actor_player, other_player), state:'REVOKED' });
+  return { state:'REVOKED' };
+}
+module.exports = { STATES, relationship, requestFriend, approveFriend, block, revoke };
 
 };
 __m["src/core/moderation.js"] = function(module, exports, require){
@@ -1491,6 +1510,27 @@ const OBJECTS = {
     animation_hook:'splash_ring', sound_hook:'soft_splash',
     mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
   },
+  obj_cafe_chair: {
+    object_id:'obj_cafe_chair', zone_id:'zon_lion_cafe', object_type:'cozy_chair',
+    spot:'spot_table', interaction_capabilities:['SIT_ON'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'settle_in', sound_hook:'soft_creak',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_ship_ropes: {
+    object_id:'obj_ship_ropes', zone_id:'zon_adventure_harbor', object_type:'mooring_ropes',
+    spot:'spot_berth', interaction_capabilities:['TUG'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'rope_sway', sound_hook:'rope_creak',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_garden_tree: {
+    object_id:'obj_garden_tree', zone_id:'zon_health_garden', object_type:'apple_tree',
+    spot:'spot_well', interaction_capabilities:['SHAKE'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'leaf_shower', sound_hook:'rustle',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
   obj_wonder_machine: {
     object_id:'obj_wonder_machine', zone_id:'zon_science_lab', object_type:'machine',
     spot:'spot_machine', interaction_capabilities:['ACTIVATE'], age_policy:'ALL',
@@ -1644,6 +1684,18 @@ function interact(store, session_id, object_id, verb, args = {}){
                    'Splash! The ripples race each other to the ships.'];
     return { ...result, state_after:'IDLE',
       world_response:{ animation:'splash_ring', sound:'soft_splash', line: lines[n % 2] } };
+  }
+  if (object_id === 'obj_cafe_chair' && verb === 'SIT_ON'){
+    try{ require('./expression').setPose(store, session_id, 'SITTING'); }catch(e){}
+    return { ...result, state_after:'IDLE', world_response:{ animation:'settle_in', sound:'soft_creak', line:'You curl up in the big soft chair. Perfect lion-sized.' } };
+  }
+  if (object_id === 'obj_ship_ropes' && verb === 'TUG'){
+    return { ...result, state_after:'IDLE', world_response:{ animation:'rope_sway', sound:'rope_creak', line:'The rope creaks; The Wavesong sways hello.' } };
+  }
+  if (object_id === 'obj_garden_tree' && verb === 'SHAKE'){
+    const n = Object.keys(store.state.objects).length;
+    const lines = ['You shake the trunk — one leaf spirals down and lands on your nose.','A shower of leaves! Somewhere above, a bird complains.'];
+    return { ...result, state_after:'IDLE', world_response:{ animation:'leaf_shower', sound:'rustle', line: lines[n % 2] } };
   }
   if (object_id === 'obj_lab_prism' && verb === 'TURN'){
     return { ...result, state_after:'IDLE',
@@ -2638,6 +2690,503 @@ function ctx(store, session_id){
 module.exports = { SEEDS, STAGES, PLOTS, plots, plant, water, harvest, FACT_PROVENANCE };
 
 };
+__m["src/core/expression.js"] = function(module, exports, require){
+// WAVE 4 slice — EMBODIED EXPRESSION. A closed enum of safe emotes and poses.
+// Expression is SESSION-TRANSIENT presentation state: it cannot smuggle text
+// (enum-only), grants nothing, and dies with the session via the 002I reducer
+// invariant. Animation downstream derives from this canonical intent.
+'use strict';
+const { assertPlayable } = require('./session');
+const EMOTES = ['WAVE','NOD','CHEER','LAUGH','THINK','DANCE','POINT','CELEBRATE'];
+const POSES  = ['STANDING','SITTING'];
+function emit(store, session_id, rec){ store.emit('EXPRESSION_EVENT', 'expression', session_id, { session_id, rec }); }
+function state(store, session_id){
+  return store.state.expressions?.[session_id] ?? { pose:'STANDING', last_emote:null };
+}
+function emote(store, session_id, name){
+  assertPlayable(store, session_id);
+  if (!EMOTES.includes(name)) throw new Error('UNKNOWN_EMOTE'); // enum or nothing: no text rides through here
+  const cur = state(store, session_id);
+  emit(store, session_id, { ...cur, last_emote: name });
+  return { verb:'EMOTE', emote:name, animation_hint: name.toLowerCase() };
+}
+function setPose(store, session_id, pose){
+  assertPlayable(store, session_id);
+  if (!POSES.includes(pose)) throw new Error('UNKNOWN_POSE');
+  const cur = state(store, session_id);
+  if (cur.pose === pose) return { verb:pose==='SITTING'?'SIT':'STAND', pose, already:true };
+  emit(store, session_id, { ...cur, pose });
+  return { verb: pose==='SITTING'?'SIT':'STAND', pose };
+}
+module.exports = { EMOTES, POSES, emote, setPose, state };
+
+};
+__m["src/core/interaction.js"] = function(module, exports, require){
+// LL-METAVERSE-001 WAVE 1 — CANONICAL INTERACTION ENGINE 2.0
+// One spine for every intent: intent → target → context → capability →
+// authority/policy → transition → event → world-response → presentation.
+// Absence of a declared capability means REFUSAL, not guess. Every refusal
+// returns a child-appropriate line WITHOUT leaking hidden policy internals.
+'use strict';
+const { assertPlayable } = require('./session');
+const movement = require('./movement');
+const { interact: objectInteract } = require('./interact');
+const { OBJECTS } = require('./objects');
+const expression = require('./expression');
+
+// Canonical verb registry. Deliberately explicit: a verb absent here does not
+// exist in Lion Land, no matter what a client sends.
+const VERBS = {
+  WALK:      { kind:'locomotion' },
+  RUN:       { kind:'locomotion' },
+  STOP:      { kind:'locomotion' },       // arriving at where you are: always succeeds, changes nothing
+  SIT:       { kind:'expression' },
+  STAND:     { kind:'expression' },
+  EMOTE:     { kind:'expression' },
+  INSPECT:   { kind:'object' },           // every registered object is inspectable — looking is always allowed
+  USE:       { kind:'object' },           // dispatches to the object's own declared verb set
+  APPROACH:  { kind:'locomotion' },       // alias of WALK to a spot
+  FOLLOW:    { kind:'captain' },
+  BOARD:     { kind:'travel' },
+  DISEMBARK: { kind:'travel' }
+};
+
+// Child-appropriate refusal presentation: reason codes map to gentle lines.
+// The code stays machine-exact for evidence; the line never exposes internals.
+const CHILD_LINES = {
+  SESSION_NOT_ACTIVE:      'Time to rest, little lion. Ask a grown-up to start a new adventure!',
+  PLAY_NOT_PERMITTED:      'Lion Land is having quiet time right now.',
+  TOO_FAR_AWAY:            'Pad a little closer first!',
+  UNKNOWN_VERB:            'Hmm, lions can\u2019t quite do that here.',
+  VERB_NOT_SUPPORTED:      'That doesn\u2019t seem to work on this. Try looking at it!',
+  UNKNOWN_OBJECT:          'There\u2019s nothing like that here.',
+  OBJECT_NOT_IN_THIS_ZONE: 'That\u2019s somewhere else in Lion Land!',
+  UNKNOWN_EMOTE:           'Your lion tilts its head, puzzled.',
+  DEFAULT:                 'Not this way, explorer \u2014 but there\u2019s lots else to try!'
+};
+function refusal(err){
+  const code = String(err.message).split(':')[0].trim();
+  return { refused:true, reason_code: code,
+    child_line: CHILD_LINES[code] ?? CHILD_LINES.DEFAULT };
+}
+
+// The spine. Uniform result: either an engine result (act-specific) or a
+// uniform refusal envelope. It never throws to the presentation layer.
+function act(store, session_id, intent){
+  try{
+    const v = VERBS[intent.verb];
+    if (!v) throw new Error('UNKNOWN_VERB');
+    ;
+    switch (v.kind){
+      case 'locomotion': {
+        if (intent.verb === 'STOP') return { ok:true, verb:'STOP', spot: movement.position(store, session_id) };
+        const mode = intent.verb === 'RUN' ? 'RUN' : 'WALK';
+        return { ok:true, verb:intent.verb, ...movement.walkTo(store, session_id, intent.target, mode) };
+      }
+      case 'expression': {
+        if (intent.verb === 'SIT')   return { ok:true, ...expression.setPose(store, session_id, 'SITTING') };
+        if (intent.verb === 'STAND') return { ok:true, ...expression.setPose(store, session_id, 'STANDING') };
+        return { ok:true, ...expression.emote(store, session_id, intent.emote) };
+      }
+      case 'object': {
+        if (intent.verb === 'INSPECT'){
+          const o = OBJECTS[intent.target];
+          if (!o) throw new Error('UNKNOWN_OBJECT');
+          const ses = store.state.sessions[session_id];
+          if (o.zone_id !== ses.zone_id) throw new Error('OBJECT_NOT_IN_THIS_ZONE');
+          // looking never needs proximity, never changes state, never rewards
+          return { ok:true, verb:'INSPECT', object_id:o.object_id, object_type:o.object_type,
+            description:`A ${o.object_type.replace(/_/g,' ')}. ${o.interaction_capabilities.length? 'It looks like you could: '+o.interaction_capabilities.join(', ').toLowerCase()+'.':'It is part of the world.'}` };
+        }
+        return { ok:true, ...objectInteract(store, session_id, intent.target, intent.object_verb, intent.args ?? {}) };
+      }
+      case 'captain': {
+        const cap = require('./captain-presence');
+        return { ok:true, ...cap.follow(store, session_id) };
+      }
+      case 'travel': {
+        const exped = require('./expedition');
+        const travel = require('./travel');
+        if (intent.verb === 'BOARD') return { ok:true, ...exped.boardShip(store, session_id) };
+        return { ok:true, ...travel.returnVoyage(store, session_id) };
+      }
+    }
+  }catch(e){ return refusal(e); }
+}
+module.exports = { VERBS, act, CHILD_LINES };
+
+};
+__m["src/core/langbridge.js"] = function(module, exports, require){
+// WAVE 10 — LANGUAGE BRIDGE. Structured source intent → normalized meaning →
+// policy → translation → rendered output. Translation failure NEVER invents
+// meaning; it returns an explicit failure state with the untranslated intent.
+// Translation changes representation, not trust.
+'use strict';
+const VERSION = 'lb-2';
+const CATALOG = {
+  p_hello:      { intent:'GREETING',        renders:{ en:'Hello!', sv:'Hej!', es:'\u00a1Hola!', fr:'Bonjour !', ja:'\u3053\u3093\u306b\u3061\u306f\uff01', ar:'\u0645\u0631\u062d\u0628\u0627!' } },
+  p_lets_play:  { intent:'INVITE_PLAY',     renders:{ en:'Let\u2019s play!', sv:'Ska vi leka?', es:'\u00a1Vamos a jugar!', fr:'On joue ?', ja:'\u3042\u305d\u307c\u3046\uff01', ar:'\u0647\u064a\u0627 \u0646\u0644\u0639\u0628!' } },
+  p_well_done:  { intent:'PRAISE',          renders:{ en:'Well done!', sv:'Bra jobbat!', es:'\u00a1Bien hecho!', fr:'Bravo !', ja:'\u3088\u304f\u3067\u304d\u307e\u3057\u305f\uff01', ar:'\u0623\u062d\u0633\u0646\u062a!' } },
+  p_thank_you:  { intent:'THANKS',          renders:{ en:'Thank you!', sv:'Tack!', es:'\u00a1Gracias!', fr:'Merci !', ja:'\u3042\u308a\u304c\u3068\u3046\uff01', ar:'\u0634\u0643\u0631\u0627!' } },
+  p_goodbye:    { intent:'FAREWELL',        renders:{ en:'Goodbye!', sv:'Hej d\u00e5!', es:'\u00a1Adi\u00f3s!', fr:'Au revoir !', ja:'\u3055\u3088\u3046\u306a\u3089\uff01', ar:'\u0645\u0639 \u0627\u0644\u0633\u0644\u0627\u0645\u0629!' } },
+  p_your_turn:  { intent:'TURN_TAKING',     renders:{ en:'Your turn!', sv:'Din tur!', es:'\u00a1Te toca!', fr:'\u00c0 toi !', ja:'\u306f\u3044\u3001\u3069\u3046\u305e\uff01', ar:'\u062f\u0648\u0631\u0643!' } }
+};
+function render(preset_id, target_lang){
+  const p = CATALOG[preset_id];
+  if (!p) throw new Error('UNKNOWN_PRESET');
+  const base = { preset_id, source_intent:p.intent, source_lang:'en', version:VERSION };
+  if (!p.renders[target_lang]){
+    return { ...base, failure:'LANGUAGE_UNSUPPORTED', rendered:p.renders.en, rendered_lang:'en',
+      provenance:'UNTRANSLATED_FALLBACK \u2014 shown in source language; meaning NOT invented' };
+  }
+  return { ...base, rendered:p.renders[target_lang], rendered_lang:target_lang,
+    provenance:'GOVERNED_PHRASEBOOK translation, version '+VERSION };
+}
+module.exports = { CATALOG, render, VERSION };
+
+};
+__m["src/core/presence.js"] = function(module, exports, require){
+// WAVE 8 — SOCIAL PRESENCE. Every visible participant carries an explicit
+// class. This local build can NEVER produce REAL_PLAYER network presence:
+// real networking does not exist (REAL_MULTIPLAYER=BLOCKED_EXTERNAL), so the
+// roster generator is architecturally incapable of minting that class.
+// Presence is SESSION_TRANSIENT: it dies with the session (002I invariant).
+'use strict';
+const { assertPlayable } = require('./session');
+const PARTICIPANT_CLASSES = ['REAL_PLAYER','SYNTHETIC_PLAYER','NPC','SYSTEM_CHARACTER','CANON_CHARACTER'];
+// Deterministic synthetic roster per venue. lang drives Language Bridge demos.
+const VENUES = {
+  zon_lion_cafe: [
+    { participant_id:'ply_synth_saga',  displayName:'Saga',  cls:'SYNTHETIC_PLAYER', lang:'sv', truth_cue:'pretend friend' },
+    { participant_id:'ply_synth_mateo', displayName:'Mateo', cls:'SYNTHETIC_PLAYER', lang:'es', truth_cue:'pretend friend' },
+    { participant_id:'ply_synth_yuki',  displayName:'Yuki',  cls:'SYNTHETIC_PLAYER', lang:'ja', truth_cue:'pretend friend' },
+    { participant_id:'npc_cafe_host',   displayName:'Barista Bo', cls:'NPC', lang:'en', truth_cue:'caf\u00e9 host' }
+  ]
+};
+function joinVenue(store, session_id, venue_id){
+  const ses = assertPlayable(store, session_id);
+  if (!VENUES[venue_id]) throw new Error('NOT_A_SOCIAL_VENUE');
+  if (ses.zone_id !== venue_id) throw new Error('WRONG_ZONE');
+  store.emit('PRESENCE_EVENT', venue_id, session_id, { session_id, rec:{ venue_id, joined:true } });
+  return { joined:venue_id, notice:'The lions here are pretend friends \u2014 practice pals, not real children.' };
+}
+function leaveVenue(store, session_id){
+  assertPlayable(store, session_id);
+  store.emit('PRESENCE_EVENT', 'presence', session_id, { session_id, rec:null });
+  return { left:true };
+}
+function roster(store, session_id){
+  const ses = store.state.sessions[session_id];
+  const pres = store.state.presence?.[session_id];
+  if (!ses || ses.state !== 'ACTIVE' || !pres) return [];
+  const synth = VENUES[pres.venue_id] ?? [];
+  // the child appears as the ONLY REAL_PLAYER — themselves, locally
+  return [{ participant_id: ses.player_id, displayName:'You', cls:'REAL_PLAYER', lang:'en', is_self:true }, ...synth];
+}
+function isPresent(store, session_id){ return !!store.state.presence?.[session_id]; }
+module.exports = { PARTICIPANT_CLASSES, VENUES, joinVenue, leaveVenue, roster, isPresent };
+
+};
+__m["src/core/communication.js"] = function(module, exports, require){
+// WAVE 9 — GOVERNED COMMUNICATION. One pipeline, every stage enforced:
+// sender → recipient/context → relationship → age policy → parent policy →
+// venue policy → capability → safety → Language Bridge → delivery/refusal →
+// evidence. There is NO free-text path: the only sendable things are enum
+// emotes and catalog presets — arbitrary PII architecturally cannot transit.
+'use strict';
+const { assertPlayable } = require('./session');
+const presence = require('./presence');
+const langbridge = require('./langbridge');
+const expression = require('./expression');
+const socialGraph = require('./socialGraph');
+
+const TIERS = ['OFF','EMOTES','PRESETS']; // parent-governed, ascending capability
+// derives from the ONE existing parent policy authority (links[subject].policy):
+// social:false => OFF; communication EMOTES_ONLY => EMOTES; else PRESETS.
+function tierOf(store, subject_id){
+  const pol = store.state.links[subject_id]?.policy;
+  if (!pol || pol.social === false) return 'OFF';
+  if (pol.communication === 'EMOTES_ONLY') return 'EMOTES';
+  return 'PRESETS';
+}
+function tierAllows(tier, kind){
+  if (tier === 'OFF') return false;
+  if (tier === 'EMOTES') return kind === 'EMOTE';
+  return kind === 'EMOTE' || kind === 'PRESET';
+}
+function send(store, session_id, msg){
+  // 1 sender authority (live session + play policy)
+  const ses = assertPlayable(store, session_id);
+  // 2 recipient/context: must share the venue roster
+  const ros = presence.roster(store, session_id);
+  if (ros.length === 0) throw new Error('NOT_IN_A_SOCIAL_VENUE');
+  const to = ros.find(r => r.participant_id === msg.to && !r.is_self);
+  if (!to) throw new Error('RECIPIENT_NOT_PRESENT');
+  // 3 relationship: block bites every downstream capability
+  if (socialGraph.relationship(store, ses.player_id, msg.to) === 'BLOCKED') throw new Error('RELATIONSHIP_BLOCKED');
+  // 3.5 message shape: only two kinds exist. An unknown kind is malformed
+  // input, rejected before policy — arbitrary fields never reach the pipeline.
+  if (msg.kind !== 'EMOTE' && msg.kind !== 'PRESET') throw new Error('UNKNOWN_MESSAGE_KIND');
+  // 4-5 age + parent policy (tier)
+  const tier = tierOf(store, ses.subject_id);
+  if (!tierAllows(tier, msg.kind)) throw new Error(tier === 'OFF' ? 'SOCIAL_OFF' : 'TIER_EMOTES_ONLY');
+  // 6-7 capability + safety: enum/catalog membership IS the safety floor —
+  // there is no field in this pipeline that can carry arbitrary text.
+  let delivered;
+  if (msg.kind === 'EMOTE'){
+    if (!expression.EMOTES.includes(msg.emote)) throw new Error('UNKNOWN_EMOTE');
+    delivered = { kind:'EMOTE', emote:msg.emote, to:to.participant_id };
+  } else if (msg.kind === 'PRESET'){
+    // 8 Language Bridge renders into the recipient's language, provenance kept
+    const r = langbridge.render(msg.preset_id, to.lang);
+    delivered = { kind:'PRESET', ...r, to:to.participant_id };
+  }
+  // 9-10 delivery + evidence (minimal: kind + intent, never a transcript)
+  store.emit('SOCIAL_EVENT', to.participant_id, ses.player_id, {
+    from:ses.player_id, to:to.participant_id, kind:delivered.kind,
+    intent: delivered.source_intent ?? delivered.emote });
+  // synthetic participants respond deterministically, honestly synthetic
+  const reply = to.cls === 'SYNTHETIC_PLAYER'
+    ? { from:to.displayName, synthetic:true, ...langbridge.render('p_hello', 'en'), note:'(pretend friend replies)' }
+    : null;
+  return { delivered, reply };
+}
+module.exports = { TIERS, tierOf, tierAllows, send };
+
+};
+__m["src/core/coop.js"] = function(module, exports, require){
+// WAVE 12/16 — COOPERATIVE PLAY ENGINE + THE LION CAFÉ BAND (name:
+// CREATIVE_PROPOSAL). Contribution authority: the child contributes ONLY as
+// themselves (player id derived from the session — impersonation is
+// architecturally impossible through this API); synthetic contributions are
+// engine-driven, honestly labeled. No winners, no scores, no leaderboard.
+// The activity is SESSION_TRANSIENT; the durable residue is one modest fact:
+// "this player has made music with friends" (idempotent, zero stars).
+'use strict';
+const { assertPlayable } = require('./session');
+const presence = require('./presence');
+const communication = require('./communication');
+
+const PARTS = ['DRUM_TA','DRUM_TUM','SHAKER_SH','BELL_DING','HUM_LA']; // enum-only; no text rides here
+const ACTIVITY = { activity_id:'act_cafe_band', title:'The Lion Caf\u00e9 Band', title_status:'CREATIVE_PROPOSAL', venue:'zon_lion_cafe' };
+
+function key(session_id){ return session_id; }
+function state(store, session_id){
+  return store.state.coop?.[key(session_id)] ?? null;
+}
+function start(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  if (communication.tierOf(store, ses.subject_id) === 'OFF') throw new Error('SOCIAL_OFF'); // co-op is social
+  if (!presence.isPresent(store, session_id)) throw new Error('NOT_IN_A_SOCIAL_VENUE');
+  if (state(store, session_id)) throw new Error('ACTIVITY_ALREADY_RUNNING');
+  const ros = presence.roster(store, session_id);
+  store.emit('COOP_EVENT', 'act_cafe_band', session_id, { session_id,
+    rec:{ activity_id:ACTIVITY.activity_id, participants: ros.map(r=>({ id:r.participant_id, cls:r.cls, name:r.displayName })), contributions:[], completed:false } });
+  return { started:ACTIVITY.title, participants: ros.length,
+    captain:'Captain taps a paw: "Everyone pick a sound \u2014 and ONE, two, three!"' };
+}
+function contribute(store, session_id, part){
+  const ses = assertPlayable(store, session_id); // the child's contribution is bound to THEIR player id, full stop
+  const st = state(store, session_id);
+  if (!st || st.completed) throw new Error('NO_ACTIVITY_RUNNING');
+  if (!PARTS.includes(part)) throw new Error('UNKNOWN_PART');
+  store.emit('COOP_EVENT', 'act_cafe_band', session_id, { session_id,
+    rec:{ ...st, contributions:[...st.contributions, { by:ses.player_id, cls:'REAL_PLAYER', part }] } });
+  return { contributed:part, by:'you' };
+}
+function syntheticTurn(store, session_id){
+  // engine-owned: deterministic synthetic contributions; a client cannot pick
+  // WHO — the engine walks the roster. Synthetic lions stay synthetic in the record.
+  assertPlayable(store, session_id);
+  const st = state(store, session_id);
+  if (!st || st.completed) throw new Error('NO_ACTIVITY_RUNNING');
+  const synths = st.participants.filter(p=>p.cls==='SYNTHETIC_PLAYER');
+  const done = new Set(st.contributions.map(c=>c.by));
+  const next = synths.find(p=>!done.has(p.id));
+  if (!next) return { all_played:true };
+  const part = PARTS[(st.contributions.length) % PARTS.length];
+  store.emit('COOP_EVENT', 'act_cafe_band', session_id, { session_id,
+    rec:{ ...st, contributions:[...st.contributions, { by:next.id, cls:'SYNTHETIC_PLAYER', part }] } });
+  return { contributed:part, by:next.name, synthetic:true };
+}
+function finish(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const st = state(store, session_id);
+  if (!st || st.completed) throw new Error('NO_ACTIVITY_RUNNING');
+  const played = new Set(st.contributions.map(c=>c.by));
+  if (!played.has(ses.player_id)) throw new Error('YOU_HAVENT_PLAYED_YET');
+  const song = st.contributions.map(c=>c.part);
+  store.emit('COOP_EVENT', 'act_cafe_band', session_id, { session_id, rec:{ ...st, completed:true } });
+  store.emit('PROGRESS_GRANTED', ses.player_id, 'system', { player_id:ses.player_id,
+    grant_id:`grant_${ses.player_id}_band_together`, stars:0, badge:'made_music_together' }); // WE made something. That's the whole reward.
+  return { completed:true, song,
+    captain:'Captain conducts the last beat and beams: "THAT, little lions, was OURS."' };
+}
+module.exports = { PARTS, ACTIVITY, state, start, contribute, syntheticTurn, finish };
+
+};
+__m["src/core/inventory.js"] = function(module, exports, require){
+// WAVE 5 — INVENTORY & POSSESSIONS. Separates OWNERSHIP (durable) from EQUIP
+// (durable, one per slot) from HELD (session-transient). Items enter ONLY
+// through canonical grants — there is no mint API a client could reach.
+// No randomized acquisition, no real money: commerce seam documented, inert.
+'use strict';
+const { assertPlayable } = require('./session');
+const ITEMS = {
+  itm_shell_of_one_note:{ item_id:'itm_shell_of_one_note', name:'Shell of One Note', kind:'KEEPSAKE', from_badge:'shell_of_one_note', holdable:true,  line:'It sings one soft sea-note when you hold it.' },
+  itm_garden_basket:    { item_id:'itm_garden_basket',     name:'Garden Basket',     kind:'TOOL',     from_badge:'garden_grower',      holdable:true,  line:'A woven basket that smells faintly of sunfruit.' },
+  itm_band_ribbon:      { item_id:'itm_band_ribbon',       name:'Band Ribbon',       kind:'KEEPSAKE', from_badge:'made_music_together',holdable:false, line:'A ribbon from the day the caf\u00e9 made a song.' }
+};
+const COMMERCE = { status:'OFF', note:'Future commerce seam documented only: no store, no currency, no randomized acquisition, no real money. REAL_MONEY=OFF.' };
+// Ownership DERIVES from canonical badges: nothing to forge, nothing to duplicate.
+function owned(store, player_id){
+  const badges = store.state.progress?.[player_id]?.badges ?? [];
+  return Object.values(ITEMS).filter(i => badges.includes(i.from_badge));
+}
+function ownsItem(store, player_id, item_id){ return owned(store, player_id).some(i=>i.item_id===item_id); }
+function hold(store, session_id, item_id){
+  const ses = assertPlayable(store, session_id);
+  const it = ITEMS[item_id]; if (!it) throw new Error('UNKNOWN_ITEM');
+  if (!ownsItem(store, ses.player_id, item_id)) throw new Error('ITEM_NOT_OWNED'); // cross-child reach fails here
+  if (!it.holdable) throw new Error('ITEM_NOT_HOLDABLE');
+  store.emit('HELD_EVENT', item_id, session_id, { session_id, item_id });
+  return { holding:item_id, line:it.line };
+}
+function drop(store, session_id){
+  assertPlayable(store, session_id);
+  store.emit('HELD_EVENT', 'none', session_id, { session_id, item_id:null });
+  return { holding:null };
+}
+function held(store, session_id){ return store.state.held?.[session_id] ?? null; }
+module.exports = { ITEMS, COMMERCE, owned, ownsItem, hold, drop, held };
+
+};
+__m["src/core/workshop.js"] = function(module, exports, require){
+// WAVE 15 — CREATOR WORKSHOP. Bounded creation: the child arranges APPROVED
+// components on a small grid. No free text, no uploads, no links, no code —
+// a creation is a list of (component_id, x, y) triples and a title chosen
+// from an approved word list. Creation is DURABLE and OWNED; it is never canon.
+'use strict';
+const { assertPlayable } = require('./session');
+const { position } = require('./movement');
+const COMPONENTS = {
+  cmp_star:   { component_id:'cmp_star',   name:'Star',        glyph:'star' },
+  cmp_leaf:   { component_id:'cmp_leaf',   name:'Leaf',        glyph:'leaf' },
+  cmp_shell:  { component_id:'cmp_shell',  name:'Shell',       glyph:'shell' },
+  cmp_lantern:{ component_id:'cmp_lantern',name:'Lantern',     glyph:'lantern' },
+  cmp_flower: { component_id:'cmp_flower', name:'Flower',      glyph:'flower' },
+  cmp_pawprint:{component_id:'cmp_pawprint',name:'Paw Print',  glyph:'paw' }
+};
+// Approved title words: the child composes a name from a closed vocabulary.
+// This is why no arbitrary text (or PII) can ever live in a creation title.
+const TITLE_WORDS = ['Sunny','Starry','Brave','Quiet','Golden','Little','Wandering','Happy',
+                     'Garden','Harbor','Mountain','Island','Meadow','Lantern','Song','Dream'];
+const GRID = { w:5, h:4, max_pieces:12 };
+const STATUS = ['DRAFT','SAVED'];
+function key(p, id){ return `${p}:creation:${id}`; }
+function atBench(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  if (ses.zone_id !== 'zon_lion_cafe') throw new Error('WRONG_ZONE_FOR_WORKSHOP');
+  if (position(store, session_id) !== 'spot_table') throw new Error('TOO_FAR_AWAY: sit at the table');
+  return ses;
+}
+function validate(pieces, title_words){
+  if (!Array.isArray(pieces) || pieces.length === 0) throw new Error('EMPTY_CREATION');
+  if (pieces.length > GRID.max_pieces) throw new Error('TOO_MANY_PIECES');
+  for (const p of pieces){
+    if (!COMPONENTS[p.component_id]) throw new Error('UNKNOWN_COMPONENT'); // closed set: no injection surface
+    if (!Number.isInteger(p.x) || !Number.isInteger(p.y) || p.x<0 || p.y<0 || p.x>=GRID.w || p.y>=GRID.h) throw new Error('OFF_GRID');
+  }
+  if (!Array.isArray(title_words) || title_words.length < 1 || title_words.length > 3) throw new Error('BAD_TITLE_LENGTH');
+  for (const w of title_words) if (!TITLE_WORDS.includes(w)) throw new Error('UNKNOWN_TITLE_WORD'); // closed vocabulary: no free text, no PII
+  return true;
+}
+function save(store, session_id, { creation_id, pieces, title_words }){
+  const ses = atBench(store, session_id);
+  validate(pieces, title_words);
+  const id = creation_id ?? `cre_${ses.player_id}_${Object.keys(store.state.creations||{}).length+1}`;
+  const existing = store.state.creations?.[key(ses.player_id, id)];
+  if (existing && existing.owner !== ses.player_id) throw new Error('NOT_YOUR_CREATION');
+  store.emit('CREATION_EVENT', id, ses.player_id, { key:key(ses.player_id, id),
+    rec:{ creation_id:id, owner:ses.player_id, pieces, title: title_words.join(' '),
+          status:'SAVED', canon:false, visibility:'PRIVATE_TO_SELF' } });
+  return { saved:id, title:title_words.join(' '), canon:false,
+    note:'Yours to keep. Lion Land keeps its own stories separate \u2014 your creation stays yours.' };
+}
+function mine(store, player_id){
+  return Object.values(store.state.creations ?? {}).filter(c=>c.owner===player_id);
+}
+function remove(store, session_id, creation_id){
+  const ses = atBench(store, session_id);
+  const rec = store.state.creations?.[key(ses.player_id, creation_id)];
+  if (!rec) throw new Error('UNKNOWN_CREATION');
+  if (rec.owner !== ses.player_id) throw new Error('NOT_YOUR_CREATION');
+  store.emit('CREATION_EVENT', creation_id, ses.player_id, { key:key(ses.player_id, creation_id), rec:null });
+  return { deleted:creation_id };
+}
+module.exports = { COMPONENTS, TITLE_WORDS, GRID, STATUS, save, mine, remove, validate };
+
+};
+__m["src/core/worldevents.js"] = function(module, exports, require){
+// WAVE 14 — GOVERNED WORLD EVENTS, distinct from ambient decoration.
+// THE LION LANTERN MOMENT (name: CREATIVE_PROPOSAL). Anti-FOMO by design:
+// the event is ALWAYS AVAILABLE at its zone (no clock window, no countdown,
+// no "last chance"), repeatable forever, and grants nothing but a keepsake
+// memory that is idempotent. Missing it is impossible; that is the point.
+'use strict';
+const { assertPlayable } = require('./session');
+const { position } = require('./movement');
+const EVENTS = {
+  evt_lantern_moment: {
+    event_id:'evt_lantern_moment', title:'The Lion Lantern Moment', title_status:'CREATIVE_PROPOSAL',
+    type:'SCHEDULED_EVENT', scope:'zone', zone_id:'zon_captain_square', spot:'spot_stage_steps',
+    availability:'ALWAYS_AVAILABLE_NO_FOMO', repeatable:true,
+    host:'CANON_CHARACTER:captain',
+    invite:'Captain lifts a paper lantern. "Every lion who comes gets a light. Shall we?"',
+    beat:'You hold your lantern up. Captain counts \u2014 three, two, one \u2014 and every light lifts at once.',
+    close:'The lanterns drift over the square like slow gold fireflies. Captain says: "Same again whenever you like, little lion."'
+  }
+};
+function state(store, session_id){ return store.state.events2?.[session_id] ?? null; }
+function available(store, session_id){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state !== 'ACTIVE') return [];
+  return Object.values(EVENTS).filter(e => e.zone_id === ses.zone_id)
+    .map(e => ({ event_id:e.event_id, title:e.title, status:'AVAILABLE', no_fomo:true }));
+}
+function join(store, session_id, event_id){
+  const ses = assertPlayable(store, session_id);
+  const e = EVENTS[event_id]; if (!e) throw new Error('UNKNOWN_EVENT');
+  if (ses.zone_id !== e.zone_id) throw new Error('WRONG_ZONE_FOR_EVENT');
+  if (position(store, session_id) !== e.spot) throw new Error('TOO_FAR_AWAY: walk to the stage steps');
+  if (state(store, session_id)) throw new Error('ALREADY_IN_EVENT');
+  store.emit('WORLD_EVENT2', event_id, session_id, { session_id, rec:{ event_id, stage:'JOINED' } });
+  return { joined:e.title, invite:e.invite };
+}
+function participate(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const st = state(store, session_id);
+  if (!st) throw new Error('NOT_IN_EVENT');
+  const e = EVENTS[st.event_id];
+  store.emit('WORLD_EVENT2', st.event_id, session_id, { session_id, rec:{ ...st, stage:'PARTICIPATED' } });
+  return { beat:e.beat };
+}
+function leave(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  const st = state(store, session_id);
+  if (!st) throw new Error('NOT_IN_EVENT');
+  const e = EVENTS[st.event_id];
+  const participated = st.stage === 'PARTICIPATED';
+  store.emit('WORLD_EVENT2', st.event_id, session_id, { session_id, rec:null }); // transient participation ends
+  if (participated){
+    store.emit('PROGRESS_GRANTED', ses.player_id, 'system', { player_id:ses.player_id,
+      grant_id:`grant_${ses.player_id}_lantern_memory`, stars:0, badge:'lantern_memory' }); // a memory, not a prize
+  }
+  return { left:true, participated, close: participated ? e.close : null };
+}
+module.exports = { EVENTS, available, join, participate, leave, state };
+
+};
 
 globalThis.LionLand = {
   Store: __require('.', './src/core/store.js').Store,
@@ -2675,6 +3224,15 @@ globalThis.LionLand = {
   worldtime: __require('.', './src/core/worldtime.js'),
   ambient: __require('.', './src/core/ambient.js'),
   garden: __require('.', './src/core/garden.js'),
+  expression: __require('.', './src/core/expression.js'),
+  interaction: __require('.', './src/core/interaction.js'),
+  langbridge: __require('.', './src/core/langbridge.js'),
+  presence: __require('.', './src/core/presence.js'),
+  communication: __require('.', './src/core/communication.js'),
+  coop: __require('.', './src/core/coop.js'),
+  inventory: __require('.', './src/core/inventory.js'),
+  workshop: __require('.', './src/core/workshop.js'),
+  worldevents: __require('.', './src/core/worldevents.js'),
   policy: {
     agebands: __require('.', './src/policy/agebands.js'),
     communication: __require('.', './src/policy/communication.js'),
