@@ -56,3 +56,17 @@
   driver-fs.js (storage driver). Both are correctly architecture-only; the
   census classifies by directory, which is a crude heuristic, and this is
   recorded rather than tuned away.
+- CENSUS FINDING 2 (serious): ELEVEN dead buttons in the shipped client. Spot
+  actions in the Captain Stage (5), History Hall (3), Mission HQ (2) and the
+  Movement Arena (1) called ui.* methods that were never defined, because the
+  method-insertion anchors in my wiring scripts failed silently while the
+  action-insertion anchors succeeded. Clicking any of them would have thrown.
+  I reported those halls as playable across several checkpoints. Every engine
+  battery stayed green throughout, because they all test engines directly and
+  none opened the client. Fixed, and locked by test/ui-integrity.test.js:
+  every ui.X() referenced must be defined, every L.engine.fn() called from the
+  client must resolve to a real bundled export, and the built artifact must
+  contain what the source claims.
+- Same root cause as the wellbeing gap and the earlier spot_arrival regression:
+  a script that edits a file by string-match and reports success without
+  verifying the edit landed. Scripts in this programme now verify after writing.

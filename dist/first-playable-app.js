@@ -226,7 +226,7 @@ const SPOTACTIONS = {
   spot_wings:       [{label:'\u{1FA9D} Pull the curtain rope', run:"ui.stHouse('PULL_THE_ROPE')"}],
   spot_lightbox:    [{label:'\u{1F308} Change the gel', run:"ui.stHouse('CHANGE_THE_GEL')"}],
   spot_stage_doors: [{label:'Back to the Square', run:"ui.goZone('zon_captain_square')"}],
-  spot_materials:   [{label:'\u{1FAB5} Take river clay', run:"ui.mkGather('mat_clay')"},{label:'\u{1F33E} Take dry reeds', run:"ui.mkGather('mat_reed')"},{label:'\u{1F48E} Take sea glass', run:"ui.mkGather('mat_glass')"},{label:'\u{1F36F} Take honey wax', run:"ui.mkGather('mat_wax')"}],
+  spot_materials:   [{label:'\u{1F91A} Put it back', run:"ui.mkPutDown()"},{label:'\u{1FAB5} Take river clay', run:"ui.mkGather('mat_clay')"},{label:'\u{1F33E} Take dry reeds', run:"ui.mkGather('mat_reed')"},{label:'\u{1F48E} Take sea glass', run:"ui.mkGather('mat_glass')"},{label:'\u{1F36F} Take honey wax', run:"ui.mkGather('mat_wax')"}],
   spot_workbench:   [{label:'\u{1F528} Combine what you are holding', run:"ui.mkCombine()"},{label:'\u{1F3A8} Build a picture', run:"ui.gPickSeed && ui.showTab('world')"}],
   spot_kiln:        [{label:'\u{1F525} Fire the kiln', run:"ui.mkFire()"}],
   spot_gallery:     [{label:'\u{1F5BC} Your shelf', run:"ui.mkGallery()"}],
@@ -603,10 +603,35 @@ const ui = {
     try{ const r = L.garden.harvest(app.store, app.session_id, plot); app.gardenNote=r.line; app.celebrating=true; render(); setTimeout(()=>{app.celebrating=false; render();},1400); }
     catch(e){ toast(friendly(e)); }
   },
+  mkPutDown(){ try{ L.makery.putDown(app.store, app.session_id); toast('You set them back on the shelf.'); render(); }catch(e){ toast(friendly(e)); } },
   mkGather(m){ try{ const r=L.makery.gather(app.store, app.session_id, m); toast(r.hands_full? r.line : 'You take '+r.took+'.'); render(); }catch(e){ toast(friendly(e)); } },
   mkCombine(){ try{ const r=L.makery.combine(app.store, app.session_id); toast(r.name+' \u2014 '+r.line); render(); }catch(e){ toast(friendly(e)); } },
   mkFire(){ try{ const st=L.makery.state(app.store, app.session_id); const un=st.made.find(x=>!x.fired); if(!un) return toast('Nothing is waiting for the kiln.'); const r=L.makery.fire(app.store, app.session_id, un.id); toast(r.line); render(); }catch(e){ toast(friendly(e)); } },
   mkGallery(){ try{ const st=L.makery.state(app.store, app.session_id); const un=st.made.filter(m=>!st.gallery.includes(m.id) && (!m.needs_kiln||m.fired)); if(un.length) L.makery.display(app.store, app.session_id, un[0].id); const g=L.makery.gallery(app.store, app.session_id); toast(g.shelf.length? 'On your shelf: '+g.shelf.join(', ') : 'Your shelf is waiting.'); render(); }catch(e){ toast(friendly(e)); } },
+  arenaOffer(){
+    try{
+      const st = L.arena.state(app.store, app.session_id);
+      if (st && !st.done){
+        const r = L.arena.perform(app.store, app.session_id, st.moves[st.step]);
+        toast(r.routine_complete ? r.captain+' '+r.note : (r.matched ? 'Now: '+r.next_word : r.captain));
+      } else {
+        const offers = L.arena.offer(app.store, app.session_id);
+        const r = L.arena.start(app.store, app.session_id, offers[0].routine_id);
+        toast(r.captain+' First: '+r.first+'. '+r.note);
+      }
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  stShowbill(){ try{ const b=L.stage.showbill(app.store, app.session_id); const w=L.stage.watch(app.store, app.session_id, b[0].show_id); toast(w.watching+' \u2014 '+w.about+' '+w.note); render(); }catch(e){ toast(friendly(e)); } },
+  stStepUp(){ try{ const b=L.stage.showbill(app.store, app.session_id); const sh=L.stage.SHOWS[b[0].show_id]; const r=L.stage.stepUp(app.store, app.session_id, sh.show_id, sh.parts[0]); toast('You '+r.doing+'. '+r.note); render(); }catch(e){ toast(friendly(e)); } },
+  stPerform(){ try{ const r=L.stage.perform(app.store, app.session_id); toast(r.audience+' '+r.captain); render(); }catch(e){ toast(friendly(e)); } },
+  stStepDown(){ try{ const r=L.stage.stepDown(app.store, app.session_id); toast(r.captain || 'You are back in your seat.'); render(); }catch(e){ toast(friendly(e)); } },
+  stHouse(a){ try{ toast(L.stage.houseAction(app.store, app.session_id, a).line); }catch(e){ toast(friendly(e)); } },
+  hqBoard(){ try{ const g=L.hq.byStrand(app.store, app.session_id).flatMap(x=>x.missions); const done=g.filter(m=>m.status==='COMPLETED').length; toast('The board: '+done+' of '+g.length+' done or under way. Nothing here is a deadline.'); render(); }catch(e){ toast(friendly(e)); } },
+  hqSuggest(){ try{ toast(L.hq.suggest(app.store, app.session_id).captain); }catch(e){ toast(friendly(e)); } },
+  hhHandle(id){ try{ const r=L.history.handle(app.store, app.session_id, id); toast(r.says+' ['+r.provenance.replace(/_/g,' ').toLowerCase()+'] '+r.claim); render(); }catch(e){ toast(friendly(e)); } },
+  hhReflect(){ try{ const r=L.history.reflect(app.store, app.session_id); toast(r.understood ? r.line : r.captain); render(); }catch(e){ toast(friendly(e)); } },
+  hhClaims(){ try{ const c=L.history.claims(); const by={}; c.forEach(x=>by[x.provenance]=(by[x.provenance]||0)+1); toast('In this hall: '+Object.entries(by).map(([k,v])=>v+' '+k.replace(/_/g,' ').toLowerCase()).join(', ')+'. Nothing here is unlabelled.'); }catch(e){ toast(friendly(e)); } },
   towerLook(){
     try{ const v = L.tower.look(app.store, app.session_id); app.towerView = v; render(); toast(v.line || v.captain || v.floor); }
     catch(e){ toast(friendly(e)); }
@@ -690,6 +715,7 @@ const ui = {
   },
   goZone(zid){
     if (!ui.checkWellbeing()) return;
+    try{ L.presence.leaveVenue(app.store, app.session_id); }catch(e){}
     try{
       L.world.enterZone(app.store, app.session_id, zid);
       app.screen = zid==='zon_captain_square'?'square': zid==='zon_math_mountain'?'mountain': zid==='zon_world_explorer'?'explorer': zid==='zon_lion_cafe'?'cafe': zid==='zon_lion_gate'?'gate': zid==='zon_science_lab'?'lab': zid==='zon_adventure_harbor'?'harbor': zid==='zon_health_garden'?'garden':'square';
