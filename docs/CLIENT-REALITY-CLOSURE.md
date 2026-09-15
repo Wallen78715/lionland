@@ -286,3 +286,28 @@ problem — most were epistemic honesty or true statements about the interface
 ("the paw button is always there if you need help"). Recorded rather than
 "fixed": tightening a check until it flags nothing would have been the wrong
 lesson.
+
+| K — fault injection at the write boundary | a driver that fails on the Nth append | **FINDING 21** — memory ends ahead of the log |
+
+Every previous campaign assumed writes succeed. This one made them fail.
+
+**What holds:** a failed write stops the action rather than continuing regardless,
+and no writes follow the failure. The in-memory world is left COHERENT at every
+failure point — no player without its subject, no link to a subject that does not
+exist. A clean run replays from the log to exactly the same world. An unknown
+event type is refused on emit AND on replay, never quietly skipped.
+
+**What does not:** `Store._apply` runs the reducer and then persists, so a failed
+append is applied in memory and absent from the log. Measured: memory holds one
+player, the log holds none.
+
+**Severity today is low and that is not a dodge** — the shipped client runs on a
+MemoryDriver and never replays, so no child can observe it. The moment
+persistence is real it becomes a correctness bug in the core write path, and the
+two defensible orderings (persist-then-apply, or apply-then-compensate with
+invertible reducers) are a CONTRACT decision rather than a patch. It belongs to
+LL-MAX's Persistence Contract, where the Founder has already ruled persistence
+will be built and attacked properly.
+
+The battery pins the current behaviour, so the day the ordering changes that
+becomes deliberate rather than accidental.
