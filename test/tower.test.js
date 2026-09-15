@@ -88,8 +88,11 @@ test('THREE HONEST ROUTES: mechanism, riddle and searching each open the way —
   assert.equal(tower.answerRiddle(store, w.session_id, tower.FLOORS.f_maps.riddle.answer).opened_way, 'UP');
   // floor 3 by searching instead of answering at all
   move.walkTo(store, w.session_id, 'spot_echoes');
+  assert.equal(tower.opened(store, w.session_id, 'f_prisms'), false, 'the floor above is sealed before searching');
   const found = tower.search(store, w.session_id);
   assert.equal(found.opened_way, 'UP');
+  assert.equal(tower.opened(store, w.session_id, 'f_prisms'), true,
+    'searching must ACTUALLY open the way, or there is only one true route after all');
   assert.match(found.captain, /its own kind of clever/);
   // the routes taken are remembered, so no single "correct" path exists
   const routes = tower.progress(store, w.session_id).routes_taken;
@@ -109,7 +112,10 @@ test('THE CLIMB: sealed landings, artifacts without grind, and a summit that pay
   assert.equal(sealed.sealed, true);
   assert.match(sealed.line, /has not turned yet/);
   assert.throws(() => tower.take(store, w.session_id), /LANDING_SEALED/);
-  assert.throws(() => tower.turn(store, w.session_id, 'anything'), /LANDING_SEALED|UNKNOWN_CHOICE/);
+  // use a VALID option so the refusal can only come from the seal itself
+  assert.throws(() => tower.turn(store, w.session_id, tower.FLOORS.f_maps.mechanism.answer), /LANDING_SEALED/);
+  assert.throws(() => tower.answerRiddle(store, w.session_id, tower.FLOORS.f_maps.riddle.answer), /LANDING_SEALED/);
+  assert.throws(() => tower.search(store, w.session_id), /LANDING_SEALED/);
   // climb properly, taking every artifact on the way
   move.walkTo(store, w.session_id, 'spot_gears');
   tower.turn(store, w.session_id, tower.FLOORS.f_gears.mechanism.answer);
@@ -160,7 +166,7 @@ test('TOWER AUTHORITY: wrong zone, sealed floors, sibling isolation, parent PLAY
   assert.equal(tower.opened(store, b.session_id, 'f_maps'), false, "one child's climb is not another's");
   // parent PLAY OFF bites mid-climb
   parentA.setPolicy(store, par, a.subject_id, { play:false });
-  assert.throws(() => tower.turn(store, a.session_id, 'anything'), /PLAY_NOT_PERMITTED/);
+  assert.throws(() => tower.turn(store, a.session_id, tower.FLOORS.f_gears.mechanism.answer), /PLAY_NOT_PERMITTED/);
   assert.throws(() => tower.look(store, a.session_id), /PLAY_NOT_PERMITTED/);
   parentA.setPolicy(store, par, a.subject_id, { play:true });
   session.parentTerminate(store, par, a.session_id);
