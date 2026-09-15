@@ -80,8 +80,14 @@ test('DETERMINISTIC REPLAY: the same ordered inputs produce a byte-identical wor
   assert.equal(r.digests[0].length, 64);
   // restart must not rewrite history: a fresh world from the same record matches
   assert.equal(s.digest(s.run(MONSTER)), s.digest(s.run(MONSTER)));
-  // and a DIFFERENT order is allowed to differ — that is real causality, not a bug
-  const reordered = [MONSTER[2], MONSTER[0], ...MONSTER.slice(3)];
+  // A DIFFERENT ORDER of the SAME inputs is allowed to differ — that is real
+  // causality. This must be a true permutation: an earlier version of this test
+  // accidentally dropped an element, so it compared different CONTENT and would
+  // have passed even if order stopped mattering entirely.
+  const reordered = [MONSTER[2], MONSTER[0], MONSTER[1], ...MONSTER.slice(3)];
+  assert.equal(reordered.length, MONSTER.length, 'same inputs, different order');
+  assert.deepEqual([...reordered].sort((a,b)=>a.kind<b.kind?-1:1).map(x=>x.kind),
+                   [...MONSTER].sort((a,b)=>a.kind<b.kind?-1:1).map(x=>x.kind), 'genuinely a permutation');
   assert.notEqual(s.digest(s.run(reordered)), s.digest(s.run(MONSTER)),
     'telling before hearing must not produce the same world as hearing before telling');
   // but that different order is ITSELF deterministic
