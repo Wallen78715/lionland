@@ -183,3 +183,31 @@ world -> studio -> world forever, leaving `t_ended_to_studio` permanently shut.
 CLIENT PERSISTENCE = NOT IMPLEMENTED / NOT CLAIMED / NOT AUDITED AT CLIENT LEVEL.
 Deferred to LL-MAX's Persistence Contract by Founder ruling, where it will get
 its own hostile client-level corruption programme before entering any candidate.
+
+## CONFIRMATION PASS (post-Finding-19, zero product changes)
+
+Run after the last product change, making none of its own.
+
+| Check | Result |
+|---|---|
+| Full suite, three consecutive runs | 356/356 each |
+| Campaign F guard-audit mutation set (11) | all resolved — 10 killed, 1 equivalent-by-design |
+| E: ended session acts, BOTH redundant guards removed | KILLED |
+| Clean-room restore from archive only | GATE_GREEN, repo clean |
+| Manifest verified BY THE SCRIPT | `manifest: intact and exact` |
+
+### Two more of my own errors, corrected here
+1. **`verify.sh` checked the manifest LAST.** With `set -e`, anything failing
+   before it meant the evidence was never verified at all — which is how it
+   behaved the first time it ran in a real clean room. Manifest forensics is now
+   the FIRST thing the script does.
+2. **My clean-room fixture dirtied the clone** by copying the manifest into it,
+   producing a GATE_RED that was my fault, not the product's. Redone without
+   polluting the repository.
+
+### On the two mutants that needed re-pointing
+The C mutant's anchor no longer existed — the Finding 19 repair deleted the
+inline expression it targeted — and E's single-guard mutant remains equivalent
+because `enterZone` calls two independent session checks. Neither was a new
+finding; both were stale bookkeeping in the mutation script, now corrected. A
+mutation set is code too, and it rots against the product it attacks.
