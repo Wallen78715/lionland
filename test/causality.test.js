@@ -105,6 +105,23 @@ test('NEGATIVE CONTROL: a fact with no declared cause says so, and an untrue fac
   assert.ok(!chainFacts.includes('f_coral_found'), 'Coral has nothing to do with the lab door');
   assert.ok(!chainFacts.includes('f_orrery_woken'));
   assert.throws(() => causality.why(store, w.session_id, 'f_invented'), /UNKNOWN_FACT/);
+
+  // COUNTERFACTUAL: when every declared cause happens to be true, "check the
+  // link" and "assume the link" are indistinguishable. Give an effect a cause
+  // that is NOT true and demand the chain say so rather than assert it.
+  const lab = causality.FACTS.f_lab_open;
+  const savedBecause = [...lab.because];
+  lab.because = [...savedBecause, 'f_island_visited']; // false in this world
+  try {
+    const mixed = causality.why(store, w.session_id, 'f_lab_open');
+    const planted = mixed.chain.find(c=>c.cause === 'f_island_visited');
+    assert.ok(planted, 'the declared cause appears in the chain');
+    assert.equal(planted.true_now, false,
+      'and it must be reported as NOT true, rather than asserted because it was declared');
+    assert.ok(!mixed.chain.some(c=>c.effect === 'f_island_visited'),
+      'and the walk must not continue through a cause that did not happen');
+  } finally { lab.because = savedBecause; }
+  assert.equal(causality.why(store, w.session_id, 'f_lab_open').chain.every(c=>c.true_now), true, 'real world clean again');
   store.close();
 });
 
