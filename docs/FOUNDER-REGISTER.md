@@ -164,3 +164,20 @@ four laws everything later rests on, each enforced in code and by mutation:
 Regions, ocean, NPC society and transport are the NEXT slice; they are deferred
 deliberately so they are built on top of this governance rather than beside it.
 No Founder canon used. Trilogy and era slots remain AWAITING_FOUNDER_SOURCE.
+
+## F-020 (AUTHORIZED by sequence): NPC SOCIETY — THE KINGDOM IS INHABITED
+Second LL-OMEGA-002 slice. Populates the fifteen existing zones rather than
+adding empty ones, per §13: depth is proven through reachable interaction, not
+object count. Binding laws, enforced in code and by mutation:
+- NPC != REAL CHILD. Participant class is NPC, always, and the engine cannot
+  emit REAL_PLAYER for an inhabitant.
+- NEVER FABRICATE LIVE PRESENCE. No "4 children are here". Counts of pretend
+  people are never presented as counts of real ones.
+- RELATIONSHIP WITHOUT REPUTATION. An NPC remembers specific permitted actions
+  a child took. There is no score, no level, no standing, no popularity — a
+  number would be a judgement of the child.
+- NPC KNOWLEDGE IS BOUNDED. An inhabitant knows only canonical facts about the
+  child in front of them, and never another child's world.
+- NPCs GRANT NOTHING. They react; engines award.
+Content CREATIVE_PROPOSAL. No Founder canon used; no new named characters of
+canonical weight — these are townsfolk, explicitly BACKGROUND_CHARACTER class.

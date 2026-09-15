@@ -1,0 +1,111 @@
+// F-020 — NPC SOCIETY. The kingdom has people in it: a baker, a harbour keeper,
+// a lamplighter, a gardener, an archivist. They live somewhere, they work, they
+// move with the world's hours, and they notice what a child has actually done.
+//
+// BINDING LAWS:
+//   NPC != REAL CHILD. The class is NPC or BACKGROUND_CHARACTER, always. There
+//     is no code path in this file that can emit REAL_PLAYER.
+//   NEVER FABRICATE LIVE PRESENCE. Nothing here says "children are here".
+//   RELATIONSHIP WITHOUT REPUTATION. An inhabitant remembers WHAT A CHILD DID —
+//     specific permitted world actions — and never scores them. A number would
+//     be a judgement of a person; a memory is just a memory.
+//   BOUNDED KNOWLEDGE. An NPC knows only canonical facts about the child in
+//     front of them. Another child's world is invisible to them.
+//   NPCs GRANT NOTHING. They react. Engines award.
+'use strict';
+const { assertPlayable } = require('./session');
+const worldtime = require('./worldtime');
+
+const CLASSES = ['NPC','BACKGROUND_CHARACTER'];
+// What an inhabitant may notice about the child in front of them. Each is a
+// canonical world fact, read live. Nothing here is a trait, a rating or a mood.
+const NOTICEABLE = {
+  bridge_mended:  (store,p)=> store.state.objects?.[`${p}:obj_star_bridge`]?.state === 'REPAIRED',
+  island_visited: (store,p)=> store.state.destinations?.[`${p}:zon_isle_whispers`]?.status === 'VISITED',
+  lion_found:     (store,p)=> Object.keys(store.state.collections ?? {}).some(k=>k.startsWith(p+':')),
+  something_grown:(store,p)=> (store.state.progress?.[p]?.badges ?? []).includes('garden_grower'),
+  something_made: (store,p)=> !!store.state.makery?.[`${p}:makery`]?.gallery?.length,
+  tower_climbed:  (store,p)=> !!store.state.tower?.[`${p}:tower`]?.orrery
+};
+const NPCS = {
+  npc_baker:      { npc_id:'npc_baker', name:'Fennel the baker', cls:'NPC',
+    home:'zon_lion_cafe', job:'bakes for the caf\u00e9',
+    routine:{ MORNING:'zon_lion_cafe', DAY:'zon_lion_cafe', EVENING:'zon_captain_square', NIGHT:'zon_lion_cafe' },
+    greet:'Morning! Mind the tray, it is hotter than it looks.',
+    notices:{ something_grown:'You have been growing things! Bring me a moon-melon and I will do something reckless with it.',
+              something_made:'I heard you made something. Everyone here makes something eventually.' } },
+  npc_keeper:     { npc_id:'npc_keeper', name:'Odd Jansen, harbour keeper', cls:'NPC',
+    home:'zon_adventure_harbor', job:'keeps the harbour ropes and the bell',
+    routine:{ MORNING:'zon_adventure_harbor', DAY:'zon_adventure_harbor', EVENING:'zon_adventure_harbor', NIGHT:'zon_adventure_harbor' },
+    greet:'Tide is doing what tides do. Bell needs polishing. Always does.',
+    notices:{ island_visited:'You have been out past the headland. Not many have. How were the stones?' } },
+  npc_lamplighter:{ npc_id:'npc_lamplighter', name:'Mo the lamplighter', cls:'NPC',
+    home:'zon_captain_square', job:'lights the square at dusk',
+    routine:{ MORNING:'zon_lion_gate', DAY:'zon_captain_square', EVENING:'zon_captain_square', NIGHT:'zon_lion_gate' },
+    greet:'Evening comes whether we are ready or not. I try to be ready.',
+    notices:{ bridge_mended:'The bridge is shining again. That was you, was it? Good. It was dark up there.' } },
+  npc_gardener:   { npc_id:'npc_gardener', name:'Wren the gardener', cls:'NPC',
+    home:'zon_health_garden', job:'tends the orchard rings',
+    routine:{ MORNING:'zon_health_garden', DAY:'zon_health_garden', EVENING:'zon_health_garden', NIGHT:'zon_lion_cafe' },
+    greet:'Do not water it twice. It will not grow faster and it will sulk.',
+    notices:{ something_grown:'Ah \u2014 a fellow grower. You know the secret already: come back.' } },
+  npc_archivist:  { npc_id:'npc_archivist', name:'Quill the archivist', cls:'NPC',
+    home:'zon_history_hall', job:'labels what is known and what is guessed',
+    routine:{ MORNING:'zon_history_hall', DAY:'zon_history_hall', EVENING:'zon_knowledge_tower', NIGHT:'zon_history_hall' },
+    greet:'Everything in here is labelled. Even the things we had to label "nobody knows".',
+    notices:{ tower_climbed:'You saw the orrery turn. I have only read about it. Was it as good as they say?' } },
+  npc_busker:     { npc_id:'npc_busker', name:'a busker', cls:'BACKGROUND_CHARACTER',
+    home:'zon_captain_square', job:'plays three chords, badly, happily',
+    routine:{ MORNING:'zon_captain_square', DAY:'zon_captain_square', EVENING:'zon_captain_stage', NIGHT:'zon_captain_square' },
+    greet:'(They nod at you mid-chord and lose their place.)', notices:{} }
+};
+function key(p){ return `${p}:npcs`; }
+function memory(store, player_id){ return store.state.npcs?.[key(player_id)] ?? {}; }
+function emit(store, player_id, rec){ store.emit('NPC_EVENT', 'npcs', player_id, { key:key(player_id), rec }); }
+
+// Who is here now — derived from the world's hour, never stored, never a count
+// of people that could be mistaken for real ones.
+function here(store, session_id, now = Date.now()){
+  const ses = assertPlayable(store, session_id);
+  const phase = worldtime.phase(now);
+  return Object.values(NPCS)
+    .filter(n => n.routine[phase] === ses.zone_id)
+    .map(n => ({ npc_id:n.npc_id, name:n.name, participant_class:n.cls, job:n.job,
+      synthetic:true, is_real_child:false, live_children_here:null }));
+}
+// What this inhabitant has noticed about THIS child. Bounded, live, and never a score.
+function noticed(store, session_id, npc_id){
+  const ses = assertPlayable(store, session_id);
+  const n = NPCS[npc_id]; if (!n) throw new Error('UNKNOWN_NPC');
+  return Object.keys(n.notices ?? {}).filter(k => NOTICEABLE[k]?.(store, ses.player_id));
+}
+function talk(store, session_id, npc_id, now = Date.now()){
+  const ses = assertPlayable(store, session_id);
+  const n = NPCS[npc_id]; if (!n) throw new Error('UNKNOWN_NPC');
+  if (!here(store, session_id, now).some(x=>x.npc_id === npc_id)) throw new Error('NOT_HERE_RIGHT_NOW');
+  const seen = noticed(store, session_id, npc_id);
+  const mem = memory(store, ses.player_id);
+  const met = mem[npc_id]?.met ?? false;
+  // remember THAT we met and WHAT was noticed — never a rating of the child
+  emit(store, ses.player_id, { ...mem, [npc_id]:{ met:true, remembers:seen } });
+  return { name:n.name, participant_class:n.cls, synthetic:true,
+    says: met && seen.length ? n.notices[seen[0]] : n.greet,
+    remembers: seen, reputation:null, score:null, level:null, standing:null, popularity:null,
+    grants:null, stars:null,
+    note:'This is a pretend neighbour. They remember what you did here, not what you are like.' };
+}
+// What an inhabitant remembers of a child — a list of world facts, never a number.
+function relationship(store, session_id, npc_id){
+  const ses = assertPlayable(store, session_id);
+  const mem = memory(store, ses.player_id)[npc_id] ?? { met:false, remembers:[] };
+  return { npc_id, met:mem.met, remembers:mem.remembers ?? [],
+    reputation:null, score:null, rank:null,
+    note:'A memory of specific things you did. There is no number here and there never will be.' };
+}
+function census(){ // for the world report: pretend people, counted as pretend
+  return { inhabitants:Object.keys(NPCS).length,
+    classes:Object.fromEntries(CLASSES.map(c=>[c, Object.values(NPCS).filter(n=>n.cls===c).length])),
+    real_players:0, live_children:null,
+    note:'Every inhabitant is synthetic. Lion Land has no networked players at all.' };
+}
+module.exports = { CLASSES, NPCS, NOTICEABLE, here, talk, noticed, relationship, census };
