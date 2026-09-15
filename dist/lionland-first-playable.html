@@ -137,7 +137,7 @@ select{
 </style>
 </head>
 <body>
-<div class="app" id="app"></div>
+<main class="app" id="app" aria-live="polite"></main>
 <div class="tabs" role="tablist" aria-label="Lion Land">
   <div class="inner">
     <button id="tab-world" role="tab" aria-selected="true" onclick="ui.showTab('world')"><span class="ico">🗺️</span>World</button>
@@ -898,7 +898,7 @@ function captainSays(text){
   return `<div class="captain-says">${captainSVG(56)}<div><span class="who">Captain Commander</span><div class="words">${esc(text)}</div></div></div>`;
 }
 function chiprow(slot, options){
-  return `<div class="row">`+options.map(o=>`<button class="chip" aria-pressed="${app.look[slot]===o}" onclick="ui.pick('${slot}','${o}')">${o.replaceAll('_',' ')}</button>`).join('')+`</div>`;
+  return `<div class="row" role="group" aria-label="${slot}">`+options.map(o=>`<button class="chip" aria-pressed="${app.look[slot]===o}" onclick="ui.pick('${slot}','${o}')">${o.replaceAll('_',' ')}</button>`).join('')+`</div>`;
 }
 function viewWelcome(){
   const C = L.avatar.CATALOG;
@@ -1007,7 +1007,7 @@ function viewCafe(){
     <h2 style="margin-top:14px">Say something</h2>
     ${canPreset? `<div class="row">${presets}</div>` : `<p class="soft">Your grown-up chose emotes only for now.</p>`}
     <div class="row"><button class="chip" onclick="ui.emote()">👋 Wave</button></div>
-    ${app.lastBubble? `<div class="bubble">${esc(app.lastBubble.delivered_to)} hears: “${esc(app.lastBubble.rendered_text)}”<span class="prov">translated preset · ${esc(app.lastBubble.receiver_language)} · from the phrase book</span></div>`:''}
+    ${app.lastBubble? `<div class="bubble">${esc(app.lastBubble.delivered_to)} hears: <span lang="${esc(app.lastBubble.receiver_language)}" dir="${app.lastBubble.receiver_language==='ar'?'rtl':'ltr'}">“${esc(app.lastBubble.rendered_text)}”</span><span class="prov">translated preset · ${esc(app.lastBubble.receiver_language)} · from the phrase book</span></div>`:''}
     <div class="row"><button class="quiet" onclick="ui.goZone('zon_captain_square')">Back to Square</button><button class="paw" onclick="ui.paw()">🐾 Help</button></div>
   </div>`;
 }

@@ -1,0 +1,114 @@
+{
+  "derived_at": "2026-09-15T01:13:37.403Z",
+  "interfaces": {
+    "core/avatar.js": [
+      "CATALOG",
+      "FLAGS",
+      "saveAvatar"
+    ],
+    "core/cafe.js": [
+      "enterCafe",
+      "sendPreset",
+      "SYNTHETIC_GUESTS"
+    ],
+    "core/captain.js": [
+      "interact",
+      "CAPABILITIES"
+    ],
+    "core/driver-fs.js": [
+      "FsDriver"
+    ],
+    "core/driver-memory.js": [
+      "MemoryDriver"
+    ],
+    "core/events.js": [
+      "EVENT_STATES",
+      "scheduleEvent",
+      "transitionEvent",
+      "attend",
+      "getEvent",
+      "_resetForTest"
+    ],
+    "core/identity.js": [
+      "createChildSubject",
+      "publicProfile"
+    ],
+    "core/mission.js": [
+      "MISSIONS",
+      "startMission",
+      "answer"
+    ],
+    "core/moderation.js": [
+      "fileReport"
+    ],
+    "core/parentAuthority.js": [
+      "createParent",
+      "linkParent",
+      "setPolicy",
+      "getPolicy",
+      "emergencyRestrict",
+      "DEFAULT_POLICY"
+    ],
+    "core/session.js": [
+      "STATES",
+      "startSession",
+      "transition",
+      "parentTerminate",
+      "assertActive"
+    ],
+    "core/socialGraph.js": [
+      "STATES",
+      "relationship",
+      "requestFriend",
+      "approveFriend",
+      "block"
+    ],
+    "core/store.js": [
+      "Store"
+    ],
+    "core/wellbeing.js": [
+      "checkTimePolicy",
+      "expireIfStale",
+      "minutesActive"
+    ],
+    "core/worldgraph.js": [
+      "zones",
+      "zone",
+      "enterZone",
+      "worldMap"
+    ],
+    "policy/agebands.js": [
+      "BANDS",
+      "bandForAge"
+    ],
+    "policy/communication.js": [
+      "PRESETS",
+      "EMOTES",
+      "renderPreset",
+      "allowedModes"
+    ],
+    "policy/safety.js": [
+      "SAFETY_STATES",
+      "CAPABILITY_STATUS",
+      "TRUTH_CLASSES"
+    ]
+  },
+  "event_payload_keys": [
+    "band",
+    "created",
+    "displayName",
+    "parent_id",
+    "player_id",
+    "policy",
+    "session_id",
+    "started_at",
+    "state",
+    "subject_id",
+    "synthetic",
+    "zone_history",
+    "zone_id"
+  ],
+  "forbidden_key_check": {
+    "verdict": "CLEAN"
+  }
+}
