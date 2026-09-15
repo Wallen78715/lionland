@@ -21,8 +21,16 @@ function allowedModes(band, zoneSocialRules, parentPolicy, safetyState){
   if (zoneSocialRules==='NONE') return [];
   if (zoneSocialRules==='PRESENCE_ONLY') return ['emotes'];
   const base = band==='EARLY' ? ['emotes','presets'] : band==='MIDDLE' ? ['emotes','presets','safe_phrases'] : ['emotes','presets','safe_phrases','structured'];
-  if (parentPolicy && parentPolicy.communication==='EMOTES_ONLY') return ['emotes'];
-  if (parentPolicy && parentPolicy.communication==='PRESETS_ONLY') return base.filter(m=>['emotes','presets'].includes(m));
-  return base;
+  // FAIL CLOSED. A communication setting this function does not recognise used
+  // to fall through to `base` — the MOST permissive tier for the child's band.
+  // An unknown safety value must narrow permission, never widen it.
+  const mode = parentPolicy && parentPolicy.communication;
+  if (mode === 'OFF') return [];
+  if (mode === 'EMOTES_ONLY') return ['emotes'];
+  if (mode === 'PRESETS_ONLY') return base.filter(m=>['emotes','presets'].includes(m));
+  if (mode === 'PRESETS_AND_PHRASES') return base.filter(m=>['emotes','presets','safe_phrases'].includes(m));
+  if (mode === 'STRUCTURED_MESSAGES') return base;
+  if (mode == null) return base;                 // no guardian setting: the band decides
+  return ['emotes'];                             // anything else: most restrictive
 }
 module.exports = { PRESETS, EMOTES, renderPreset, allowedModes };

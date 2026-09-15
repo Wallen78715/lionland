@@ -113,3 +113,29 @@
   storage, and the durable FS driver is explicitly refused by the bundle shim.
   A reload is therefore a fresh world, which is now asserted: no session, no
   player and no guardian survives it, so no live authority can be resurrected.
+- FINDING 8 (severe, engine): guardian policy FAILED OPEN. parentAuthority
+  .setPolicy validated nothing, and policy/communication.allowedModes recognised
+  only EMOTES_ONLY and PRESETS_ONLY — any other value fell through to `base`,
+  the MOST permissive tier for the child's age band. A typo, an unsupported
+  value, or a mode the UI offered that the engine had never heard of granted
+  MORE communication, not less. Now: setPolicy validates every key and value at
+  the authority boundary and refuses unknown ones; allowedModes handles OFF,
+  PRESETS_AND_PHRASES and STRUCTURED_MESSAGES explicitly and returns the most
+  restrictive set for anything it does not recognise. Fail closed, not open.
+- FINDING 9 (cross-child, client): switchExplorer cleared the session but left
+  the previous child's NAME, LION APPEARANCE, COUNTRY FLAG, chosen cafe friend
+  and open help panel on screen. Engine isolation held; the presentation did
+  not. A sibling sitting down saw another child's name and flag. Fixed by
+  snapshotting the child-scoped defaults at load and restoring all of them on
+  switch, so a new field added later cannot reintroduce the leak.
+- FINDING 10 (client): an unmapped engine error was shown to the child verbatim
+  — "Hmm, that did not work: UNKNOWN_GUEST". The fallback now gives plain words
+  and a way on, and a battery asserts no engine code reaches a child.
+- FINDING 11 (client): ui.emote() asserted "Everyone waves back" with no engine
+  behind it, regardless of who was present or what the guardian had set. It now
+  consults the communication policy and the real roster, and reports only what
+  is actually there.
+- My own fixture premises were wrong three times in this slice (invented guest,
+  preset and policy-value identifiers). Each was corrected against the system's
+  real vocabulary rather than by loosening the check — and the new validation
+  caught the third one itself.

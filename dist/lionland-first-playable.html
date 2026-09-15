@@ -756,9 +756,17 @@ function allowedModes(band, zoneSocialRules, parentPolicy, safetyState){
   if (zoneSocialRules==='NONE') return [];
   if (zoneSocialRules==='PRESENCE_ONLY') return ['emotes'];
   const base = band==='EARLY' ? ['emotes','presets'] : band==='MIDDLE' ? ['emotes','presets','safe_phrases'] : ['emotes','presets','safe_phrases','structured'];
-  if (parentPolicy && parentPolicy.communication==='EMOTES_ONLY') return ['emotes'];
-  if (parentPolicy && parentPolicy.communication==='PRESETS_ONLY') return base.filter(m=>['emotes','presets'].includes(m));
-  return base;
+  // FAIL CLOSED. A communication setting this function does not recognise used
+  // to fall through to `base` — the MOST permissive tier for the child's band.
+  // An unknown safety value must narrow permission, never widen it.
+  const mode = parentPolicy && parentPolicy.communication;
+  if (mode === 'OFF') return [];
+  if (mode === 'EMOTES_ONLY') return ['emotes'];
+  if (mode === 'PRESETS_ONLY') return base.filter(m=>['emotes','presets'].includes(m));
+  if (mode === 'PRESETS_AND_PHRASES') return base.filter(m=>['emotes','presets','safe_phrases'].includes(m));
+  if (mode === 'STRUCTURED_MESSAGES') return base;
+  if (mode == null) return base;                 // no guardian setting: the band decides
+  return ['emotes'];                             // anything else: most restrictive
 }
 module.exports = { PRESETS, EMOTES, renderPreset, allowedModes };
 
@@ -913,9 +921,36 @@ function linkParent(store, parent_id, subject_id) {
   if (!store.state.subjects[subject_id]) throw new Error('UNKNOWN_SUBJECT');
   store.emit('PARENT_LINKED', subject_id, parent_id, { subject_id, parent_id, policy: { ...DEFAULT_POLICY } });
 }
+// A guardian policy is a safety control. An unrecognised value must be REFUSED
+// at this boundary, because the alternative — merging it and hoping the readers
+// cope — was found by audit to fail OPEN: an unknown communication value fell
+// through to the most permissive tier a child's age band allows.
+const POLICY_VALUES = {
+  play:[true,false], social:[true,false], events:[true,false],
+  // The real vocabulary, taken from what the system already uses rather than
+  // from what seemed plausible. An earlier version of this list omitted
+  // STRUCTURED_MESSAGES and PRESETS_AND_PHRASES and would have refused settings
+  // the product has always supported.
+  communication:['OFF','EMOTES_ONLY','PRESETS_ONLY','PRESETS_AND_PHRASES','STRUCTURED_MESSAGES'],
+  friends:['NONE','PARENT_APPROVAL','OPEN'],
+  purchases:['FORBIDDEN']
+};
+function validatePolicyPatch(patch){
+  for (const [k, v] of Object.entries(patch ?? {})){
+    if (k === 'daily_minutes'){
+      if (!Number.isInteger(v) || v < 0 || v > 1440) throw new Error(`INVALID_POLICY_VALUE: daily_minutes ${v}`);
+      continue;
+    }
+    const allowed = POLICY_VALUES[k];
+    if (!allowed) throw new Error(`UNKNOWN_POLICY_KEY: ${k}`);
+    if (!allowed.includes(v)) throw new Error(`INVALID_POLICY_VALUE: ${k}=${JSON.stringify(v)}`);
+  }
+  return true;
+}
 function setPolicy(store, actor_parent_id, subject_id, patch) {
   const link = store.state.links[subject_id];
   if (!link || link.parent_id !== actor_parent_id) throw new Error('UNAUTHORIZED: not the linked guardian'); // §051
+  validatePolicyPatch(patch);
   const policy = { ...link.policy, ...patch };
   store.emit('PARENT_POLICY_SET', subject_id, actor_parent_id, { subject_id, policy });
   return policy;
@@ -927,7 +962,7 @@ function emergencyRestrict(store, actor_parent_id, subject_id) {
   if (!link || link.parent_id !== actor_parent_id) throw new Error('UNAUTHORIZED');
   store.emit('SAFETY_STATE_SET', subject_id, actor_parent_id, { subject_id, state:'PARENT_ACTION_REQUIRED', reason_class:'PARENT_EMERGENCY' });
 }
-module.exports = { createParent, linkParent, setPolicy, getPolicy, emergencyRestrict, DEFAULT_POLICY };
+module.exports = { POLICY_VALUES, validatePolicyPatch, createParent, linkParent, setPolicy, getPolicy, emergencyRestrict, DEFAULT_POLICY };
 
 };
 __m["src/core/session.js"] = function(module, exports, require){
@@ -4935,6 +4970,16 @@ const app = {
   cafeGuest:null, lastBubble:null, celebrating:false,
   arrival:null, squareView:'plaza', bridgeFizzle:false, discPanel:null, discOpp:null, discFizzle:false, capLine:null, capBusy:false, moveMode:'WALK', advSeq:[], advFizzle:false, advNote:null, patternPeek:null, expNote:null, expFizzle:false, gardenNote:null, seedPick:null, teleLine:null, expState:'pick', expCC:null, expBrief:null
 };
+const CHILD_SCOPED_DEFAULTS = JSON.parse(JSON.stringify({
+  look: app.look, flag: app.flag, name: app.name, age: app.age, nameNote: app.nameNote,
+  activeSubject: app.activeSubject, cafeGuest: app.cafeGuest, lastBubble: app.lastBubble,
+  celebrating: app.celebrating, arrival: app.arrival, squareView: app.squareView,
+  discPanel: app.discPanel, discOpp: app.discOpp, capLine: app.capLine, capBusy: app.capBusy,
+  moveMode: app.moveMode, advSeq: app.advSeq, advNote: app.advNote, patternPeek: app.patternPeek,
+  expNote: app.expNote, gardenNote: app.gardenNote, seedPick: app.seedPick, teleLine: app.teleLine,
+  expState: app.expState, expCC: app.expCC, expBrief: app.expBrief, pose: app.pose, facing: app.facing,
+  helpPanel: null, helpAction: null
+}));
 app.parent_id = L.parent.createParent(app.store);
 
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -4953,7 +4998,13 @@ function friendly(err){
   if(m.includes('PLAY_NOT_PERMITTED')) return 'Playtime is switched off right now.';
   if(m.includes('BLOCKED_BY_SAFETY')) return 'A grown-up needs to check in before we play.';
   if(m.includes('TOO_FAR_AWAY')) return 'Walk a little closer first!';
-  return 'Hmm, that did not work: '+m;
+  // NEVER show a child an engine code. An unmapped failure is still a failure a
+  // child must be able to make sense of, so it gets plain words and a way on.
+  // (Found by audit: UNKNOWN_GUEST reached the screen verbatim.)
+  if (m.includes('UNKNOWN_GUEST') || m.includes('UNKNOWN_PRESET')) return 'That friend is not here right now. Tap someone at the table!';
+  if (m.includes('NOT_HERE') || m.includes('WRONG_ZONE')) return 'Not from here \u2014 try it where it lives!';
+  if (m.includes('ALREADY')) return 'That is already done. Nothing to worry about!';
+  return 'That did not work this time. Nothing is broken \u2014 try something else!';
 }
 
 /* ---------- lion + captain art (development representation, F-001) ---------- */
@@ -5706,7 +5757,15 @@ const ui = {
       app.lastBubble = r; render();
     }catch(e){ toast(friendly(e)); }
   },
-  emote(){ toast('You wave! \u{1F44B} Everyone waves back.'); },
+  emote(){
+    try{
+      const mode = policy().communication;
+      if (mode === 'OFF'){ toast('You wave to the quiet square. \u{1F44B}'); return; }
+      const others = L.presence.roster(app.store, app.session_id).filter(r=>!r.is_self).length;
+      toast(others ? 'You wave! \u{1F44B} ' + others + ' pretend friend' + (others===1?'':'s') + ' wave back.'
+                   : 'You wave! \u{1F44B} Nobody is here just now.');
+    }catch(e){ toast('You wave! \u{1F44B}'); }
+  },
   paw(){
     try{
       const r = L.moderation.fileReport(app.store, app.session_id, app.player_id, { category:'CHILD_HELP_REQUEST' });
@@ -5734,6 +5793,10 @@ const ui = {
     catch(e){ toast(e.message.includes('NOT_UNLOCKED')? 'Earn this at the Star Bridge first!' : friendly(e)); }
   },
   switchExplorer(){
+    // CROSS-CHILD ISOLATION AT THE SCREEN: clearing the session is not enough.
+    // A sibling sitting down must not see the previous child's name, lion,
+    // country flag, chosen friend or open panels.
+    Object.assign(app, JSON.parse(JSON.stringify(CHILD_SCOPED_DEFAULTS)));
     app.subject_id=null; app.player_id=null; app.session_id=null; app.activeSubject=null; app.tab='world'; app.screen='opening';
     ['world','lion','parent'].forEach(x=>{ const el=document.getElementById('tab-'+x); if(el) el.setAttribute('aria-selected', String(x==='world')); });
     render();

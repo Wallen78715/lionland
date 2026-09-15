@@ -15,6 +15,16 @@ const app = {
   cafeGuest:null, lastBubble:null, celebrating:false,
   arrival:null, squareView:'plaza', bridgeFizzle:false, discPanel:null, discOpp:null, discFizzle:false, capLine:null, capBusy:false, moveMode:'WALK', advSeq:[], advFizzle:false, advNote:null, patternPeek:null, expNote:null, expFizzle:false, gardenNote:null, seedPick:null, teleLine:null, expState:'pick', expCC:null, expBrief:null
 };
+const CHILD_SCOPED_DEFAULTS = JSON.parse(JSON.stringify({
+  look: app.look, flag: app.flag, name: app.name, age: app.age, nameNote: app.nameNote,
+  activeSubject: app.activeSubject, cafeGuest: app.cafeGuest, lastBubble: app.lastBubble,
+  celebrating: app.celebrating, arrival: app.arrival, squareView: app.squareView,
+  discPanel: app.discPanel, discOpp: app.discOpp, capLine: app.capLine, capBusy: app.capBusy,
+  moveMode: app.moveMode, advSeq: app.advSeq, advNote: app.advNote, patternPeek: app.patternPeek,
+  expNote: app.expNote, gardenNote: app.gardenNote, seedPick: app.seedPick, teleLine: app.teleLine,
+  expState: app.expState, expCC: app.expCC, expBrief: app.expBrief, pose: app.pose, facing: app.facing,
+  helpPanel: null, helpAction: null
+}));
 app.parent_id = L.parent.createParent(app.store);
 
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -33,7 +43,13 @@ function friendly(err){
   if(m.includes('PLAY_NOT_PERMITTED')) return 'Playtime is switched off right now.';
   if(m.includes('BLOCKED_BY_SAFETY')) return 'A grown-up needs to check in before we play.';
   if(m.includes('TOO_FAR_AWAY')) return 'Walk a little closer first!';
-  return 'Hmm, that did not work: '+m;
+  // NEVER show a child an engine code. An unmapped failure is still a failure a
+  // child must be able to make sense of, so it gets plain words and a way on.
+  // (Found by audit: UNKNOWN_GUEST reached the screen verbatim.)
+  if (m.includes('UNKNOWN_GUEST') || m.includes('UNKNOWN_PRESET')) return 'That friend is not here right now. Tap someone at the table!';
+  if (m.includes('NOT_HERE') || m.includes('WRONG_ZONE')) return 'Not from here \u2014 try it where it lives!';
+  if (m.includes('ALREADY')) return 'That is already done. Nothing to worry about!';
+  return 'That did not work this time. Nothing is broken \u2014 try something else!';
 }
 
 /* ---------- lion + captain art (development representation, F-001) ---------- */
@@ -786,7 +802,15 @@ const ui = {
       app.lastBubble = r; render();
     }catch(e){ toast(friendly(e)); }
   },
-  emote(){ toast('You wave! \u{1F44B} Everyone waves back.'); },
+  emote(){
+    try{
+      const mode = policy().communication;
+      if (mode === 'OFF'){ toast('You wave to the quiet square. \u{1F44B}'); return; }
+      const others = L.presence.roster(app.store, app.session_id).filter(r=>!r.is_self).length;
+      toast(others ? 'You wave! \u{1F44B} ' + others + ' pretend friend' + (others===1?'':'s') + ' wave back.'
+                   : 'You wave! \u{1F44B} Nobody is here just now.');
+    }catch(e){ toast('You wave! \u{1F44B}'); }
+  },
   paw(){
     try{
       const r = L.moderation.fileReport(app.store, app.session_id, app.player_id, { category:'CHILD_HELP_REQUEST' });
@@ -814,6 +838,10 @@ const ui = {
     catch(e){ toast(e.message.includes('NOT_UNLOCKED')? 'Earn this at the Star Bridge first!' : friendly(e)); }
   },
   switchExplorer(){
+    // CROSS-CHILD ISOLATION AT THE SCREEN: clearing the session is not enough.
+    // A sibling sitting down must not see the previous child's name, lion,
+    // country flag, chosen friend or open panels.
+    Object.assign(app, JSON.parse(JSON.stringify(CHILD_SCOPED_DEFAULTS)));
     app.subject_id=null; app.player_id=null; app.session_id=null; app.activeSubject=null; app.tab='world'; app.screen='opening';
     ['world','lion','parent'].forEach(x=>{ const el=document.getElementById('tab-'+x); if(el) el.setAttribute('aria-selected', String(x==='world')); });
     render();
