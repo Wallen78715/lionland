@@ -61,6 +61,25 @@ const CARDS = {
     failure_mode:'An unknown fact yields UNKNOWN, never a guessed cause.',
     graduation_criteria:'Counterfactual control passes empirically; mutations killed; no store added.',
     non_claims:['this is not inference','it discovers no causes of its own','it never explains a child'] }
+  ,xp_knowledge: {
+    experiment_id:'xp_knowledge', title:'Character Knowledge Physics + Social Knowledge Firewall', order:4, state:'ATTACKED',
+    hypothesis:'If a character can only know what they witnessed, were told through a governed channel, or is public world knowledge, then characters feel present rather than omniscient \u2014 and a child\u2019s private world cannot leak through a friendly mouth.',
+    baseline:'Characters read canonical state directly and therefore know everything about everyone.',
+    differentiator:'Captain does not know what happened on the island unless he was there; the same fact becomes known once he witnesses it; and no character ever knows anything about a sibling.',
+    authority_touched:'NONE. Knowledge is a read boundary, not a permission.',
+    data_touched:'World facts about the CURRENT child only. No history, no counts, no timestamps.',
+    safety_class:'READS_CANON',
+    deterministic_core:'source resolution: WITNESSED | TOLD | PUBLIC_WORLD | NONE. Pure.',
+    generative_surface:'none.',
+    test_oracle:'knows() is true only when a source resolves, and always names which one.',
+    negative_control:'A fact with no source yields knows:false with NO_SOURCE \u2014 never a hedge, never a guess, and the same call for another child\u2019s fact is false even when that fact is true in the store.',
+    counterfactual_control:'The SAME fact is asked of the SAME character in two worlds that differ only in whether the character was present. Present -> known; absent -> unknown. Presence is therefore doing the work, not coincidence.',
+    mutation_targets:['character reads canon directly','witness requirement dropped','sibling knowledge leaks','memory becomes a history'],
+    performance_budget:'knowledge resolution under 5ms.',
+    rollback:'delete xlab/knowledge.js.',
+    failure_mode:'Unknown character or unknown fact refuses; an unresolved source is NO_SOURCE, never assumed.',
+    graduation_criteria:'Counterfactual passes; firewall holds; memory proven bounded.',
+    non_claims:['this is not a memory model','characters learn nothing on their own','nothing here profiles a child'] }
 };
 function card(id){ const c = CARDS[id]; if (!c) throw new Error('UNKNOWN_EXPERIMENT'); return c; }
 function complete(id){
