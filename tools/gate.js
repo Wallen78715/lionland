@@ -1,16 +1,18 @@
 // §084 — builder gate: tests + census + cleanliness in one verdict.
 'use strict';
 const { execSync, spawnSync } = require('node:child_process');
-const BATTERIES = ['test/accessibility-firewall.test.js','test/captain-alive.test.js','test/closure.test.js','test/complete-world.test.js','test/discovery.test.js','test/education.test.js','test/entry.test.js','test/expedition.test.js','test/family-hostile.test.js','test/forge.test.js','test/four-gaps.test.js','test/garden.test.js','test/golden-journey.test.js','test/great-adventure.test.js','test/harbor.test.js','test/hardening.test.js','test/interaction-spine.test.js','test/invariants.test.js','test/journey.test.js','test/living-world.test.js','test/metaverse-systems.test.js','test/population-scale.test.js','test/social-heart.test.js','test/time-events.test.js'];
+const BATTERIES = ['test/accessibility-firewall.test.js','test/captain-alive.test.js','test/closure.test.js','test/complete-world.test.js','test/discovery.test.js','test/education.test.js','test/entry.test.js','test/expedition.test.js','test/family-hostile.test.js','test/forge.test.js','test/four-gaps.test.js','test/garden.test.js','test/golden-journey.test.js','test/great-adventure.test.js','test/harbor.test.js','test/hardening.test.js','test/interaction-spine.test.js','test/invariants.test.js','test/journey.test.js','test/living-world.test.js','test/metaverse-systems.test.js','test/plug.test.js','test/population-scale.test.js','test/social-heart.test.js','test/time-events.test.js'];
 const r = spawnSync('node', ['--test', ...BATTERIES], { encoding:'utf8' });
 const out = r.stdout + r.stderr;
 const pass = (out.match(/# pass (\d+)/)||[])[1];
 const fail = (out.match(/# fail (\d+)/)||[])[1];
-const clean = execSync('git status --porcelain',{encoding:'utf8'}).trim()==='' ;
 const onDisk = require('node:fs').readdirSync('test').filter(f=>f.endsWith('.test.js')).map(f=>'test/'+f).sort();
 const wired = [...BATTERIES].sort();
 const unwired = onDisk.filter(f=>!wired.includes(f));
 if (unwired.length){ console.error('HARNESS_DEFECT: batteries on disk but not wired into the gate: '+unwired.join(', ')); process.exit(2); }
+let clean, cleanState;
+try { clean = execSync('git status --porcelain',{encoding:'utf8', stdio:['pipe','pipe','pipe']}).trim()===''; cleanState = clean ? 'CLEAN' : 'DIRTY'; }
+catch (e) { clean = false; cleanState = 'UNKNOWN_NOT_A_GIT_WORKSPACE'; } // unknown is not clean
 const verdict = (fail==='0' && clean) ? 'GATE_GREEN' : 'GATE_RED';
-console.log(JSON.stringify({tests_pass:Number(pass), tests_fail:Number(fail), repo_clean:clean, verdict}, null, 2));
+console.log(JSON.stringify({tests_pass:Number(pass), tests_fail:Number(fail), repo_clean:clean, repo_state:cleanState, batteries:BATTERIES.length, verdict}, null, 2));
 process.exit(verdict==='GATE_GREEN'?0:1);
