@@ -165,3 +165,15 @@
   UNEXPLAINED. It does not block a Client Reality closure decision, which rests
   on campaign findings rather than on suite stability, but it must be resolved
   before any handoff freeze claims determinism.
+- PARTIAL MITIGATION (cause still NOT proven): the suite contained four
+  wall-clock budget assertions — 10ms, 10ms, 50ms and 250ms. A tight wall-clock
+  ceiling measures the machine rather than the code, and on a shared container a
+  10ms bound is a coin flip under scheduling contention. These are a KNOWN CLASS
+  of nondeterminism and have been replaced by generous ceilings (2000ms, 5000ms)
+  that still catch algorithmic blow-up, plus DETERMINISTIC work bounds where one
+  exists (link count, scene count) which are identical on every run.
+  Evidence, stated honestly: 200 consecutive measurements of the propagation
+  path peaked at 1ms, so blowing a 10ms budget needs roughly a tenfold
+  scheduling stall. That is plausible and undemonstrated. THE OBSERVED FLAKE
+  THEREFORE REMAINS UNEXPLAINED; a known source of nondeterminism has been
+  removed, which is not the same as having found the cause.

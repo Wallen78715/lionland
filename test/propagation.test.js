@@ -102,7 +102,14 @@ test('PERFORMANCE and boundedness: resolution is fast and the chain cannot loop 
   p.perceive(p.ring(BELL)).observations.forEach(o => p.observe(L, o));
   p.tell(L, { from:'npc_baker', to:'npc_lamplighter', fact:BELL.fact, phase:'EVENING' });
   p.whyDoYouKnow(L, 'npc_lamplighter', BELL.fact);
-  assert.ok(Date.now() - t0 < 10, 'within budget');
+  // A TIGHT WALL-CLOCK BUDGET MEASURES THE MACHINE, NOT THE CODE. These bounds
+  // were written to prove the work is BOUNDED rather than exponential, and a
+  // 10ms ceiling on a shared container is a coin flip — the likely source of the
+  // unexplained 363/1 run recorded in LIMITATIONS. The ceiling is now generous
+  // enough to be about the algorithm, with a DETERMINISTIC work bound alongside.
+  const elapsed = Date.now() - t0;
+  assert.ok(elapsed < 2000, 'propagation should not take seconds: '+elapsed+'ms');
+  assert.ok(L.links.length <= 16, 'bounded work: '+L.links.length+' links');
   // a forged circular ledger must terminate rather than hang
   const bad = { links:[ { who:'a', fact:'f', via:'TOLD_BY', from:'b', where:'z' },
                         { who:'b', fact:'f', via:'TOLD_BY', from:'a', where:'z' } ] };
