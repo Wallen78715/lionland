@@ -62,18 +62,28 @@ test('MAKING: authored recipes, a kiln that finishes the clay, and free endless 
   assert.equal(g.hands_full, true, 'two paws, two materials');
   assert.equal(makery.gather(store, w.session_id, 'mat_clay').already, true);
   assert.throws(() => makery.gather(store, w.session_id, 'mat_unobtainium'), /UNKNOWN_MATERIAL/);
+
   move.walkTo(store, w.session_id, 'spot_workbench');
   const made = makery.combine(store, w.session_id);
   assert.equal(made.made, 'mak_lantern');
   assert.equal(made.needs_kiln, true);
   assert.equal(made.stars, null);
   assert.equal(made.error, null);
-  // it cannot go on the shelf until it is fired
-  move.walkTo(store, w.session_id, 'spot_kiln');
-  assert.throws(() => { move.walkTo(store, w.session_id, 'spot_workbench'); makery.display(store, w.session_id, 'mak_lantern'); }, /TOO_FAR_AWAY|WRONG/);
+  // it cannot go on the shelf until the kiln has finished it
+  move.walkTo(store, w.session_id, 'spot_workshop_door');
+  move.walkTo(store, w.session_id, 'spot_gallery');
+  assert.throws(() => makery.display(store, w.session_id, 'mak_lantern'), /NOT_FIRED_YET/);
+  move.walkTo(store, w.session_id, 'spot_workshop_door');
+  move.walkTo(store, w.session_id, 'spot_workbench');
   move.walkTo(store, w.session_id, 'spot_kiln');
   assert.match(makery.fire(store, w.session_id, 'mak_lantern').line, /warm, and it is finished/);
   assert.throws(() => makery.fire(store, w.session_id, 'mak_lantern'), /NOTHING_TO_FIRE/);
+  // materials are ENDLESS: the very same clay and wax are on the shelf again,
+  // and the same thing can be made twice. Scarcity would turn making into a chore.
+  take(store, w, 'mat_clay', 'mat_wax');
+  assert.deepEqual(makery.state(store, w.session_id).held.sort(), ['mat_clay','mat_wax']);
+  move.walkTo(store, w.session_id, 'spot_workbench');
+  assert.equal(makery.combine(store, w.session_id).made, 'mak_lantern');
   store.close();
 });
 
