@@ -134,6 +134,25 @@ const CARDS = {
     failure_mode:'No affinity or no overlap yields nothing, never a generic scene.',
     graduation_criteria:'Counterfactual and exhaustive negative control pass; no store added; no child data.',
     non_claims:['nobody simulates anybody','characters learn nothing','the child is never part of this'] }
+  ,xp_propagation: {
+    experiment_id:'xp_propagation', title:'Acoustic Perception + Information Provenance', order:8, state:'ATTACKED',
+    hypothesis:'If sound has bounded reach and information moves only by witness-then-telling, then knowledge travels through Lion Land the way it travels through a place \u2014 and every character can say WHY they know something.',
+    baseline:'An event happens and every character can read it from the database.',
+    differentiator:'Ask Fennel why she knows the bridge is mended and the answer is "Mo told me, and Mo saw it" \u2014 a chain terminating in a witness, never in the store.',
+    authority_touched:'NONE. Perception and telling create knowledge, never permission.',
+    data_touched:'World events and character positions. No child data.',
+    safety_class:'READS_CANON',
+    deterministic_core:'reach class \u00d7 position -> perception; witness + co-presence -> transfer. Pure.',
+    generative_surface:'none.',
+    test_oracle:'A character knows a propagated fact only if a complete chain back to a witness exists.',
+    negative_control:'A character out of earshot perceives nothing, and a character told by someone who never witnessed it learns nothing \u2014 hearsay without a source does not propagate.',
+    counterfactual_control:'THE EVENT NEVER HAPPENS: the bell does not ring. No perception, no observation, no telling, no recipient knowledge, and the provenance chain is empty. Every downstream link must disappear.',
+    mutation_targets:['everyone hears everything','telling without witnessing','chain terminates in the database','reach ignores position','knowledge without a chain'],
+    performance_budget:'propagation resolution under 10ms.',
+    rollback:'delete xlab/propagation.js.',
+    failure_mode:'No chain means no knowledge, never an assumed one.',
+    graduation_criteria:'Counterfactual world produces nothing downstream; hearsay refused; mutations killed.',
+    non_claims:['no microphone is involved','this is simulated world hearing, not listening to anyone','characters infer nothing'] }
 };
 function card(id){ const c = CARDS[id]; if (!c) throw new Error('UNKNOWN_EXPERIMENT'); return c; }
 // A HELD experiment is complete on different terms: it was not built, so it has
