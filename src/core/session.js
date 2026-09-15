@@ -26,6 +26,7 @@ function parentTerminate(store, actor_parent_id, session_id) {
   if (!ses) throw new Error('UNKNOWN_SESSION');
   const link = store.state.links[ses.subject_id];
   if (!link || link.parent_id !== actor_parent_id) throw new Error('UNAUTHORIZED');
+  if (!LEGAL[ses.state]?.includes('ENDED')) throw new Error(`ILLEGAL_TRANSITION: ${ses.state}→ENDED`);
   store.emit('SESSION_EVENT', session_id, actor_parent_id, { session_id, state:'ENDED', ended_by:'PARENT', ended_at: store.clock() });
 }
 function assertActive(store, session_id) {
