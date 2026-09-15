@@ -189,3 +189,15 @@
   when nested is worse than no instrument. The child environment is now cleaned.
   The original flake remains UNEXPLAINED; what has changed is that the next
   occurrence will be evidence rather than a memory.
+- PROCESS FAILURE (my own, Campaign L): I committed, tagged and packaged a
+  release while the gate was RED. The command chain used `&&` between steps, but
+  the test step was piped through `grep`, whose exit status is success whenever
+  it matches a line — including the line that reads `# fail 1`. The chain
+  therefore continued past a failing suite. The tag and archive were deleted and
+  recreated only after a green gate. Commands now capture the failure COUNT and
+  branch on it rather than trusting a pipeline's exit status.
+  The failure hiding behind it was worse: the new battery executed
+  `handoff/verify.sh`, which runs the gate, which runs every battery — a
+  RECURSIVE GATE-IN-TEST. That exact defect class was root-caused earlier in this
+  programme and I reintroduced it. It is now asserted from the script's TEXT and
+  exercised on a fixture package instead.

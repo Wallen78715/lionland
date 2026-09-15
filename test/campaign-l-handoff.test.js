@@ -52,9 +52,41 @@ test('THE DOCUMENT STATES WHAT THE PACKAGE DOES NOT CLAIM', () => {
   assert.ok(findings.length >= 3, 'findings must exist to be shipped: '+findings.join(', '));
 });
 
-test('THE VERIFY SCRIPT RUNS AND REPORTS THE MANIFEST STEP EITHER WAY', () => {
-  const out = execFileSync('bash',['handoff/verify.sh'],{encoding:'utf8',timeout:280000});
-  assert.match(out, /manifest: (intact and exact|NOT PRESENT)/,
-    'verify.sh must always say something about the manifest, even outside a package');
-  assert.match(out, /GATE_GREEN/);
+test('THE VERIFY SCRIPT ALWAYS REPORTS THE MANIFEST STEP', () => {
+  // NOT by executing it: verify.sh runs the gate, the gate runs every battery,
+  // and this battery would run verify.sh — a recursive gate-in-test, a defect
+  // class this programme already root-caused once and which I reintroduced here.
+  // The contract is asserted from the script's own text, and the manifest logic
+  // is exercised on a FIXTURE package instead.
+  const sh = fs.readFileSync('handoff/verify.sh','utf8');
+  assert.match(sh, /manifest: intact and exact/, 'no success message');
+  assert.match(sh, /manifest: NOT PRESENT/, 'no outside-a-package message');
+  assert.match(sh, /MANIFEST_EXTRA_FILES/, 'no extra-file detection');
+  // The manifest block must come FIRST: with set -e, anything failing before it
+  // means the evidence is never verified at all.
+  const lines = sh.split('\n');
+  const manifestAt = lines.findIndex(l => l.includes('MANIFEST_EXTRA_FILES'));
+  const firstNode = lines.findIndex(l => l.trim().startsWith('node '));
+  assert.ok(manifestAt >= 0 && (firstNode === -1 || manifestAt < firstNode),
+    'manifest forensics must run before anything that can fail first');
+
+  // exercised on a fixture package, with no recursion
+  const dir = '/tmp/campaign-l-fixture';
+  fs.rmSync(dir, { recursive:true, force:true });
+  fs.mkdirSync(dir, { recursive:true });
+  fs.writeFileSync(dir + '/a.txt', 'hello\n');
+  execFileSync('bash', ['-c', 'cd ' + dir + ' && sha256sum a.txt > MANIFEST.sha256']);
+  const onlyManifest = lines.filter(l => !l.trim().startsWith('node ')).join('\n');
+  fs.writeFileSync('/tmp/campaign-l-verify.sh', onlyManifest);
+  const clean = execFileSync('bash', ['/tmp/campaign-l-verify.sh'], { cwd:dir, encoding:'utf8' });
+  assert.match(clean, /manifest: intact and exact/, 'a clean fixture must verify');
+
+  fs.writeFileSync(dir + '/surprise.txt', 'unlisted\n');
+  let out = '', code = 0;
+  try { out = execFileSync('bash', ['/tmp/campaign-l-verify.sh'], { cwd:dir, encoding:'utf8' }); }
+  catch (e) { out = (e.stdout || '') + (e.stderr || ''); code = e.status; }
+  assert.notEqual(code, 0, 'an unlisted file must fail verification');
+  assert.match(out, /MANIFEST_EXTRA_FILES/);
+  assert.match(out, /surprise\.txt/, 'and must name the offending file');
+  fs.rmSync(dir, { recursive:true, force:true });
 });
