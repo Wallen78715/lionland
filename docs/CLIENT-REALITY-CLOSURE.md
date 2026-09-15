@@ -262,3 +262,27 @@ that FORBIDS them. Calorie scan, claim census, creation fabric, Captain metrics,
 and now this: **a prohibition read as a violation, five times.** The census now
 strips comments through a shared `code()` helper, and prose is asserted
 separately where it matters.
+
+| J — what the world SAYS to a child | 2,144 harvested sentences: trait praise, claims about the child, outcome promises | **clean** |
+
+Every other campaign asked whether the world BEHAVES correctly. This one asked
+what it SAYS, across every sentence in src/core, xlab, story and creation.
+
+- **Zero trait praise.** Nothing tells a child they are clever, smart or the
+  best. Praise attaches to what they did, never to what they are — which matters
+  because "clever lion" quietly tells a child that failing next time means they
+  stopped being clever.
+- **Zero claims about the child.** Nothing says "you usually", "you struggle",
+  "you are good at". The world describes itself, not them.
+- **Zero outcome promises.** Nothing guarantees a result.
+- **And the inverse check passes too:** the world is still ABLE to say it does
+  not know. Six sentences do — "Nobody knows. I am not going to pretend
+  otherwise.", "Everything in here is labelled. Even the things we had to label
+  'nobody knows'." A world scrubbed of every absolute would have lost something
+  real, so the battery requires that honesty to remain reachable.
+
+45 sentences matched a broad "absolute" pattern and NONE was a genuine
+problem — most were epistemic honesty or true statements about the interface
+("the paw button is always there if you need help"). Recorded rather than
+"fixed": tightening a check until it flags nothing would have been the wrong
+lesson.
