@@ -4989,6 +4989,27 @@ function sessionState(){ const s=app.session_id && app.store.state.sessions[app.
 function progress(){ return app.store.state.progress[app.player_id] || { stars:0, badges:[] }; }
 function pos(){ return L.movement.position(app.store, app.session_id); }
 function objState(id){ return L.objects.objectState(app.store, app.player_id, id); }
+// FINDING 17 — NO ACTIVE SUBJECT/PLAYER => NO CHILD SESSION MAY REMAIN
+// ACTIONABLE THROUGH THE CLIENT. Clearing the visible identity while leaving a
+// live session_id behind made the previous child's world reachable from a
+// screen that believed no child was present. Identity and authority now move
+// together, and a guard below makes that structural rather than per-transition.
+function releaseChildAuthority(){
+  if (arrivalTimer){ clearInterval(arrivalTimer); arrivalTimer = null; }
+  app.subject_id = null; app.player_id = null; app.session_id = null;
+  app.activeSubject = null; app.arrival = null; app.cafeGuest = null;
+  app.lastBubble = null; app.helpPanel = null; app.helpAction = null;
+  app.look = { fur:'golden', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy' };
+  app.flag = null; app.pose = 'stand'; app.facing = 1;
+}
+// A child may act only when the client's identity and canon's session agree.
+// A stale session must never be a capability tunnel.
+function childAuthorityCoherent(){
+  if (!app.subject_id || !app.player_id || !app.session_id) return false;
+  const s = app.store.state.sessions[app.session_id];
+  if (!s) return false;
+  return s.player_id === app.player_id && s.subject_id === app.subject_id;
+}
 function friendly(err){
   const m = err.message||'';
   if(m.includes('ZONE_NOT_OPEN')) return 'This place is still being built. Coming soon means coming soon!';
@@ -5434,8 +5455,8 @@ const ui = {
   pick(slot,val){ app.look[slot]=val; render(); },
   pickFlag(f){ app.flag = (app.flag===f? null : f); render(); },
   setAge(a){ app.age=a; render(); },
-  toOpening(){ app.screen='opening'; app.nameNote=null; render(); },
-  newExplorer(){ app.screen='studio'; app.subject_id=null; app.player_id=null; app.name=''; app.nameNote=null;
+  toOpening(){ releaseChildAuthority(); app.screen='opening'; app.nameNote=null; render(); },
+  newExplorer(){ releaseChildAuthority(); app.screen='studio'; app.name=''; app.nameNote=null;
     app.look={ fur:'golden', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy' }; app.flag=null; app.pose='stand'; app.facing=1; render(); },
   turnLion(){ app.facing = -app.facing; render(); },
   togglePose(){ app.pose = app.pose==='sit'?'stand':'sit'; render(); },
@@ -5831,6 +5852,28 @@ const ui = {
     render();
   }
 };
+
+/* FINDING 17 GUARD — applied once, at the boundary. Any action that reaches a
+   child's world refuses unless the client's identity and canon's session agree.
+   This is deliberately structural: a future transition that forgets to release
+   authority still cannot turn a stale session into a capability tunnel. */
+const CHILD_WORLD_ACTIONS = ['goZone','walk','useObject','placeStars','emote','say','pickGuest',
+  'openHelp','helpTopic','whyCantI','reportSomething','myReports','towerLook','towerTurn','towerSearch',
+  'towerTake','hhHandle','hhReflect','hhClaims','hqBoard','hqSuggest','stShowbill','stStepUp','stPerform',
+  'stStepDown','stHouse','arenaOffer','mkGather','mkPutDown','mkCombine','mkFire','mkGallery',
+  'gPlant','gWater','gHarvest','gPickSeed','capTalk','capShowMe','capFollow','capBye','paw','wish',
+  'advDiscover','advAction','advColor','advHum','advClearSeq','tryDiscovery','openEncounter',
+  'closeDiscovery','startCountry','answerContinent','expBoard','expBoardShip','expBearing','expArrive',
+  'expStones','expStonesOpen','expTidepool','expReturn','ringBell','equipGear','greetLumen','greetCoral',
+  'mapGo','moreExplore','tryLocked','toggleMode','checkWellbeing','setSquareView','emoteWheel'];
+for (const __fn of CHILD_WORLD_ACTIONS){
+  const __orig = ui[__fn];
+  if (typeof __orig !== 'function') continue;
+  ui[__fn] = function(...__a){
+    if (!childAuthorityCoherent()){ toast('Let us make your lion first!'); return; }
+    return __orig.apply(ui, __a);
+  };
+}
 
 /* ---------- context bar: what can I do where I stand? ---------- */
 const WHEEL_LABELS = { TALK:'\u{1F4AC} Talk', HELP:'\u{1F43E} Help', SHOW_ME:'\u2728 Show me something', FOLLOW:'\u{1F463} Follow Captain', GOODBYE:'\u{1F44B} Goodbye' };
