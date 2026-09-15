@@ -346,7 +346,7 @@
    "asset_ref": "placeholder:adventure_harbor",
    "mission_hooks": [],
    "event_hooks": [],
-   "state": "COMING_SOON"
+   "state": "OPEN"
   },
   {
    "zone_id": "zon_creator_workshop",

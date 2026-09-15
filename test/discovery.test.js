@@ -84,8 +84,7 @@ test('collection authority: non-discoverable lions cannot be granted; grants nee
   const c = identity.createChildSubject(store, { displayName:'Miro', age:6 });
   parentA.linkParent(store, par, c.subject_id);
   const ses = session.startSession(store, c.subject_id, c.player_id);
-  assert.throws(() => collection.grantDiscovery(store, ses, 'col_coral'), /NOT_DISCOVERABLE/);   // LOCKED
-  assert.throws(() => collection.grantDiscovery(store, ses, 'col_boreas'), /NOT_DISCOVERABLE/);  // CONCEPT_ONLY
+  assert.throws(() => collection.grantDiscovery(store, ses, 'col_boreas'), /NOT_DISCOVERABLE/);  // CONCEPT_ONLY stays ungrantable
   session.parentTerminate(store, par, ses);
   assert.throws(() => collection.grantDiscovery(store, ses, 'col_lumen'), /SESSION_NOT_ACTIVE/);
   store.close();

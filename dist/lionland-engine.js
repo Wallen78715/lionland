@@ -375,7 +375,7 @@ __m["world/world-graph.json"] = function(module){ module.exports = {
    "asset_ref": "placeholder:adventure_harbor",
    "mission_hooks": [],
    "event_hooks": [],
-   "state": "COMING_SOON"
+   "state": "OPEN"
   },
   {
    "zone_id": "zon_creator_workshop",
@@ -1282,7 +1282,8 @@ const SPOTS = {
   zon_math_mountain:  ['spot_trailhead','spot_bridge','spot_summit'],
   zon_lion_cafe:      ['spot_door','spot_table','spot_drum'],
   zon_world_explorer: ['spot_globe'],
-  zon_science_lab:    ['spot_lab_door','spot_prism','spot_machine']
+  zon_science_lab:    ['spot_lab_door','spot_prism','spot_machine'],
+  zon_adventure_harbor: ['spot_docks','spot_pier','spot_bell']
 };
 const VERBS = ['WALK','RUN','SIT','STOP'];
 // LL-F-002E §2 — spot adjacency per zone (node/path world; no fake continuous nav)
@@ -1299,7 +1300,8 @@ const SPOT_GRAPH = {
   zon_math_mountain: { spot_trailhead:['spot_bridge'], spot_bridge:['spot_trailhead','spot_summit'], spot_summit:['spot_bridge'] },
   zon_lion_cafe: { spot_door:['spot_table','spot_drum'], spot_table:['spot_door','spot_drum'], spot_drum:['spot_door','spot_table'] },
   zon_lion_gate: { spot_arrival:['spot_gate'], spot_gate:['spot_arrival'] },
-  zon_science_lab: { spot_lab_door:['spot_prism','spot_machine'], spot_prism:['spot_lab_door','spot_machine'], spot_machine:['spot_lab_door','spot_prism'] }
+  zon_science_lab: { spot_lab_door:['spot_prism','spot_machine'], spot_prism:['spot_lab_door','spot_machine'], spot_machine:['spot_lab_door','spot_prism'] },
+  zon_adventure_harbor: { spot_docks:['spot_pier','spot_bell'], spot_pier:['spot_docks'], spot_bell:['spot_docks'] }
 };
 function route(zone_id, from, to){ // BFS over the spot graph — smallest correct routing
   const g = SPOT_GRAPH[zone_id];
@@ -1539,10 +1541,11 @@ const LIONS = {
   col_coral: {
     lion_id:'col_coral', archetype:'HARBOR_LION', asset:'dev_svg_coral',
     origin:'Sleeps under the tall ships of Adventure Harbor', discovery_class:'HIDDEN_WORLD',
-    story:'Sailors say Coral collects lost buttons and true stories.',
+    story:'Coral collects lost buttons and true stories from every shore. It smells like salt and sunshine.',
     learning_association:'GEOGRAPHY', abilities:['SPLASH'],
     unlock_conditions:{ zone_open:'zon_adventure_harbor' },
-    provenance:'FOUNDER_APPROVED_CONCEPT', version:1, availability:'LOCKED',
+    provenance:'FOUNDER_APPROVED_CONCEPT', discovery_mechanics:'PROPOSED_NOT_FOUNDER_RULED',
+    version:1, availability:'DISCOVERABLE',
     interaction_capabilities:['GREET']
   },
   col_boreas: {
@@ -1603,6 +1606,16 @@ const OPPORTUNITIES = {
     encounter: 'A small lion made of starlight peeks out! It hums: "2... 4... 6..." and waits for you.',
     challenge: { kind:'PATTERN', prompt:'What number comes next? 2, 4, 6, ...', answer: 8, wrong:'The little lion tilts its head. Try counting by twos!' },
     captain_reaction: 'LUMEN! I have not seen a Star Lion since I was a cub! It likes you.'
+  }
+  ,disc_coral: {
+    opportunity_id:'disc_coral', lion_id:'col_coral',
+    zone_id:'zon_adventure_harbor', spot:'spot_pier',
+    eligibility: (store, ses) => Object.entries(store.state.missions)
+      .some(([k,v]) => k.startsWith(ses.player_id+':msn_explorer_') && v.status==='COMPLETED'),
+    clue: 'The sailors at the harbor say something splashes under the pier whenever an explorer walks by. You HAVE explored... shall we look?',
+    encounter: 'A blue-green lion surfaces with a happy splash, balancing a lost button on its nose! It hums a sailing song about a hot, golden land of savannas and drums.',
+    challenge: { kind:'COMPASS', prompt:'Where do the savanna ships sail? Which continent is Coral singing about?', answer:'Africa', wrong:'Coral splashes you gently. Think of lions, savannas and the great drum songs!' },
+    captain_reaction: 'CORAL! The harbor lion of a hundred voyages! It only surfaces for true explorers.'
   }
 };
 function activeClue(store, session_id){

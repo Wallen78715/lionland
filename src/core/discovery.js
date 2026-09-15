@@ -18,6 +18,16 @@ const OPPORTUNITIES = {
     challenge: { kind:'PATTERN', prompt:'What number comes next? 2, 4, 6, ...', answer: 8, wrong:'The little lion tilts its head. Try counting by twos!' },
     captain_reaction: 'LUMEN! I have not seen a Star Lion since I was a cub! It likes you.'
   }
+  ,disc_coral: {
+    opportunity_id:'disc_coral', lion_id:'col_coral',
+    zone_id:'zon_adventure_harbor', spot:'spot_pier',
+    eligibility: (store, ses) => Object.entries(store.state.missions)
+      .some(([k,v]) => k.startsWith(ses.player_id+':msn_explorer_') && v.status==='COMPLETED'),
+    clue: 'The sailors at the harbor say something splashes under the pier whenever an explorer walks by. You HAVE explored... shall we look?',
+    encounter: 'A blue-green lion surfaces with a happy splash, balancing a lost button on its nose! It hums a sailing song about a hot, golden land of savannas and drums.',
+    challenge: { kind:'COMPASS', prompt:'Where do the savanna ships sail? Which continent is Coral singing about?', answer:'Africa', wrong:'Coral splashes you gently. Think of lions, savannas and the great drum songs!' },
+    captain_reaction: 'CORAL! The harbor lion of a hundred voyages! It only surfaces for true explorers.'
+  }
 };
 function activeClue(store, session_id){
   const ses = store.state.sessions[session_id];

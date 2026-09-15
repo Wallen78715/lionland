@@ -15,10 +15,11 @@ const LIONS = {
   col_coral: {
     lion_id:'col_coral', archetype:'HARBOR_LION', asset:'dev_svg_coral',
     origin:'Sleeps under the tall ships of Adventure Harbor', discovery_class:'HIDDEN_WORLD',
-    story:'Sailors say Coral collects lost buttons and true stories.',
+    story:'Coral collects lost buttons and true stories from every shore. It smells like salt and sunshine.',
     learning_association:'GEOGRAPHY', abilities:['SPLASH'],
     unlock_conditions:{ zone_open:'zon_adventure_harbor' },
-    provenance:'FOUNDER_APPROVED_CONCEPT', version:1, availability:'LOCKED',
+    provenance:'FOUNDER_APPROVED_CONCEPT', discovery_mechanics:'PROPOSED_NOT_FOUNDER_RULED',
+    version:1, availability:'DISCOVERABLE',
     interaction_capabilities:['GREET']
   },
   col_boreas: {

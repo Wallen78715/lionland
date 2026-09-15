@@ -7,7 +7,8 @@ const SPOTS = {
   zon_math_mountain:  ['spot_trailhead','spot_bridge','spot_summit'],
   zon_lion_cafe:      ['spot_door','spot_table','spot_drum'],
   zon_world_explorer: ['spot_globe'],
-  zon_science_lab:    ['spot_lab_door','spot_prism','spot_machine']
+  zon_science_lab:    ['spot_lab_door','spot_prism','spot_machine'],
+  zon_adventure_harbor: ['spot_docks','spot_pier','spot_bell']
 };
 const VERBS = ['WALK','RUN','SIT','STOP'];
 // LL-F-002E §2 — spot adjacency per zone (node/path world; no fake continuous nav)
@@ -24,7 +25,8 @@ const SPOT_GRAPH = {
   zon_math_mountain: { spot_trailhead:['spot_bridge'], spot_bridge:['spot_trailhead','spot_summit'], spot_summit:['spot_bridge'] },
   zon_lion_cafe: { spot_door:['spot_table','spot_drum'], spot_table:['spot_door','spot_drum'], spot_drum:['spot_door','spot_table'] },
   zon_lion_gate: { spot_arrival:['spot_gate'], spot_gate:['spot_arrival'] },
-  zon_science_lab: { spot_lab_door:['spot_prism','spot_machine'], spot_prism:['spot_lab_door','spot_machine'], spot_machine:['spot_lab_door','spot_prism'] }
+  zon_science_lab: { spot_lab_door:['spot_prism','spot_machine'], spot_prism:['spot_lab_door','spot_machine'], spot_machine:['spot_lab_door','spot_prism'] },
+  zon_adventure_harbor: { spot_docks:['spot_pier','spot_bell'], spot_pier:['spot_docks'], spot_bell:['spot_docks'] }
 };
 function route(zone_id, from, to){ // BFS over the spot graph — smallest correct routing
   const g = SPOT_GRAPH[zone_id];
