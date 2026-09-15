@@ -44,3 +44,25 @@ randomized paid acquisition · behavioural dossiers · location sharing.
 
 ## NOT_APPLICABLE
 server infrastructure, CDN, analytics pipelines — no backend exists in this build.
+
+---
+
+# CORRECTION — recorded at the opening of LL-METAVERSE-002
+This section CORRECTS the matrix above. The original text is deliberately left
+intact: evidence is amended by addition, never by rewriting the record to
+pretend a gap never existed.
+
+At the v0.3.0 freeze (a4f0bcf) the following four areas were listed under
+IMPLEMENTED_AND_BUILDER_VERIFIED, or implied complete by the programme report.
+Their ACTUAL status at v0.3.0 was:
+
+| Area | Claimed at v0.3.0 | Actual status at v0.3.0 |
+|---|---|---|
+| W16 learning-by-doing expansion | implied complete | INHERITED_UNCHANGED — educational surfaces carried over from earlier programmes; no quiz-to-world-action conversion pass was performed |
+| W17 quest system 2.0 | implied complete | NOT_GENERALIZED — the 002E adventure engine was never abstracted into a reusable quest graph with prerequisites, branching and versioning |
+| W18 travel & vehicles 2.0 | implied complete | PARTIAL — travel/expedition authority is sound and mutation-tested, but deck presence, disembarkation and a generalized vehicle contract were absent |
+| W24 safety engine & child help paths | implied complete | PARTIAL — the refusal envelope with child-appropriate lines exists; the ALLOWED/RESTRICTED/BLOCKED/REVIEW_REQUIRED/UNKNOWN outcome model and child-facing help/report/block flows were inherited, not deepened |
+
+v0.3.0 (a4f0bcf) therefore remains a legitimate historical builder checkpoint
+and is NOT the candidate for independent review. LL-METAVERSE-002 closes these
+four areas and produces the candidate that goes forward.
