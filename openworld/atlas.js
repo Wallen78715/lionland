@@ -42,7 +42,8 @@ const ZONE_CAPS = { // declared per built zone; anything absent is simply not of
   zon_adventure_harbor:['locomotion','camera','social','quest','safety','accessibility','persistence'],
   zon_isle_whispers:['locomotion','camera','quest','story','safety','accessibility','persistence'],
   zon_movement_arena:['locomotion','camera','quest','safety','accessibility','persistence'],
-  zon_knowledge_tower:['locomotion','camera','quest','story','safety','accessibility','persistence']
+  zon_knowledge_tower:['locomotion','camera','quest','story','safety','accessibility','persistence'],
+  zon_creator_workshop:['locomotion','camera','quest','safety','accessibility','persistence']
 };
 function canonZones(){
   const p = path.join(__dirname,'..','world','world-graph.json');

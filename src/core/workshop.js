@@ -20,10 +20,15 @@ const TITLE_WORDS = ['Sunny','Starry','Brave','Quiet','Golden','Little','Wanderi
 const GRID = { w:5, h:4, max_pieces:12 };
 const STATUS = ['DRAFT','SAVED'];
 function key(p, id){ return `${p}:creation:${id}`; }
+// Two benches now: the cafe table where making began, and the workbench in the
+// Creator Workshop. Same rules, same closed vocabularies, same ownership.
+const BENCHES = [ { zone:'zon_lion_cafe', spot:'spot_table', hint:'sit at the table' },
+                  { zone:'zon_creator_workshop', spot:'spot_workbench', hint:'stand at the workbench' } ];
 function atBench(store, session_id){
   const ses = assertPlayable(store, session_id);
-  if (ses.zone_id !== 'zon_lion_cafe') throw new Error('WRONG_ZONE_FOR_WORKSHOP');
-  if (position(store, session_id) !== 'spot_table') throw new Error('TOO_FAR_AWAY: sit at the table');
+  const bench = BENCHES.find(b => b.zone === ses.zone_id);
+  if (!bench) throw new Error('WRONG_ZONE_FOR_WORKSHOP');
+  if (position(store, session_id) !== bench.spot) throw new Error('TOO_FAR_AWAY: '+bench.hint);
   return ses;
 }
 function validate(pieces, title_words){
@@ -60,4 +65,4 @@ function remove(store, session_id, creation_id){
   store.emit('CREATION_EVENT', creation_id, ses.player_id, { key:key(ses.player_id, creation_id), rec:null });
   return { deleted:creation_id };
 }
-module.exports = { COMPONENTS, TITLE_WORDS, GRID, STATUS, save, mine, remove, validate };
+module.exports = { COMPONENTS, TITLE_WORDS, GRID, STATUS, BENCHES, save, mine, remove, validate };

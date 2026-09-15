@@ -102,3 +102,13 @@ High Halls sequence approved by Founder: Knowledge Tower -> Creator Workshop ->
 Captain Stage -> History Hall -> Mission HQ.
 Tower content ships as CREATIVE_PROPOSAL. It does NOT resolve the Starlight
 Door, the Northern Mist or Boreas: the summit is its own payoff (the Orrery).
+
+## F-015 (AUTHORIZED by sequence): CREATOR WORKSHOP — THE MAKING HALL
+Second of the High Halls in the Founder's approved order. Promotes the bounded
+café-table maker into a full zone with its own genre: materials, a kiln, and a
+gallery that is PRIVATE TO ITS MAKER — no sharing, no likes, no counts, no
+ranking, no public display of any kind. Safety model carried unchanged: closed
+component set, closed title vocabulary, no free text, no uploads, no links,
+creation is never canon, ownership never crosses children. Carried from the
+Tower and Arena: an unexpected combination produces something delightful and
+labelled, never an error or a scolding. Content CREATIVE_PROPOSAL.

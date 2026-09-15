@@ -354,6 +354,7 @@
    "name": "Creator Workshop",
    "type": "CREATION",
    "age_bands": [
+    "EARLY",
     "MIDDLE",
     "OLDER"
    ],
@@ -374,7 +375,7 @@
    "asset_ref": "placeholder:creator_workshop",
    "mission_hooks": [],
    "event_hooks": [],
-   "state": "COMING_SOON"
+   "state": "OPEN"
   },
   {
    "zone_id": "zon_mission_hq",

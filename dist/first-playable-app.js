@@ -157,6 +157,7 @@ function captainSays(text){
 
 /* ---------- spot geometry per zone scene ---------- */
 const SPOTXY = {
+  zon_creator_workshop: { spot_workshop_door:[215,275], spot_workbench:[215,222], spot_materials:[110,240], spot_kiln:[310,232], spot_gallery:[60,262] },
   zon_knowledge_tower: { spot_tower_hall:[215,275], spot_gears:[120,245], spot_maps:[300,235], spot_echoes:[150,205], spot_prisms:[290,185], spot_observatory:[215,150], spot_hidden_stair:[70,215] },
   zon_movement_arena: { spot_arena_gate:[215,272], spot_arena_floor:[215,222], spot_arena_rings:[320,200] },
   zon_lion_gate:      { spot_arrival:[120,255], spot_gate:[215,235], spot_lantern:[300,248], spot_ledger:[60,232] },
@@ -209,6 +210,11 @@ const SPOTACTIONS = {
   spot_arena_floor: [{label:'\u{1FA98} Beat the floor drum', run:"ui.useObject('obj_arena_drum','BEAT')"},
                      {label:'\u{1F981} Ask Captain for a routine', run:"ui.arenaOffer()"}],
   spot_arena_rings: [{label:'\u{1F6DF} Swing the rings', run:"ui.useObject('obj_arena_rings','SWING')"}],
+  spot_materials:   [{label:'\u{1FAB5} Take river clay', run:"ui.mkGather('mat_clay')"},{label:'\u{1F33E} Take dry reeds', run:"ui.mkGather('mat_reed')"},{label:'\u{1F48E} Take sea glass', run:"ui.mkGather('mat_glass')"},{label:'\u{1F36F} Take honey wax', run:"ui.mkGather('mat_wax')"}],
+  spot_workbench:   [{label:'\u{1F528} Combine what you are holding', run:"ui.mkCombine()"},{label:'\u{1F3A8} Build a picture', run:"ui.gPickSeed && ui.showTab('world')"}],
+  spot_kiln:        [{label:'\u{1F525} Fire the kiln', run:"ui.mkFire()"}],
+  spot_gallery:     [{label:'\u{1F5BC} Your shelf', run:"ui.mkGallery()"}],
+  spot_workshop_door:[{label:'Back to the Square', run:"ui.goZone('zon_captain_square')"}],
   spot_tower_hall:  [{label:'\u{1F50D} Look around', run:"ui.towerLook()"},{label:'Back to the Square', run:"ui.goZone('zon_captain_square')"}],
   spot_gears:       [{label:'\u{2699} The gears', run:"ui.towerLook()"}],
   spot_maps:        [{label:'\u{1F5FA} The old maps', run:"ui.towerLook()"}],
@@ -580,6 +586,10 @@ const ui = {
     try{ const r = L.garden.harvest(app.store, app.session_id, plot); app.gardenNote=r.line; app.celebrating=true; render(); setTimeout(()=>{app.celebrating=false; render();},1400); }
     catch(e){ toast(friendly(e)); }
   },
+  mkGather(m){ try{ const r=L.makery.gather(app.store, app.session_id, m); toast(r.hands_full? r.line : 'You take '+r.took+'.'); render(); }catch(e){ toast(friendly(e)); } },
+  mkCombine(){ try{ const r=L.makery.combine(app.store, app.session_id); toast(r.name+' \u2014 '+r.line); render(); }catch(e){ toast(friendly(e)); } },
+  mkFire(){ try{ const st=L.makery.state(app.store, app.session_id); const un=st.made.find(x=>!x.fired); if(!un) return toast('Nothing is waiting for the kiln.'); const r=L.makery.fire(app.store, app.session_id, un.id); toast(r.line); render(); }catch(e){ toast(friendly(e)); } },
+  mkGallery(){ try{ const st=L.makery.state(app.store, app.session_id); const un=st.made.filter(m=>!st.gallery.includes(m.id) && (!m.needs_kiln||m.fired)); if(un.length) L.makery.display(app.store, app.session_id, un[0].id); const g=L.makery.gallery(app.store, app.session_id); toast(g.shelf.length? 'On your shelf: '+g.shelf.join(', ') : 'Your shelf is waiting.'); render(); }catch(e){ toast(friendly(e)); } },
   towerLook(){
     try{ const v = L.tower.look(app.store, app.session_id); app.towerView = v; render(); toast(v.line || v.captain || v.floor); }
     catch(e){ toast(friendly(e)); }

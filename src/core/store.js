@@ -14,7 +14,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, presence:{}, coop:{}, held:{}, creations:{}, events2:{}, safetyReports:{}, quests:{}, predictions:{}, timelines:{}, arena:{}, tower:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, presence:{}, coop:{}, held:{}, creations:{}, events2:{}, safetyReports:{}, quests:{}, predictions:{}, timelines:{}, arena:{}, tower:{}, makery:{}, worldEvents:[] };
     // W29b hardening: a replay failure must not strand the writer lock. If the
     // log is corrupt we release ownership and rethrow, so the store stays
     // openable for inspection/repair instead of becoming permanently locked.
@@ -82,7 +82,8 @@ const REDUCERS = {
   PREDICTION_EVENT:(s,e)=>{ s.predictions[e.payload.session_id]=e.payload.rec; },
   TIMELINE_EVENT:  (s,e)=>{ s.timelines[e.payload.key]=e.payload.rec; },
   ARENA_EVENT:     (s,e)=>{ s.arena[e.payload.key]=e.payload.rec; },
-  TOWER_EVENT:     (s,e)=>{ s.tower[e.payload.key]=e.payload.rec; }
+  TOWER_EVENT:     (s,e)=>{ s.tower[e.payload.key]=e.payload.rec; },
+  MAKERY_EVENT:    (s,e)=>{ s.makery[e.payload.key]=e.payload.rec; }
 };
 
 module.exports = { Store };
