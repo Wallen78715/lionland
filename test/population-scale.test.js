@@ -30,7 +30,7 @@ const EXPECTED_ENGINES = ['activities-catalog','adventure','ambient','arrival','
   'discovery','driver-fs','driver-memory','education','entry','events','expedition','expression','garden',
   'identity','interact','interaction','inventory','langbridge','mission','moderation','movement','naming',
   'objects','parentAuthority','presence','reality-bridge','recommend','session','socialGraph','store',
-  'arena','characters','history','hq','npcs','makery','stage','quest','safety','learning','tower','travel','wardrobe','wellbeing','workshop','worldevents','worldgraph','worldspace','worldtime'];
+  'arena','characters','history','hq','npcs','makery','stage','quest','safety','learning','tower','transport','travel','wardrobe','wellbeing','workshop','worldevents','worldgraph','worldspace','worldtime'];
 
 test('W30 ZONE POPULATION: canon matches the independent list exactly — no silent additions or deletions', () => {
   const canon = JSON.parse(fs.readFileSync('world/world-graph.json','utf8')).zones.map(z=>z.zone_id).sort();

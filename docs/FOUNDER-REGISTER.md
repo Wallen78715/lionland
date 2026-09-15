@@ -181,3 +181,17 @@ object count. Binding laws, enforced in code and by mutation:
 - NPCs GRANT NOTHING. They react; engines award.
 Content CREATIVE_PROPOSAL. No Founder canon used; no new named characters of
 canonical weight — these are townsfolk, explicitly BACKGROUND_CHARACTER class.
+
+## F-021 (AUTHORIZED by sequence): TRANSPORT NETWORK — THE KINGDOM CONNECTS
+Third LL-OMEGA-002 slice. A kingdom-wide network view over connections that
+already exist, plus a lion tram between the Square and the High Halls. Binding
+laws, enforced in code and by mutation:
+- A ROUTE IS NEVER A WAY AROUND AUTHORITY. Boarding still resolves through the
+  canonical engines; no service may deliver a child into a zone whose own access
+  requirement they have not met. The Island stays ship-only.
+- NO WAITING GATES CONTENT (§15). Services are ALWAYS_AVAILABLE. A timetable is
+  flavour; it can never make a child wait real time for something they need.
+- THE NETWORK AGREES WITH THE WORLD. Every route's endpoints must be real zones,
+  and the network is cross-checked against the movement graph the way the World
+  Graph Regression Law cross-checks presentation.
+Content CREATIVE_PROPOSAL.
