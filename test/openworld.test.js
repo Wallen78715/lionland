@@ -136,7 +136,8 @@ test('§140 AFFORDANCE TRUTH: no false affordances, blocked things are labelled,
   const a = depth.affordanceAudit();
   assert.equal(a.false_affordances.length, 0, 'an item that looks usable and does nothing is the worst thing a world can contain');
   assert.ok(a.counts.INTERACTIVE > 20);
-  assert.deepEqual(a.blocked_labeled.sort(), ['horizon_lands','lighthouse'], 'visible-but-unreachable things are named as blocked');
+  assert.deepEqual(a.blocked_labeled.sort(), ['era_doors','horizon_lands','lighthouse'],
+    'visible-but-unreachable things are named as blocked: the far coast, the lighthouse, and the era doors that await sourced history');
   // every salient item resolves to a known class
   for (const row of a.rows) assert.ok(depth.AFFORDANCE.includes(row.affordance), row.item);
   // an unclassified item defaults to PLACEHOLDER — it cannot hide as "fine"

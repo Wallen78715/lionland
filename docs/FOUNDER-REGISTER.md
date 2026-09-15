@@ -129,3 +129,16 @@ may step up and take part. Binding laws, carried forward and extended:
 - WATCHING needs only play permission; TAKING PART alongside others respects the
   guardian's social setting, because joining in is joining in.
 Content CREATIVE_PROPOSAL.
+
+## F-017 (AUTHORIZED): HISTORY HALL — WALK THROUGH IT, DO NOT BE TESTED ON IT
+Binding law (Founder): History Hall does not test whether the child remembers
+history. It lets the child enter it, investigate it and discover why it matters.
+HARD EPISTEMIC BOUNDARY, enforced in code: every claim carries exactly one
+provenance class — HISTORICAL_FACT, HISTORICAL_INTERPRETATION,
+FICTIONAL_RECONSTRUCTION, LION_LAND_STORY — or is UNKNOWN. Captain can and does
+say "we do not know". A PLAYER_TIMELINE may change the child's adventure; it can
+never alter a claim of historical fact.
+NO FABRICATED HISTORY: this build supplies no researched era content. The
+exhibits are explicitly FICTIONAL_RECONSTRUCTIONS of everyday activities, and
+every specific-era slot is marked AWAITING_SOURCED_HISTORY pending Founder or
+expert supply — the same discipline used for the trilogy works.

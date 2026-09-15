@@ -157,6 +157,7 @@ function captainSays(text){
 
 /* ---------- spot geometry per zone scene ---------- */
 const SPOTXY = {
+  zon_history_hall: { spot_hall_doors:[215,275], spot_oven_room:[105,235], spot_rigging_room:[215,205], spot_waterclock_room:[325,235], spot_evidence_table:[215,255] },
   zon_captain_stage: { spot_stage_doors:[215,278], spot_seats:[215,240], spot_stage:[215,185], spot_wings:[320,195], spot_lightbox:[350,240] },
   zon_creator_workshop: { spot_workshop_door:[215,275], spot_workbench:[215,222], spot_materials:[110,240], spot_kiln:[310,232], spot_gallery:[60,262] },
   zon_knowledge_tower: { spot_tower_hall:[215,275], spot_gears:[120,245], spot_maps:[300,235], spot_echoes:[150,205], spot_prisms:[290,185], spot_observatory:[215,150], spot_hidden_stair:[70,215] },
@@ -211,6 +212,11 @@ const SPOTACTIONS = {
   spot_arena_floor: [{label:'\u{1FA98} Beat the floor drum', run:"ui.useObject('obj_arena_drum','BEAT')"},
                      {label:'\u{1F981} Ask Captain for a routine', run:"ui.arenaOffer()"}],
   spot_arena_rings: [{label:'\u{1F6DF} Swing the rings', run:"ui.useObject('obj_arena_rings','SWING')"}],
+  spot_oven_room:   [{label:'\u{1F33E} Handle the hand quern', run:"ui.hhHandle('h_quern')"},{label:'\u{1F525} Touch the clay oven', run:"ui.hhHandle('h_oven')"},{label:'\u{1F35E} Lift the loaf', run:"ui.hhHandle('h_loaf')"},{label:'\u{1F914} What do you notice?', run:"ui.hhReflect()"}],
+  spot_rigging_room:[{label:'\u{1FAA2} Pull the rope', run:"ui.hhHandle('h_rope')"},{label:'\u2699 Try the pulley', run:"ui.hhHandle('h_pulley')"},{label:'\u{1F914} What do you notice?', run:"ui.hhReflect()"}],
+  spot_waterclock_room:[{label:'\u{1F4A7} Watch the bowl drip', run:"ui.hhHandle('h_bowl')"},{label:'\u{1F50D} Read the scratched marks', run:"ui.hhHandle('h_marks')"},{label:'\u{1F914} What do you notice?', run:"ui.hhReflect()"}],
+  spot_evidence_table:[{label:'\u{1F5C2} What is known, and how', run:"ui.hhClaims()"}],
+  spot_hall_doors:  [{label:'Back to the Square', run:"ui.goZone('zon_captain_square')"}],
   spot_seats:       [{label:'\u{1F3AD} What is on tonight?', run:"ui.stShowbill()"}],
   spot_stage:       [{label:'\u{1F9CD} Step up and take a part', run:"ui.stStepUp()"},{label:'\u{1F3AC} Do your part', run:"ui.stPerform()"},{label:'Step down', run:"ui.stStepDown()"}],
   spot_wings:       [{label:'\u{1FA9D} Pull the curtain rope', run:"ui.stHouse('PULL_THE_ROPE')"}],

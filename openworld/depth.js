@@ -20,7 +20,8 @@ const SALIENT = { // hand-maintained: what a child's eye lands on, per zone
   zon_movement_arena:   ['arena_floor_marks','obj_arena_drum','obj_arena_rings','banner_lions'],
   zon_knowledge_tower:  ['tower_gears','tower_maps','tower_echo_door','tower_prisms','tower_orrery','tower_hidden_stair','tower_dust'],
   zon_creator_workshop: ['workbench','materials_shelf','the_kiln','gallery_shelf','sawdust','hanging_tools'],
-  zon_captain_stage:    ['the_stage','curtain_rope','light_box','velvet_seats','painted_backdrop','pretend_audience']
+  zon_captain_stage:    ['the_stage','curtain_rope','light_box','velvet_seats','painted_backdrop','pretend_audience'],
+  zon_history_hall:     ['hand_quern','clay_oven','wooden_pulley','water_bowl','evidence_table','era_doors','hall_banners']
 };
 const CLASSIFIED = { // the truth about each one
   obj_gate_doors:'INTERACTIVE', obj_gate_lantern:'INTERACTIVE', obj_gate_ledger:'INTERACTIVE',
@@ -42,7 +43,9 @@ const CLASSIFIED = { // the truth about each one
   workbench:'INTERACTIVE', materials_shelf:'INTERACTIVE', the_kiln:'INTERACTIVE', gallery_shelf:'INTERACTIVE',
   sawdust:'DECORATIVE_BY_DESIGN', hanging_tools:'DECORATIVE_BY_DESIGN',
   the_stage:'INTERACTIVE', curtain_rope:'INTERACTIVE', light_box:'INTERACTIVE', velvet_seats:'INTERACTIVE',
-  painted_backdrop:'DECORATIVE_BY_DESIGN', pretend_audience:'DECORATIVE_BY_DESIGN'
+  painted_backdrop:'DECORATIVE_BY_DESIGN', pretend_audience:'DECORATIVE_BY_DESIGN',
+  hand_quern:'INTERACTIVE', clay_oven:'INTERACTIVE', wooden_pulley:'INTERACTIVE', water_bowl:'INTERACTIVE',
+  evidence_table:'INTERACTIVE', era_doors:'BLOCKED', hall_banners:'DECORATIVE_BY_DESIGN'
 };
 function affordanceAudit(){
   const rows = [];
