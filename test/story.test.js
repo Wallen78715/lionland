@@ -160,6 +160,14 @@ test('HOSTILE STORY JOURNEY: cross-child timelines, forged endings, version drif
   assert.equal(drift.ok, false);
   assert.equal(drift.failure, 'STORY_GRAPH_VERSION_MISMATCH');
   assert.match(drift.message, /will not reinterpret your choices/);
+  // §44 in the ENGINE, not only the save: a telling recorded under an older
+  // graph version refuses to continue rather than reinterpreting its choice ids
+  const rec = store.state.timelines[`${a.player_id}:timeline:${t.timeline_id}`];
+  store.emit('TIMELINE_EVENT', t.timeline_id, a.player_id, {
+    key:`${a.player_id}:timeline:${t.timeline_id}`, rec:{ ...rec, graph_version: 0, ending:null, scene:'scn_market' } });
+  assert.throws(() => timeline.choose(store, a.session_id, t.timeline_id, 'ch_wait'), /GRAPH_VERSION_MISMATCH/);
+  store.emit('TIMELINE_EVENT', t.timeline_id, a.player_id, { key:`${a.player_id}:timeline:${t.timeline_id}`, rec });
+
   // a dead session tells no stories
   session.parentTerminate(store, par, a.session_id);
   assert.throws(() => timeline.choose(store, a.session_id, t.timeline_id, 'ch_wait'), /SESSION_NOT_ACTIVE/);
