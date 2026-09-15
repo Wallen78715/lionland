@@ -80,3 +80,11 @@ child's body — no calories, no fitness metrics, no diagnosis, no "too slow", n
 ranking, no streaks, no daily goals. The child is invited to join in if they
 like; the game neither verifies nor rewards that. Every routine is turn-based
 and completable with no timing or physical ability whatsoever.
+
+## F-013 (LOGGED): OMEGA extension received; §237 build order followed
+OMEGA §237 orders the graph repair and its regression guards FIRST, before any
+new regions. That is also where this programme's two real bugs lived (a
+duplicate object key that silently erased edges; an edit to a zone absent from
+the graph that silently no-opped). §236 requires those failure modes to become
+machine-detectable rather than fixed once. This continuation implements the
+World Graph Regression Law as executable guards. No new canon, zones or lore.
