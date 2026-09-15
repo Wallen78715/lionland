@@ -568,7 +568,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, worldEvents:[] };
     for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
   }
   emit(type, subject, actor, payload, version = 1) { // §047 canonical events
@@ -595,7 +595,7 @@ const REDUCERS = {
   AVATAR_SAVED:    (s,e)=>{ if(e.payload.equip){ const av=s.avatars[e.payload.player_id]; if(av){ av.equipped=av.equipped||{}; av.equipped[e.payload.equip.slot]=e.payload.equip.asset_id; } return; } const prev=s.avatars[e.payload.player_id]; s.avatars[e.payload.player_id]={...e.payload, equipped: prev?.equipped ?? {}}; },
   SESSION_EVENT:   (s,e)=>{ const p=e.payload; const cur=s.sessions[p.session_id]||{}; s.sessions[p.session_id]={...cur,...p};
     // 002I invariant: transient state dies WITH its session — canonically, in replay too.
-    if (p.state && p.state !== 'ACTIVE'){ delete s.travel[p.session_id]; delete s.captain[p.session_id]; } },
+    if (p.state && p.state !== 'ACTIVE'){ delete s.travel[p.session_id]; delete s.captain[p.session_id]; delete s.expressions[p.session_id]; } },
   ZONE_ENTERED:    (s,e)=>{ const ses=s.sessions[e.payload.session_id]; if(ses){ ses.zone_id=e.payload.zone_id; ses.zone_history=[...(ses.zone_history||[]),e.payload.zone_id]; } },
   SOCIAL_EVENT:    (s,e)=>{ const k=e.payload.pair_key; s.social[k]={state:e.payload.state, updated:e.timestamp}; },
   MISSION_EVENT:   (s,e)=>{ const k=`${e.payload.player_id}:${e.payload.mission_id}`; const cur=s.missions[k]||{steps_done:[]}; s.missions[k]={...cur,...e.payload}; },
@@ -616,7 +616,8 @@ const REDUCERS = {
   TRAVEL_EVENT:    (s,e)=>{ if(e.payload.travel===null){ delete s.travel[e.payload.session_id]; } else { s.travel[e.payload.session_id]=e.payload.travel; } },
   DESTINATION_EVENT:(s,e)=>{ s.destinations[`${e.payload.player_id}:${e.payload.destination}`]={status:e.payload.status, at:e.timestamp}; },
   EXPEDITION_EVENT:(s,e)=>{ s.expeditions[e.payload.key]={status:e.payload.status, at:e.timestamp}; },
-  GARDEN_EVENT:    (s,e)=>{ if(e.payload.rec===null){ delete s.garden[e.payload.key]; } else { s.garden[e.payload.key]=e.payload.rec; } }
+  GARDEN_EVENT:    (s,e)=>{ if(e.payload.rec===null){ delete s.garden[e.payload.key]; } else { s.garden[e.payload.key]=e.payload.rec; } },
+  EXPRESSION_EVENT:(s,e)=>{ s.expressions[e.payload.session_id]=e.payload.rec; }
 };
 
 module.exports = { Store };
@@ -2438,6 +2439,132 @@ function ctx(store, session_id){
 module.exports = { SEEDS, STAGES, PLOTS, plots, plant, water, harvest, FACT_PROVENANCE };
 
 };
+__m["src/core/expression.js"] = function(module, exports, require){
+// WAVE 4 slice — EMBODIED EXPRESSION. A closed enum of safe emotes and poses.
+// Expression is SESSION-TRANSIENT presentation state: it cannot smuggle text
+// (enum-only), grants nothing, and dies with the session via the 002I reducer
+// invariant. Animation downstream derives from this canonical intent.
+'use strict';
+const { assertPlayable } = require('./session');
+const EMOTES = ['WAVE','NOD','CHEER','LAUGH','THINK','DANCE','POINT','CELEBRATE'];
+const POSES  = ['STANDING','SITTING'];
+function emit(store, session_id, rec){ store.emit('EXPRESSION_EVENT', 'expression', session_id, { session_id, rec }); }
+function state(store, session_id){
+  return store.state.expressions?.[session_id] ?? { pose:'STANDING', last_emote:null };
+}
+function emote(store, session_id, name){
+  assertPlayable(store, session_id);
+  if (!EMOTES.includes(name)) throw new Error('UNKNOWN_EMOTE'); // enum or nothing: no text rides through here
+  const cur = state(store, session_id);
+  emit(store, session_id, { ...cur, last_emote: name });
+  return { verb:'EMOTE', emote:name, animation_hint: name.toLowerCase() };
+}
+function setPose(store, session_id, pose){
+  assertPlayable(store, session_id);
+  if (!POSES.includes(pose)) throw new Error('UNKNOWN_POSE');
+  const cur = state(store, session_id);
+  if (cur.pose === pose) return { verb:pose==='SITTING'?'SIT':'STAND', pose, already:true };
+  emit(store, session_id, { ...cur, pose });
+  return { verb: pose==='SITTING'?'SIT':'STAND', pose };
+}
+module.exports = { EMOTES, POSES, emote, setPose, state };
+
+};
+__m["src/core/interaction.js"] = function(module, exports, require){
+// LL-METAVERSE-001 WAVE 1 — CANONICAL INTERACTION ENGINE 2.0
+// One spine for every intent: intent → target → context → capability →
+// authority/policy → transition → event → world-response → presentation.
+// Absence of a declared capability means REFUSAL, not guess. Every refusal
+// returns a child-appropriate line WITHOUT leaking hidden policy internals.
+'use strict';
+const { assertPlayable } = require('./session');
+const movement = require('./movement');
+const { interact: objectInteract } = require('./interact');
+const { OBJECTS } = require('./objects');
+const expression = require('./expression');
+
+// Canonical verb registry. Deliberately explicit: a verb absent here does not
+// exist in Lion Land, no matter what a client sends.
+const VERBS = {
+  WALK:      { kind:'locomotion' },
+  RUN:       { kind:'locomotion' },
+  STOP:      { kind:'locomotion' },       // arriving at where you are: always succeeds, changes nothing
+  SIT:       { kind:'expression' },
+  STAND:     { kind:'expression' },
+  EMOTE:     { kind:'expression' },
+  INSPECT:   { kind:'object' },           // every registered object is inspectable — looking is always allowed
+  USE:       { kind:'object' },           // dispatches to the object's own declared verb set
+  APPROACH:  { kind:'locomotion' },       // alias of WALK to a spot
+  FOLLOW:    { kind:'captain' },
+  BOARD:     { kind:'travel' },
+  DISEMBARK: { kind:'travel' }
+};
+
+// Child-appropriate refusal presentation: reason codes map to gentle lines.
+// The code stays machine-exact for evidence; the line never exposes internals.
+const CHILD_LINES = {
+  SESSION_NOT_ACTIVE:      'Time to rest, little lion. Ask a grown-up to start a new adventure!',
+  PLAY_NOT_PERMITTED:      'Lion Land is having quiet time right now.',
+  TOO_FAR_AWAY:            'Pad a little closer first!',
+  UNKNOWN_VERB:            'Hmm, lions can\u2019t quite do that here.',
+  VERB_NOT_SUPPORTED:      'That doesn\u2019t seem to work on this. Try looking at it!',
+  UNKNOWN_OBJECT:          'There\u2019s nothing like that here.',
+  OBJECT_NOT_IN_THIS_ZONE: 'That\u2019s somewhere else in Lion Land!',
+  UNKNOWN_EMOTE:           'Your lion tilts its head, puzzled.',
+  DEFAULT:                 'Not this way, explorer \u2014 but there\u2019s lots else to try!'
+};
+function refusal(err){
+  const code = String(err.message).split(':')[0].trim();
+  return { refused:true, reason_code: code,
+    child_line: CHILD_LINES[code] ?? CHILD_LINES.DEFAULT };
+}
+
+// The spine. Uniform result: either an engine result (act-specific) or a
+// uniform refusal envelope. It never throws to the presentation layer.
+function act(store, session_id, intent){
+  try{
+    const v = VERBS[intent.verb];
+    if (!v) throw new Error('UNKNOWN_VERB');
+    ;
+    switch (v.kind){
+      case 'locomotion': {
+        if (intent.verb === 'STOP') return { ok:true, verb:'STOP', spot: movement.position(store, session_id) };
+        const mode = intent.verb === 'RUN' ? 'RUN' : 'WALK';
+        return { ok:true, verb:intent.verb, ...movement.walkTo(store, session_id, intent.target, mode) };
+      }
+      case 'expression': {
+        if (intent.verb === 'SIT')   return { ok:true, ...expression.setPose(store, session_id, 'SITTING') };
+        if (intent.verb === 'STAND') return { ok:true, ...expression.setPose(store, session_id, 'STANDING') };
+        return { ok:true, ...expression.emote(store, session_id, intent.emote) };
+      }
+      case 'object': {
+        if (intent.verb === 'INSPECT'){
+          const o = OBJECTS[intent.target];
+          if (!o) throw new Error('UNKNOWN_OBJECT');
+          const ses = store.state.sessions[session_id];
+          if (o.zone_id !== ses.zone_id) throw new Error('OBJECT_NOT_IN_THIS_ZONE');
+          // looking never needs proximity, never changes state, never rewards
+          return { ok:true, verb:'INSPECT', object_id:o.object_id, object_type:o.object_type,
+            description:`A ${o.object_type.replace(/_/g,' ')}. ${o.interaction_capabilities.length? 'It looks like you could: '+o.interaction_capabilities.join(', ').toLowerCase()+'.':'It is part of the world.'}` };
+        }
+        return { ok:true, ...objectInteract(store, session_id, intent.target, intent.object_verb, intent.args ?? {}) };
+      }
+      case 'captain': {
+        const cap = require('./captain-presence');
+        return { ok:true, ...cap.follow(store, session_id) };
+      }
+      case 'travel': {
+        const exped = require('./expedition');
+        const travel = require('./travel');
+        if (intent.verb === 'BOARD') return { ok:true, ...exped.boardShip(store, session_id) };
+        return { ok:true, ...travel.returnVoyage(store, session_id) };
+      }
+    }
+  }catch(e){ return refusal(e); }
+}
+module.exports = { VERBS, act, CHILD_LINES };
+
+};
 
 globalThis.LionLand = {
   Store: __require('.', './src/core/store.js').Store,
@@ -2475,6 +2602,8 @@ globalThis.LionLand = {
   worldtime: __require('.', './src/core/worldtime.js'),
   ambient: __require('.', './src/core/ambient.js'),
   garden: __require('.', './src/core/garden.js'),
+  expression: __require('.', './src/core/expression.js'),
+  interaction: __require('.', './src/core/interaction.js'),
   policy: {
     agebands: __require('.', './src/policy/agebands.js'),
     communication: __require('.', './src/policy/communication.js'),

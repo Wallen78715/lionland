@@ -1,0 +1,13 @@
+{
+  "programme": "LL-METAVERSE-001",
+  "branch": "ll-metaverse-001",
+  "forward_point": "ea29e828c8d9f005d63c8ef6138a9d4299622713",
+  "historical_candidate": { "tag": "lionland-v0.2.0-builder", "sha": "c3b0b357cf3ce50dbb8a7f3e38c44871b48e5575" },
+  "post_candidate_lineage": "2 commits: F-009 Health Garden engine + UI (tag ll-garden), classified AUTHORIZED_BUILDER_CONTINUATION, absorbed into forward branch",
+  "runtime": "node v22.22.2, zero external deps",
+  "inherited_gate": "GATE_GREEN 69/69 at branch point",
+  "batteries": 17,
+  "engines": 39,
+  "protected_refs": ["lionland-v0.2.0-builder", "all 15 historical tags"],
+  "single_writer": "verified: no locks, no dirty state, no concurrent processes"
+}
