@@ -177,3 +177,15 @@
   scheduling stall. That is plausible and undemonstrated. THE OBSERVED FLAKE
   THEREFORE REMAINS UNEXPLAINED; a known source of nondeterminism has been
   removed, which is not the same as having found the cause.
+- FLAKE HUNTER added (tools/flakehunt.js). The 363/1 run was lost because
+  nothing captured it. The hunter runs the suite N times, records every failing
+  test BY NAME with its full diagnostic, and reports per-test stability plus how
+  large the clean window was. It explicitly refuses to present a clean window as
+  proof of determinism.
+  ITS OWN NEGATIVE CONTROL CAUGHT A DEFECT IN IT: Node's test runner sets
+  NODE_TEST_CONTEXT in child processes, which switches the child's reporter
+  format. The hunter's parser saw nothing, reported a CLEAN window, and exited
+  zero — with a planted failure sitting inside it. An instrument that goes quiet
+  when nested is worse than no instrument. The child environment is now cleaned.
+  The original flake remains UNEXPLAINED; what has changed is that the next
+  occurrence will be evidence rather than a memory.
