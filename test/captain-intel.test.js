@@ -109,6 +109,29 @@ test('HE SUGGESTS, HE DOES NOT ASSIGN OR SOLVE — and help never escalates', ()
   assert.equal(o.required, false);
   assert.equal(o.deadline, null);
   assert.equal(o.streak, null);
+  // and the same must hold for a REAL matched offer, not just the greeting —
+  // an offer he actually wants to make is exactly where a deadline would creep in
+  world.enterZone(store, w.session_id, 'zon_health_garden');
+  move.walkTo(store, w.session_id, 'spot_plots');
+  garden.plant(store, w.session_id, 'plot_1', 'seed_moonmelon');
+  const real = captain.offer(store, w.session_id);
+  assert.equal(real.situation, 'sit_garden_growing', 'a genuine offer, not the fallback');
+  assert.equal(real.required, false);
+  assert.equal(real.deadline, null);
+  assert.equal(real.streak, null);
+  assert.equal(real.measured_child, null);
+  assert.equal(real.grants, null);
+  // and a knowledge-justified offer too, which is a different branch entirely
+  world.enterZone(store, w.session_id, 'zon_captain_square', DAY);
+  world.enterZone(store, w.session_id, 'zon_math_mountain');
+  move.walkTo(store, w.session_id, 'spot_bridge');
+  interact(store, w.session_id, 'obj_star_bridge', 'PLACE_STARS', { value:3 });
+  const known = captain.offer(store, w.session_id, { told:['f_bridge_repaired'] });
+  assert.equal(known.situation, 'sit_bridge_mended');
+  assert.equal(known.required, false);
+  assert.equal(known.deadline, null);
+  assert.equal(known.streak, null);
+  assert.equal(known.measured_child, null);
   // help comes when asked, points at a direction, and is identical every time
   const first = captain.helpWith(store, w.session_id, 'tower');
   assert.equal(first.gave_answer, false);
