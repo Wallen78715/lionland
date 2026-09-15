@@ -1,6 +1,8 @@
 # FINDING 19 — a throwing matchMedia makes onboarding report a failure
 **Campaign:** F (attack the campaigns' own guards)
-**Status:** CLASSIFIED — NOT REPAIRED. Awaiting authorization.
+**Status:** REPAIRED under CLIENT REALITY-001 §2 (a concrete defect in
+already-authorized behaviour: recorded, reproduced, classified, repaired
+narrowly, permanent regression added). No observation run was active.
 **Severity:** low. The child still reaches the world and can play.
 
 ## What happens
@@ -25,8 +27,25 @@ failure" killed the mutant — and then failed on the UNMUTATED build under the
 A mutation campaign that strengthens an assertion and then runs it against the
 clean build is a good way to find the defect the assertion was always missing.
 
-## Present state of the test
-`campaign-c-runtime.test.js` asserts no failure message during onboarding for
-every runtime, and records this single runtime as a KNOWN FAILING CASE pointing
-here. When the repair is authorized, the allowance is removed and the assertion
-covers every runtime unconditionally.
+## The repair
+A single helper replaces both inline guards:
+
+    function prefersReducedMotion(){
+      try { return typeof matchMedia === 'function' &&
+                   !!matchMedia('(prefers-reduced-motion: reduce)').matches; }
+      catch(e){ return false; }
+    }
+
+The known-failing allowance is REMOVED: the onboarding assertion now covers
+every runtime unconditionally.
+
+## The subtler half, found by mutating the repair
+Returning `true` on failure also passes every obvious test — and would silently
+take the arrival away from a child who never asked for less motion. **A BROWSER
+THAT CANNOT ANSWER MEANS NO PREFERENCE, NOT A PREFERENCE.** The regression now
+distinguishes all three cases by whether the arrival actually animates: no
+preference animates, a stated preference does not, and a browser that cannot
+answer must behave like the first.
+
+Three mutants killed: remove the try/catch, claim reduced motion on failure,
+reintroduce an unguarded inline call.

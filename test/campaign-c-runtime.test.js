@@ -87,16 +87,54 @@ for (const [name, runtime] of Object.entries(RUNTIMES)){
     // matchMedia guard removed the child still reached the world, but was told
     // 'That did not work this time' on the way in — a spurious failure message
     // that no engine-code check would ever catch.
-    // KNOWN FAILING CASE — see docs/FINDING-19-MATCHMEDIA-THROWS.md. A browser
-    // whose matchMedia THROWS (rather than being absent) shows the child a
-    // failure message during onboarding. Classified, not repaired, awaiting
-    // authorization. Every other runtime must be silent.
-    const KNOWN_FINDING_19 = 'matchMedia throws';
-    const failureWords = name === KNOWN_FINDING_19 ? []
-      : (c.onboardingToasts ?? []).filter(t => /did not work|Hmm,|went wrong|broken/i.test(t));
+    // FINDING 19 REPAIRED: the allowance is gone and this now covers EVERY
+    // runtime unconditionally, including a matchMedia that throws.
+    const failureWords = (c.onboardingToasts ?? []).filter(t => /did not work|Hmm,|went wrong|broken/i.test(t));
     assert.deepEqual(failureWords, [], name+': ONBOARDING reported a failure: '+failureWords.join(' | '));
   });
 }
+
+test('FINDING 19 REGRESSION — asking about motion preference can never throw at a child', () => {
+  // The repair: a helper that treats a browser which will not answer as NO
+  // PREFERENCE rather than as an error. Tested through the real client under
+  // three shapes of hostile matchMedia.
+  const HOSTILE = {
+    'throws an Error':      () => { throw new Error('blocked by policy'); },
+    'throws a string':      () => { throw 'nope'; },
+    'returns nothing':      () => undefined
+  };
+  for (const [shape, mm] of Object.entries(HOSTILE)){
+    const c = boot({ matchMedia: mm });
+    assert.doesNotThrow(() => playThrough(c), 'matchMedia that '+shape+' crashed the client');
+    assert.ok(c.app.session_id, shape+': the child never got in');
+    assert.equal(c.L.objects.objectState(c.app.store, c.app.player_id, 'obj_star_bridge'), 'REPAIRED',
+      shape+': the world did not change');
+    const failures = (c.onboardingToasts ?? []).filter(t => /did not work|Hmm,|went wrong|broken/i.test(t));
+    assert.deepEqual(failures, [], shape+': onboarding reported a failure: '+failures.join(' | '));
+  }
+  // A BROWSER THAT CANNOT ANSWER MEANS NO PREFERENCE, NOT A PREFERENCE.
+  // Assuming reduced motion on failure would silently take the arrival away
+  // from a child who never asked for it, so the two cases must be told apart:
+  // a working matchMedia returning false ANIMATES (a timer starts), and a
+  // throwing one must behave the same way rather than skipping.
+  const animates = (mm) => {
+    const c = boot({ matchMedia: mm });
+    c.ui.newExplorer();
+    c.document.getElementById('nameIn').value = 'Nova';
+    c.ui.setAge(9);
+    c.ui.thisIsMyLion();            // deliberately NOT skipped
+    return c.timers.live.size > 0;
+  };
+  assert.equal(animates(() => ({ matches:false })), true, 'a child with no preference should see the arrival');
+  assert.equal(animates(() => ({ matches:true })),  false, 'a child who asked for less motion should not');
+  assert.equal(animates(() => { throw new Error('blocked'); }), true,
+    'a browser that cannot answer was treated as a PREFERENCE rather than as no preference');
+
+  // and the guard is a helper, not an inline expression that can be reintroduced
+  assert.match(APP, /function prefersReducedMotion()/, 'the safe helper must exist');
+  assert.ok(!APP.includes("typeof matchMedia==='function' && matchMedia("),
+    'an unguarded inline matchMedia call was reintroduced');
+});
 
 test('LOSING A NON-ESSENTIAL ELEMENT DOES NOT TAKE THE CLIENT DOWN', () => {
   // A single-file page cannot lose its render root and still be a page, so

@@ -69,6 +69,8 @@ Three of the five survivors were GENUINE guard weaknesses (B's existence-only
 colour check, C's code-shaped-only message check, A's single-branch classifier
 check) and are now closed. Two were bad mutants and are resolved.
 
-**One genuine product defect remains unrepaired: FINDING 19.** Until it is
-repaired or explicitly accepted, the closure evidence is incomplete and the
-clean streak does not stand as previously reported.
+**FINDING 19 is now REPAIRED** with three mutants killed, including one that
+revealed a subtler fault in the repair itself: treating a browser that cannot
+answer as though it had expressed a preference.
+
+No open findings remain from campaigns A-G.

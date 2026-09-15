@@ -55,6 +55,15 @@ function childAuthorityCoherent(){
   if (!s) return false;
   return s.player_id === app.player_id && s.subject_id === app.subject_id;
 }
+// FINDING 19 — `typeof matchMedia === 'function'` proves it exists, not that
+// calling it is safe: some hardened browsers and privacy extensions make it
+// throw, and the exception surfaced to the child as a failure message during
+// ordinary onboarding. Asking is now safe, and a browser that will not answer
+// is treated as no preference rather than as an error.
+function prefersReducedMotion(){
+  try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  catch(e){ return false; }
+}
 function friendly(err){
   const m = err.message||'';
   if(m.includes('ZONE_NOT_OPEN')) return 'This place is still being built. Coming soon means coming soon!';
@@ -475,7 +484,7 @@ const BEATS = {
 let arrivalTimer = null;
 function startArrival(seq){
   app.arrival = { steps: seq.steps, i: 0 };
-  const reduced = typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = prefersReducedMotion();
   render();
   if (reduced){ finishArrival(); return; }
   arrivalTimer = setInterval(() => {
@@ -559,7 +568,7 @@ const ui = {
     try{
       L.captainPresence.follow(app.store, app.session_id);
       app.capBusy = true; app.capLine = null; render();
-      const reduced = typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reduced = prefersReducedMotion();
       const stepOnce = () => {
         try{
           const r = L.captainPresence.advance(app.store, app.session_id);
