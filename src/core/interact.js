@@ -57,6 +57,18 @@ function interact(store, session_id, object_id, verb, args = {}){
     return { ...result, state_after:'IDLE',
       world_response:{ animation:'splash_ring', sound:'soft_splash', line: lines[n % 2] } };
   }
+  if (object_id === 'obj_cafe_chair' && verb === 'SIT_ON'){
+    try{ require('./expression').setPose(store, session_id, 'SITTING'); }catch(e){}
+    return { ...result, state_after:'IDLE', world_response:{ animation:'settle_in', sound:'soft_creak', line:'You curl up in the big soft chair. Perfect lion-sized.' } };
+  }
+  if (object_id === 'obj_ship_ropes' && verb === 'TUG'){
+    return { ...result, state_after:'IDLE', world_response:{ animation:'rope_sway', sound:'rope_creak', line:'The rope creaks; The Wavesong sways hello.' } };
+  }
+  if (object_id === 'obj_garden_tree' && verb === 'SHAKE'){
+    const n = Object.keys(store.state.objects).length;
+    const lines = ['You shake the trunk — one leaf spirals down and lands on your nose.','A shower of leaves! Somewhere above, a bird complains.'];
+    return { ...result, state_after:'IDLE', world_response:{ animation:'leaf_shower', sound:'rustle', line: lines[n % 2] } };
+  }
   if (object_id === 'obj_lab_prism' && verb === 'TURN'){
     return { ...result, state_after:'IDLE',
       world_response:{ animation:def.animation_hook, sound:def.sound_hook,

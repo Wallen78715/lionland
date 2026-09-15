@@ -301,3 +301,115 @@ test('SCALE SANITY (§6): the grand-tour log replays fast and stays small', () =
   assert.ok(bytes < 500000, 'full-world log under 500KB: '+bytes);
   store.close();
 });
+
+test('THE GRAND METAVERSE JOURNEY (W32): one child, one world — move, touch, learn, befriend, speak across languages, make music, travel, restart', () => {
+  const dir = fs.mkdtempSync('/tmp/ll-grandmeta-');
+  let store = new Store(new FsDriver(dir));
+  const spine = require('../src/core/interaction');
+  const expression = require('../src/core/expression');
+  const presence = require('../src/core/presence');
+  const comm = require('../src/core/communication');
+  const coop = require('../src/core/coop');
+  const socialGraph = require('../src/core/socialGraph');
+  const par = parentA.createParent(store);
+  const c = identity.createChildSubject(store, { displayName:'Nova', age:8 });
+  parentA.linkParent(store, par, c.subject_id);
+  avatar.saveAvatarAuthorized(store, c.subject_id, c.player_id, { fur:'copper', mane:'star', outfit:'explorer', accessory:'none', expression:'brave' }, null);
+  const e = entry.enterLionLand(store, par, c.subject_id); const S = e.session_id, P = c.player_id;
+  // move through the spine; free-play object; express
+  world.enterZone(store, S, 'zon_lion_gate');
+  spine.act(store, S, { verb:'WALK', target:'spot_gate' });
+  spine.act(store, S, { verb:'USE', target:'obj_gate_doors', object_verb:'OPEN' });
+  world.enterZone(store, S, 'zon_captain_square', DAY);
+  assert.equal(spine.act(store, S, { verb:'EMOTE', emote:'CHEER' }).emote, 'CHEER');
+  spine.act(store, S, { verb:'WALK', target:'spot_fountain' });
+  assert.ok(spine.act(store, S, { verb:'USE', target:'obj_square_fountain', object_verb:'TOUCH' }).world_response.line.length>0);
+  // learn by doing: bridge + Lumen
+  world.enterZone(store, S, 'zon_math_mountain');
+  move.walkTo(store, S, 'spot_bridge'); interact(store, S, 'obj_star_bridge', 'PLACE_STARS', { value:3 });
+  move.walkTo(store, S, 'spot_summit'); discovery.attempt(store, S, 'disc_lumen', 8);
+  // Café: presence, cross-language speech, friendship, co-op band
+  world.enterZone(store, S, 'zon_lion_cafe');
+  presence.joinVenue(store, S, 'zon_lion_cafe');
+  move.walkTo(store, S, 'spot_table');
+  interact(store, S, 'obj_cafe_chair', 'SIT_ON');
+  assert.equal(expression.state(store, S).pose, 'SITTING');
+  assert.equal(comm.send(store, S, { kind:'PRESET', preset_id:'p_lets_play', to:'ply_synth_yuki' }).delivered.rendered_lang, 'ja');
+  socialGraph.requestFriend(store, P, 'ply_synth_saga');
+  socialGraph.approveFriend(store, par, P, 'ply_synth_saga');
+  coop.start(store, S); coop.contribute(store, S, 'DRUM_TA');
+  let t; do { t = coop.syntheticTurn(store, S); } while(!t.all_played);
+  assert.equal(coop.finish(store, S).completed, true);
+  // parent policy bites mid-journey
+  parentA.setPolicy(store, par, c.subject_id, { social:false });
+  assert.throws(() => comm.send(store, S, { kind:'EMOTE', emote:'WAVE', to:'ply_synth_saga' }), /SOCIAL_OFF/);
+  parentA.setPolicy(store, par, c.subject_id, { social:true });
+  // earn Coral, travel, island, home
+  world.enterZone(store, S, 'zon_world_explorer');
+  mission.startMission(store, S, 'msn_explorer_KE'); mission.answer(store, S, 'msn_explorer_KE', 'Africa');
+  world.enterZone(store, S, 'zon_adventure_harbor'); move.walkTo(store, S, 'spot_pier');
+  discovery.attempt(store, S, 'disc_coral', 'Africa');
+  const exped = require('../src/core/expedition'); const travel = require('../src/core/travel');
+  exped.prepare(store, S); move.walkTo(store, S, 'spot_docks'); move.walkTo(store, S, 'spot_berth');
+  exped.boardShip(store, S); travel.depart(store, S); travel.setBearing(store, S, 'EAST'); exped.arriveIsland(store, S);
+  world.enterZone(store, S, 'zon_isle_whispers'); move.walkTo(store, S, 'spot_shore'); move.walkTo(store, S, 'spot_stones');
+  exped.listenToStones(store, S, 'EAST'); exped.returnHome(store, S);
+  // durable truth banked
+  assert.ok(store.state.progress[P].badges.includes('made_music_together'));
+  assert.equal(collection.discovered(store, P, 'col_lumen'), true);
+  assert.equal(collection.discovered(store, P, 'col_coral'), true);
+  assert.equal(travel.destinationStatus(store, P, 'zon_isle_whispers'), 'VISITED');
+  session.parentTerminate(store, par, S);
+  // RESTART: durable remains, ALL transient social/world state gone
+  store.close(); store = new Store(new FsDriver(dir));
+  assert.equal(collection.discovered(store, P, 'col_coral'), true);
+  assert.deepEqual(store.state.presence, {});
+  assert.deepEqual(store.state.coop, {});
+  assert.deepEqual(store.state.expressions, {});
+  assert.deepEqual(store.state.travel, {});
+  assert.equal(socialGraph.relationship(store, P, 'ply_synth_saga'), 'APPROVED'); // friendship is durable
+  store.close();
+});
+
+test('THE HOSTILE METAVERSE JOURNEY (W33): forge everything social; the world refuses and stays truthful', () => {
+  const dir = fs.mkdtempSync('/tmp/ll-hostmeta-');
+  const store = new Store(new FsDriver(dir));
+  const spine = require('../src/core/interaction');
+  const presence = require('../src/core/presence');
+  const comm = require('../src/core/communication');
+  const coop = require('../src/core/coop');
+  const par = parentA.createParent(store);
+  const c = identity.createChildSubject(store, { displayName:'Chaos', age:9 });
+  parentA.linkParent(store, par, c.subject_id);
+  avatar.saveAvatarAuthorized(store, c.subject_id, c.player_id, { fur:'night', mane:'wild', outfit:'athlete', accessory:'none', expression:'curious' }, null);
+  const e = entry.enterLionLand(store, par, c.subject_id); const S = e.session_id;
+  // social before entering a venue
+  assert.throws(() => comm.send(store, S, { kind:'EMOTE', emote:'WAVE', to:'ply_synth_saga' }), /NOT_IN_A_SOCIAL_VENUE/);
+  assert.throws(() => coop.start(store, S), /NOT_IN_A_SOCIAL_VENUE/);
+  assert.throws(() => presence.joinVenue(store, S, 'zon_lion_cafe'), /WRONG_ZONE/);
+  world.enterZone(store, S, 'zon_lion_gate');
+  world.enterZone(store, S, 'zon_captain_square', DAY);
+  world.enterZone(store, S, 'zon_lion_cafe');
+  presence.joinVenue(store, S, 'zon_lion_cafe');
+  // forge: PII through every structured surface; impersonate; skip your own turn
+  for (const evil of ['555-0100','4 Elm Street','[email protected]','my school is Lincoln']) {
+    assert.throws(() => comm.send(store, S, { kind:'PRESET', preset_id:evil, to:'ply_synth_saga' }), /UNKNOWN_PRESET/);
+    assert.throws(() => comm.send(store, S, { kind:'EMOTE', emote:evil, to:'ply_synth_saga' }), /UNKNOWN_EMOTE/);
+  }
+  coop.start(store, S);
+  assert.throws(() => coop.finish(store, S), /YOU_HAVENT_PLAYED_YET/); // cannot complete without contributing as self
+  // there is no API to contribute AS another participant — the engine binds to session player. Prove synthetic ids can't be forced:
+  coop.contribute(store, S, 'BELL_DING');
+  const before = coop.state(store, S).contributions.length;
+  coop.syntheticTurn(store, S); // engine chooses who; client cannot
+  assert.equal(coop.state(store, S).contributions.length, before+1);
+  // kill session mid-activity; everything social refuses and clears
+  session.parentTerminate(store, par, S);
+  assert.throws(() => comm.send(store, S, { kind:'EMOTE', emote:'WAVE', to:'ply_synth_saga' }), /SESSION_NOT_ACTIVE/);
+  assert.throws(() => coop.contribute(store, S, 'DRUM_TA'), /SESSION_NOT_ACTIVE/);
+  assert.equal(store.state.presence[S], undefined);
+  assert.equal(store.state.coop[S], undefined);
+  // no PII anywhere in the persisted world
+  assert.ok(!JSON.stringify(store.state).match(/555-0100|Elm Street|Lincoln|@/));
+  store.close();
+});

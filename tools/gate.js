@@ -1,7 +1,7 @@
 // §084 — builder gate: tests + census + cleanliness in one verdict.
 'use strict';
 const { execSync, spawnSync } = require('node:child_process');
-const r = spawnSync('node', ['--test','test/journey.test.js','test/invariants.test.js','test/time-events.test.js','test/hardening.test.js','test/closure.test.js','test/education.test.js','test/forge.test.js','test/golden-journey.test.js','test/entry.test.js','test/discovery.test.js','test/captain-alive.test.js','test/great-adventure.test.js','test/harbor.test.js','test/expedition.test.js','test/living-world.test.js','test/complete-world.test.js','test/garden.test.js','test/interaction-spine.test.js'], { encoding:'utf8' });
+const r = spawnSync('node', ['--test','test/journey.test.js','test/invariants.test.js','test/time-events.test.js','test/hardening.test.js','test/closure.test.js','test/education.test.js','test/forge.test.js','test/golden-journey.test.js','test/entry.test.js','test/discovery.test.js','test/captain-alive.test.js','test/great-adventure.test.js','test/harbor.test.js','test/expedition.test.js','test/living-world.test.js','test/complete-world.test.js','test/garden.test.js','test/interaction-spine.test.js test/social-heart.test.js','test/social-heart.test.js'], { encoding:'utf8' });
 const out = r.stdout + r.stderr;
 const pass = (out.match(/# pass (\d+)/)||[])[1];
 const fail = (out.match(/# fail (\d+)/)||[])[1];

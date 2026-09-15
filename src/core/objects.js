@@ -46,6 +46,27 @@ const OBJECTS = {
     animation_hook:'splash_ring', sound_hook:'soft_splash',
     mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
   },
+  obj_cafe_chair: {
+    object_id:'obj_cafe_chair', zone_id:'zon_lion_cafe', object_type:'cozy_chair',
+    spot:'spot_table', interaction_capabilities:['SIT_ON'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'settle_in', sound_hook:'soft_creak',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_ship_ropes: {
+    object_id:'obj_ship_ropes', zone_id:'zon_adventure_harbor', object_type:'mooring_ropes',
+    spot:'spot_berth', interaction_capabilities:['TUG'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'rope_sway', sound_hook:'rope_creak',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
+  obj_garden_tree: {
+    object_id:'obj_garden_tree', zone_id:'zon_health_garden', object_type:'apple_tree',
+    spot:'spot_well', interaction_capabilities:['SHAKE'], age_policy:'ALL',
+    authority:'session', required_state:{ IDLE:'IDLE' }, initial:'IDLE',
+    animation_hook:'leaf_shower', sound_hook:'rustle',
+    mission_hook:null, learning_hook:null, evidence_requirement:'minimal', scope:'player', version:1
+  },
   obj_wonder_machine: {
     object_id:'obj_wonder_machine', zone_id:'zon_science_lab', object_type:'machine',
     spot:'spot_machine', interaction_capabilities:['ACTIVATE'], age_policy:'ALL',

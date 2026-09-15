@@ -1,6 +1,6 @@
 // §020 — governed social graph. Same space ≠ friends. Parent approval enforced.
 'use strict';
-const STATES = ['NONE','REQUEST_PENDING','APPROVED','BLOCKED','RESTRICTED'];
+const STATES = ['NONE','REQUEST_PENDING','APPROVED','BLOCKED','RESTRICTED','REVOKED'];
 const key = (a,b) => [a,b].sort().join('|');
 
 function relationship(store, a, b) { return store.state.social[key(a,b)]?.state ?? 'NONE'; }
@@ -33,4 +33,9 @@ function block(store, actor_player, other_player) {
   store.emit('SOCIAL_EVENT', k, actor_player, { pair_key:k, state:'BLOCKED', blocked_by: actor_player });
   return 'BLOCKED';
 }
-module.exports = { STATES, relationship, requestFriend, approveFriend, block };
+function revoke(store, actor_player, other_player){ // an approved friendship can end; deterministic precedence: block > revoke > approve
+  if (relationship(store, actor_player, other_player) !== 'APPROVED') throw new Error('NOTHING_TO_REVOKE');
+  store.emit('SOCIAL_EVENT', key(actor_player, other_player), actor_player, { pair_key:key(actor_player, other_player), state:'REVOKED' });
+  return { state:'REVOKED' };
+}
+module.exports = { STATES, relationship, requestFriend, approveFriend, block, revoke };
