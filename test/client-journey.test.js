@@ -93,6 +93,53 @@ test('THE GOLDEN CLIENT JOURNEY: every previously-dead button, pressed for real'
   }
 });
 
+test('THE ENGINE RUNS WITHOUT A SECURE CONTEXT: an offline page still works', () => {
+  // crypto.randomUUID exists only in a secure context. On file:// or plain http
+  // it is undefined, and the page would have died before a child typed a name.
+  const fs2 = require('node:fs');
+  const g = { crypto:{ getRandomValues:(a)=>{ for (let i=0;i<a.length;i++) a[i]=(i*37+11)%256; return a; } } };
+  assert.equal(typeof g.crypto.randomUUID, 'undefined', 'the fixture really lacks it');
+  new Function('globalThis', fs2.readFileSync(path.join(__dirname,'..','dist','lionland-engine.js'),'utf8'))(g);
+  const store = new g.LionLand.Store(new g.LionLand.MemoryDriver());
+  g.LionLand.parent.createParent(store);
+  const c = g.LionLand.identity.createChildSubject(store, { displayName:'Nova', age:9 });
+  assert.ok(c.subject_id, 'a child can still be created');
+  const a = g.LionLand.identity.createChildSubject(store, { displayName:'Miro', age:7 });
+  assert.notEqual(c.subject_id, a.subject_id, 'and identifiers are still distinct');
+});
+
+test('THE GUARDIAN CONTROLS WORK FROM THE SCREEN, AND THE ENGINE ENFORCES THEM', () => {
+  const c = loadClient();
+  c.ui.newExplorer();
+  c.document.getElementById('nameIn').value = 'Nova';
+  c.ui.setAge(9); c.ui.thisIsMyLion(); c.ui.skipArrival();
+  const sid = c.app.session_id;
+  // PLAY OFF, pressed as a grown-up would press it
+  assert.equal(typeof c.ui.togglePlay, 'function');
+  c.ui.togglePlay();
+  assert.equal(c.app.store.state.links[c.app.subject_id].policy.play, false, 'the engine holds the setting');
+  // and the child is genuinely stopped, not merely told they are
+  const beforeZone = c.app.store.state.sessions[sid].zone_id;
+  c.ui.goZone('zon_lion_cafe');
+  assert.equal(c.app.store.state.sessions[sid].zone_id, beforeZone, 'play off means the world does not move');
+  assert.match(c.toasts[c.toasts.length-1], /switched off|paused/i);
+  c.ui.togglePlay();
+  assert.equal(c.app.store.state.links[c.app.subject_id].policy.play, true);
+  // COMMUNICATION MODE, set from the screen
+  assert.equal(typeof c.ui.setComm, 'function');
+  c.ui.setComm('EMOTES_ONLY');
+  assert.equal(c.app.store.state.links[c.app.subject_id].policy.communication, 'EMOTES_ONLY');
+  // ENDING THE SESSION is enforced by the engine, not the screen
+  assert.equal(typeof c.ui.endSession, 'function');
+  c.ui.endSession();
+  assert.notEqual(c.app.store.state.sessions[sid].state, 'ACTIVE');
+  assert.match(c.toasts[c.toasts.length-1], /Enforced by the engine, not the screen/);
+  // and afterwards the child truly cannot act, however many buttons are pressed
+  const frozen = JSON.stringify(c.app.store.state.sessions[sid]);
+  c.ui.goZone('zon_captain_square'); c.ui.useObject('obj_gate_doors','OPEN'); c.ui.walk('spot_gate');
+  assert.equal(JSON.stringify(c.app.store.state.sessions[sid]), frozen, 'an ended session stays ended');
+});
+
 test('THE GUARDIAN TIME POLICY IS REACHABLE FROM THE CLIENT, AND ENDS PLAY CALMLY', () => {
   const c = loadClient();
   c.ui.newExplorer(); c.document.getElementById('nameIn').value = 'Nova'; c.ui.setAge(9);

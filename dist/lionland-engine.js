@@ -4,8 +4,29 @@
 'use strict';
 const __m = {};
 const __cache = {};
+let __uuidSeq = 0;
 const __shims = {
-  'node:crypto': { randomUUID: () => globalThis.crypto.randomUUID() },
+  // crypto.randomUUID exists only in a SECURE CONTEXT. On file:// or plain http
+  // it is undefined, and creating a child would throw — the page would be dead
+  // before a name was typed. Fall back to a bounded local generator rather than
+  // depending on how the page happens to be served.
+  'node:crypto': { randomUUID: () => {
+    const c = globalThis.crypto;
+    if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+    // Uniqueness must NOT rest on entropy quality alone: a weak or deterministic
+    // getRandomValues would otherwise hand two children the same identity, which
+    // is the worst failure this system could have. A monotonic counter is mixed
+    // in so successive calls differ even if the random source never does.
+    const b = new Uint8Array(16);
+    if (c && typeof c.getRandomValues === 'function') c.getRandomValues(b);
+    else for (let i=0;i<16;i++) b[i] = Math.floor(Math.random()*256);
+    __uuidSeq = (__uuidSeq + 1) >>> 0;
+    b[0] = (__uuidSeq >>> 24) & 0xff; b[1] = (__uuidSeq >>> 16) & 0xff;
+    b[2] = (__uuidSeq >>> 8) & 0xff;  b[3] = __uuidSeq & 0xff;
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    const h = [...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+    return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+  } },
   './driver-fs': { get FsDriver(){ throw new Error('FS driver unavailable in demo runtime'); } }
 };
 function __resolve(from, req){

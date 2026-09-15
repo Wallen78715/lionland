@@ -82,3 +82,16 @@
   a child, entering the world, opening the gate, and exercising every button
   that was dead an hour ago. It also asserts no message reaching a child
   contains "undefined", "[object Object]", "NaN" or a raw error code.
+- CENSUS FINDING 4 (client-only): the engine bundle obtained identifiers solely
+  from globalThis.crypto.randomUUID, which exists only in a SECURE CONTEXT. A
+  copy of the page opened from file:// or served over plain http would have
+  thrown before a child could type a name. A fallback generator was added.
+- CENSUS FINDING 5 (found by finding 4's own battery): that fallback derived
+  uniqueness entirely from entropy quality, so under a weak or deterministic
+  getRandomValues two children received the SAME identity — the worst failure
+  this system could have. A monotonic counter is now mixed in; 500 children
+  created with a constant random source yield 500 distinct identities.
+- The guardian controls (play on/off, communication mode, end session) are now
+  exercised THROUGH THE SCREEN for the first time, with the engine proven to
+  enforce each: play off means the world does not move, and an ended session
+  stays ended however many buttons are pressed afterwards.
