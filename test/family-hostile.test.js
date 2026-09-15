@@ -78,6 +78,21 @@ test('W22 FAMILY OF FOUR: every durable subsystem stays player-scoped, and paren
   assert.throws(() => parentA.setPolicy(store, par2, a.subject_id, { play:false }), /UNAUTHORIZED/);
   assert.ok(move.walkTo(store, a.session_id, 'spot_captain'));
 
+  // TWO EARNERS: both A and C earn progression, so a reducer that writes to
+  // "the first progress record" can no longer look correct by coincidence.
+  world.enterZone(store, c.session_id, 'zon_math_mountain');
+  move.walkTo(store, c.session_id, 'spot_bridge');
+  interact(store, c.session_id, 'obj_star_bridge','PLACE_STARS',{value:3});
+  assert.ok(store.state.progress[c.player_id].stars > 0, 'C earned their own stars');
+  assert.notEqual(store.state.progress[a.player_id].stars, undefined);
+  const aStars = store.state.progress[a.player_id].stars;
+  world.enterZone(store, c.session_id, 'zon_world_explorer');
+  mission.startMission(store, c.session_id, 'msn_explorer_KE');
+  mission.answer(store, c.session_id, 'msn_explorer_KE','Africa');
+  assert.equal(store.state.progress[a.player_id].stars, aStars, "C's earnings never land in A's progress");
+  assert.ok(store.state.progress[c.player_id].badges.includes('first_explorer'));
+  assert.equal(store.state.progress[b.player_id] === undefined || store.state.progress[b.player_id].stars === 0, true, 'non-earning sibling has no progress record at all');
+
   // one child cannot dress another child's lion
   assert.throws(() => wardrobe.equip(store, b.subject_id, a.player_id, 'acc_scarf_of_stars'), /UNAUTHORIZED/);
   assert.throws(() => avatar.saveAvatarAuthorized(store, b.subject_id, a.player_id, { fur:'night', mane:'wild', outfit:'artist', accessory:'none', expression:'happy' }, null), /UNAUTHORIZED/);

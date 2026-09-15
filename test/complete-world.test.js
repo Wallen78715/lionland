@@ -129,6 +129,7 @@ test('THE GRAND TOUR: every zone, object, companion, journey and engine in ONE c
   world.enterZone(store, S, 'zon_captain_square', DAY);
   const map = worldspace.spatialMap(store, S);
   assert.equal(map.secrets[0].secret_id, 'sec_starlight_door');
+  assert.equal(map.secrets.length, 1, 'exactly the earned secret, nothing more');
   assert.ok(map.places.filter(p=>p.status==='DISCOVERED').length >= 6, 'the tour discovered the world');
   move.walkTo(store, S, 'spot_captain');
   assert.match(cap.talk(store, S, DAY.now).text, /Lumen/);

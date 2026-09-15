@@ -144,3 +144,78 @@ test('W36 FLAKE GUARD: identical inputs produce byte-identical canonical state a
   assert.equal(runs[0], runs[1]);
   assert.equal(runs[1], runs[2]);
 });
+
+test('W35 BOREAS LOCK: no path in the entire system can make Boreas discoverable or grantable', () => {
+  const collection = require('../src/core/collection');
+  const discovery = require('../src/core/discovery');
+  const companions = require('../src/core/companions');
+  const identity = require('../src/core/identity');
+  const parentA = require('../src/core/parentAuthority');
+  const world = require('../src/core/worldgraph');
+  const avatar = require('../src/core/avatar');
+  const entry = require('../src/core/entry');
+  // canon: Boreas is CONCEPT_ONLY, and NOTHING may grant a CONCEPT_ONLY lion
+  const boreas = collection.LIONS ? collection.LIONS.col_boreas : null;
+  if (boreas) assert.equal(boreas.availability, 'CONCEPT_ONLY', 'Boreas stays a concept until the Founder rules');
+  // no discovery opportunity exists that targets Boreas
+  const opps = Object.values(discovery.OPPORTUNITIES ?? {});
+  assert.equal(opps.filter(o=>o.lion_id==='col_boreas').length, 0, 'no discovery path targets Boreas');
+  // no companion config exists for Boreas (so no presence, no voice, no behaviour)
+  assert.equal(companions.COMPANIONS.col_boreas, undefined, 'Boreas has no companion configuration');
+  // and the grant API itself refuses
+  const store = new Store(new MemoryDriver());
+  const par = parentA.createParent(store);
+  const c = identity.createChildSubject(store, { displayName:'Nova', age:8 });
+  parentA.linkParent(store, par, c.subject_id);
+  avatar.saveAvatarAuthorized(store, c.subject_id, c.player_id, { fur:'copper', mane:'star', outfit:'explorer', accessory:'none', expression:'brave' }, null);
+  const e = entry.enterLionLand(store, par, c.subject_id);
+  world.enterZone(store, e.session_id, 'zon_lion_gate');
+  world.enterZone(store, e.session_id, 'zon_captain_square', { now: 500000 });
+  const ses = store.state.sessions[e.session_id];
+  assert.throws(() => collection.grantDiscovery(store, ses, 'col_boreas'), /NOT_DISCOVERABLE|SESSION/);
+  assert.equal(collection.discovered(store, c.player_id, 'col_boreas'), false);
+  // the Liondex shows a silhouette that leaks neither name nor location
+  const dexEntry = collection.liondex(store, c.player_id).find(l=>l.lion_id==='col_boreas');
+  assert.equal(dexEntry.state, 'UNDISCOVERED');
+  assert.ok(!JSON.stringify(dexEntry).includes('Boreas'), 'the silhouette does not leak the name');
+  store.close();
+});
+
+test('W35 AMBIENT NON-AUTHORITY: world phase and weather cannot appear in any progression decision', () => {
+  // static proof across the whole engine: no module that grants progression may
+  // consult worldtime. (Presentation layers may; the engine may not.)
+  const GRANTING = ['mission','adventure','discovery','collection','expedition','travel','garden',
+                    'coop','worldevents','inventory','workshop','interact','objects'];
+  for (const m of GRANTING){
+    const src = fs.readFileSync(`src/core/${m}.js`,'utf8');
+    assert.ok(!/require\(['"]\.\/worldtime['"]\)/.test(src), `${m} must not consult world time`);
+    assert.ok(!/\bphase\s*\(/.test(src), `${m} must not branch on world phase`);
+    assert.ok(!/\bweather\s*\(/.test(src), `${m} must not branch on weather`);
+  }
+  // and the one legitimate consumer (captain-presence rhythm) grants nothing
+  const cap = fs.readFileSync('src/core/captain-presence.js','utf8');
+  assert.ok(/worldtime/.test(cap), 'captain rhythm legitimately reads world time');
+  assert.ok(!/PROGRESS_GRANTED/.test(cap), 'but captain presence never grants progression');
+});
+
+test('W35 SECRET EXPOSURE: a fresh explorer sees NO secrets in the map payload — existence never reveals', () => {
+  const worldspace = require('../src/core/worldspace');
+  const identity = require('../src/core/identity');
+  const parentA = require('../src/core/parentAuthority');
+  const world = require('../src/core/worldgraph');
+  const avatar = require('../src/core/avatar');
+  const entry = require('../src/core/entry');
+  const store = new Store(new MemoryDriver());
+  const par = parentA.createParent(store);
+  const c = identity.createChildSubject(store, { displayName:'Fresh', age:8 });
+  parentA.linkParent(store, par, c.subject_id);
+  avatar.saveAvatarAuthorized(store, c.subject_id, c.player_id, { fur:'sand', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy' }, null);
+  const e = entry.enterLionLand(store, par, c.subject_id);
+  world.enterZone(store, e.session_id, 'zon_lion_gate');
+  world.enterZone(store, e.session_id, 'zon_captain_square', { now: 500000 });
+  const map = worldspace.spatialMap(store, e.session_id);
+  assert.deepEqual(map.secrets, [], 'a child who has earned nothing is told nothing');
+  assert.ok(!JSON.stringify(map).includes('starlight_door'), 'the secret id never appears in the payload');
+  assert.ok(!JSON.stringify(map).includes('northern mist'), 'unrevealed lore never ships early');
+  store.close();
+});
