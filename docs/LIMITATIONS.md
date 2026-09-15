@@ -70,3 +70,15 @@
 - Same root cause as the wellbeing gap and the earlier spot_arrival regression:
   a script that edits a file by string-match and reports success without
   verifying the edit landed. Scripts in this programme now verify after writing.
+- CENSUS FINDING 3 (severe, client-only): src/core/transport.js read the world
+  graph with node:fs and node:path while being part of the BROWSER bundle. In
+  Node every battery passed; in a browser the engine bundle could not resolve
+  node:fs at all. This was found by the first battery ever written that loads
+  the shipped client rather than calling engines. Fixed by reading through
+  worldgraph.zones() — which the dead-surface census had flagged as an exported
+  function nothing called. The two audits converged on the same line.
+- test/client-journey.test.js now loads dist/lionland-engine.js and
+  dist/first-playable-app.js in a minimal DOM and presses real buttons: creating
+  a child, entering the world, opening the gate, and exercising every button
+  that was dead an hour ago. It also asserts no message reaching a child
+  contains "undefined", "[object Object]", "NaN" or a raw error code.

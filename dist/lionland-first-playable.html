@@ -3873,8 +3873,6 @@ __m["src/core/transport.js"] = function(module, exports, require){
 //     timetable, and there is no field here that could express one.
 //   THE NETWORK AGREES WITH THE WORLD, and says so when it does not.
 'use strict';
-const fs = require('node:fs');
-const path = require('node:path');
 const { assertPlayable } = require('./session');
 const { position } = require('./movement');
 const world = require('./worldgraph');
@@ -3898,9 +3896,10 @@ const SERVICES = {
     legs:[['zon_adventure_harbor','zon_isle_whispers']],
     note:'This one is not a service you board from a network. It is an expedition, and it stays that way.' }
 };
-function zonesInCanon(){
-  return JSON.parse(fs.readFileSync(path.join(__dirname,'..','..','world','world-graph.json'),'utf8')).zones;
-}
+// Read the world through the engine that owns it, not off the disk. The disk
+// version worked in Node and could never work in a browser — a client-only
+// defect that every engine battery missed because engines run in Node.
+function zonesInCanon(){ return world.zones(); }
 // The network as a graph, derived. Nothing here is stored.
 function network(){
   const zones = Object.fromEntries(zonesInCanon().map(z=>[z.zone_id, z]));
