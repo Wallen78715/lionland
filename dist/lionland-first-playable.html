@@ -515,7 +515,7 @@ __m["world/world-graph.json"] = function(module){ module.exports = {
    "asset_ref": "placeholder:health_garden",
    "mission_hooks": [],
    "event_hooks": [],
-   "state": "COMING_SOON",
+   "state": "OPEN",
    "note": "No HealthKidz data or connection (\u00a7027)"
   },
   {
@@ -768,7 +768,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, worldEvents:[] };
     for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
   }
   emit(type, subject, actor, payload, version = 1) { // §047 canonical events
@@ -793,7 +793,9 @@ const REDUCERS = {
   PARENT_POLICY_SET:(s,e)=>{ const l=s.links[e.payload.subject_id]; if(l) l.policy=e.payload.policy; },
   PLAYER_CREATED:  (s,e)=>{ s.players[e.payload.player_id]=e.payload; },
   AVATAR_SAVED:    (s,e)=>{ if(e.payload.equip){ const av=s.avatars[e.payload.player_id]; if(av){ av.equipped=av.equipped||{}; av.equipped[e.payload.equip.slot]=e.payload.equip.asset_id; } return; } const prev=s.avatars[e.payload.player_id]; s.avatars[e.payload.player_id]={...e.payload, equipped: prev?.equipped ?? {}}; },
-  SESSION_EVENT:   (s,e)=>{ const p=e.payload; const cur=s.sessions[p.session_id]||{}; s.sessions[p.session_id]={...cur,...p}; },
+  SESSION_EVENT:   (s,e)=>{ const p=e.payload; const cur=s.sessions[p.session_id]||{}; s.sessions[p.session_id]={...cur,...p};
+    // 002I invariant: transient state dies WITH its session — canonically, in replay too.
+    if (p.state && p.state !== 'ACTIVE'){ delete s.travel[p.session_id]; delete s.captain[p.session_id]; } },
   ZONE_ENTERED:    (s,e)=>{ const ses=s.sessions[e.payload.session_id]; if(ses){ ses.zone_id=e.payload.zone_id; ses.zone_history=[...(ses.zone_history||[]),e.payload.zone_id]; } },
   SOCIAL_EVENT:    (s,e)=>{ const k=e.payload.pair_key; s.social[k]={state:e.payload.state, updated:e.timestamp}; },
   MISSION_EVENT:   (s,e)=>{ const k=`${e.payload.player_id}:${e.payload.mission_id}`; const cur=s.missions[k]||{steps_done:[]}; s.missions[k]={...cur,...e.payload}; },
@@ -813,7 +815,8 @@ const REDUCERS = {
   ZONE_OVERRIDE:   (s,e)=>{ s.zoneOverrides[e.payload.zone_id]={state:e.payload.state, provenance:e.payload.provenance, at:e.timestamp}; },
   TRAVEL_EVENT:    (s,e)=>{ if(e.payload.travel===null){ delete s.travel[e.payload.session_id]; } else { s.travel[e.payload.session_id]=e.payload.travel; } },
   DESTINATION_EVENT:(s,e)=>{ s.destinations[`${e.payload.player_id}:${e.payload.destination}`]={status:e.payload.status, at:e.timestamp}; },
-  EXPEDITION_EVENT:(s,e)=>{ s.expeditions[e.payload.key]={status:e.payload.status, at:e.timestamp}; }
+  EXPEDITION_EVENT:(s,e)=>{ s.expeditions[e.payload.key]={status:e.payload.status, at:e.timestamp}; },
+  GARDEN_EVENT:    (s,e)=>{ if(e.payload.rec===null){ delete s.garden[e.payload.key]; } else { s.garden[e.payload.key]=e.payload.rec; } }
 };
 
 module.exports = { Store };
@@ -1525,7 +1528,8 @@ const SPOTS = {
   zon_world_explorer: ['spot_globe'],
   zon_science_lab:    ['spot_lab_door','spot_prism','spot_machine'],
   zon_adventure_harbor: ['spot_docks','spot_pier','spot_bell','spot_berth'],
-  zon_isle_whispers:    ['spot_shore','spot_tidepool','spot_stones']
+  zon_isle_whispers:    ['spot_shore','spot_tidepool','spot_stones'],
+  zon_health_garden:    ['spot_garden_gate','spot_plots','spot_well']
 };
 const VERBS = ['WALK','RUN','SIT','STOP'];
 // LL-F-002E §2 — spot adjacency per zone (node/path world; no fake continuous nav)
@@ -1544,7 +1548,8 @@ const SPOT_GRAPH = {
   zon_lion_gate: { spot_arrival:['spot_gate'], spot_gate:['spot_arrival'] },
   zon_science_lab: { spot_lab_door:['spot_prism','spot_machine'], spot_prism:['spot_lab_door','spot_machine'], spot_machine:['spot_lab_door','spot_prism'] },
   zon_adventure_harbor: { spot_docks:['spot_pier','spot_bell','spot_berth'], spot_pier:['spot_docks'], spot_bell:['spot_docks'], spot_berth:['spot_docks'] },
-  zon_isle_whispers: { spot_shore:['spot_tidepool','spot_stones'], spot_tidepool:['spot_shore'], spot_stones:['spot_shore'] }
+  zon_isle_whispers: { spot_shore:['spot_tidepool','spot_stones'], spot_tidepool:['spot_shore'], spot_stones:['spot_shore'] },
+  zon_health_garden: { spot_garden_gate:['spot_plots','spot_well'], spot_plots:['spot_garden_gate','spot_well'], spot_well:['spot_garden_gate','spot_plots'] }
 };
 function route(zone_id, from, to){ // BFS over the spot graph — smallest correct routing
   const g = SPOT_GRAPH[zone_id];
@@ -2547,6 +2552,8 @@ const REGISTRY = [
   { ambient_id:'amb_cafe_steam',       zone:'zon_lion_cafe', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'steam curls from warm cups' },
   { ambient_id:'amb_mountain_leaves',  zone:'zon_math_mountain', phases:['DAY','EVENING'], hint:'leaves tumble along the trail' },
   { ambient_id:'amb_isle_breeze',      zone:'zon_isle_whispers', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'grass bends in the sea breeze' },
+  { ambient_id:'amb_garden_butterflies', zone:'zon_health_garden', phases:['MORNING','DAY'], hint:'butterflies loop between the orchard rings' },
+  { ambient_id:'amb_garden_crickets', zone:'zon_health_garden', phases:['EVENING','NIGHT'], hint:'crickets sing in the warm grass' },
   { ambient_id:'amb_lab_dust',         zone:'zon_science_lab', phases:['MORNING','DAY','EVENING','NIGHT'], hint:'dust motes float in the light beam' }
 ];
 function ambientFor(zone_id, now = Date.now()){
@@ -2556,6 +2563,79 @@ function ambientFor(zone_id, now = Date.now()){
     .map(a => ({ ...a, phase: ph, weather: wx, interactive:false }));
 }
 module.exports = { REGISTRY, ambientFor };
+
+};
+__m["src/core/garden.js"] = function(module, exports, require){
+// F-009 continuation — THE HEALTH GARDEN (mechanics: CREATIVE_PROPOSAL).
+// The zone that proves SLOW persistence: what a child plants today is still
+// growing tomorrow. Growth is CARE-DRIVEN, never clock-driven (002H law:
+// time gates nothing): a plant grows when watered, at most once per session —
+// so coming back is what makes things grow. Facts are gentle, builder-written,
+// provenance-labeled. No withering, no guilt: an unwatered plant just waits.
+'use strict';
+const { assertPlayable } = require('./session');
+const { position } = require('./movement');
+
+const SEEDS = {
+  seed_sunfruit:  { seed_id:'seed_sunfruit',  name:'Sun-Fruit',      fact:'Sunshine helps plants make their own food. Playing outside in daylight helps people feel good too!' },
+  seed_moonmelon: { seed_id:'seed_moonmelon', name:'Moon-Melon',     fact:'Every living thing needs rest to grow \u2014 plants, lions, and you.' },
+  seed_rainberry: { seed_id:'seed_rainberry', name:'Rainbow-Berry',  fact:'Water is life\u2019s favorite drink. Plants sip it through their roots!' }
+};
+const STAGES = ['SEED','SPROUT','BUD','BLOOM']; // BLOOM is harvestable
+const FACT_PROVENANCE = 'BUILDER_WRITTEN_SIMPLIFIED \u2014 gentle nature facts for children; not medical or nutritional guidance';
+const PLOTS = ['plot_1','plot_2','plot_3'];
+
+function key(p, plot){ return `${p}:garden:${plot}`; }
+function plots(store, player_id){
+  return PLOTS.map(plot => {
+    const rec = store.state.garden[key(player_id, plot)];
+    return rec ? { plot, ...rec, stage_name: STAGES[rec.stage] } : { plot, empty:true };
+  });
+}
+function plant(store, session_id, plot, seed_id){
+  const ses = ctx(store, session_id);
+  if (!PLOTS.includes(plot)) throw new Error('UNKNOWN_PLOT');
+  if (!SEEDS[seed_id]) throw new Error('UNKNOWN_SEED');
+  if (store.state.garden[key(ses.player_id, plot)]) throw new Error('PLOT_ALREADY_PLANTED');
+  store.emit('GARDEN_EVENT', plot, ses.player_id, { key:key(ses.player_id, plot),
+    rec:{ seed_id, stage:0, watered_in:[] } });
+  return { planted: seed_id, plot, line:`You tuck the ${SEEDS[seed_id].name} seed into the warm earth.` };
+}
+function water(store, session_id, plot){
+  const ses = ctx(store, session_id);
+  const rec = store.state.garden[key(ses.player_id, plot)];
+  if (!rec) throw new Error('NOTHING_PLANTED_HERE');
+  if (rec.stage >= STAGES.length - 1) return { grown:false, line:'It is in full bloom \u2014 ready to pick!' };
+  if (rec.watered_in.includes(session_id))
+    return { grown:false, rested:false, line:'The soil is already dark and damp. Growing takes time \u2014 come back and see!' }; // once per session: returning IS the mechanic
+  const next = rec.stage + 1;
+  store.emit('GARDEN_EVENT', plot, ses.player_id, { key:key(ses.player_id, plot),
+    rec:{ ...rec, stage: next, watered_in:[...rec.watered_in, session_id] } });
+  const seed = SEEDS[rec.seed_id];
+  return { grown:true, stage: STAGES[next],
+    line: next === STAGES.length-1 ? `The ${seed.name} bursts into bloom!` : `A little ${STAGES[next].toLowerCase()} unfurls. ${seed.fact}`,
+    fact_provenance: FACT_PROVENANCE };
+}
+function harvest(store, session_id, plot){
+  const ses = ctx(store, session_id);
+  const rec = store.state.garden[key(ses.player_id, plot)];
+  if (!rec) throw new Error('NOTHING_PLANTED_HERE');
+  if (rec.stage < STAGES.length - 1) throw new Error('NOT_IN_BLOOM_YET');
+  store.emit('GARDEN_EVENT', plot, ses.player_id, { key:key(ses.player_id, plot), rec:null }); // plot returns to earth
+  store.emit('PROGRESS_GRANTED', ses.player_id, 'system', { player_id:ses.player_id,
+    grant_id:`grant_${ses.player_id}_first_harvest`, stars:1, badge:'garden_grower' }); // idempotent: first harvest only
+  const seed = SEEDS[rec.seed_id];
+  return { harvested: rec.seed_id,
+    line:`You pick the ${seed.name}! Captain declares a tiny picnic on the spot. ${seed.fact}`,
+    picnic:true, fact_provenance: FACT_PROVENANCE };
+}
+function ctx(store, session_id){
+  const ses = assertPlayable(store, session_id);
+  if (ses.zone_id !== 'zon_health_garden') throw new Error('WRONG_ZONE_FOR_GARDEN');
+  if (position(store, session_id) !== 'spot_plots') throw new Error('TOO_FAR_AWAY: walk to the plots');
+  return ses;
+}
+module.exports = { SEEDS, STAGES, PLOTS, plots, plant, water, harvest, FACT_PROVENANCE };
 
 };
 
@@ -2594,6 +2674,7 @@ globalThis.LionLand = {
   expedition: __require('.', './src/core/expedition.js'),
   worldtime: __require('.', './src/core/worldtime.js'),
   ambient: __require('.', './src/core/ambient.js'),
+  garden: __require('.', './src/core/garden.js'),
   policy: {
     agebands: __require('.', './src/policy/agebands.js'),
     communication: __require('.', './src/policy/communication.js'),
@@ -2617,7 +2698,7 @@ const app = {
   look: { fur:'golden', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy' },
   flag: null, name:'', age:7, tab:'world', screen:'opening', nameNote:null, pose:'stand', facing:1, activeSubject:null,
   cafeGuest:null, lastBubble:null, celebrating:false,
-  arrival:null, squareView:'plaza', bridgeFizzle:false, discPanel:null, discOpp:null, discFizzle:false, capLine:null, capBusy:false, moveMode:'WALK', advSeq:[], advFizzle:false, advNote:null, patternPeek:null, expNote:null, expFizzle:false, teleLine:null, expState:'pick', expCC:null, expBrief:null
+  arrival:null, squareView:'plaza', bridgeFizzle:false, discPanel:null, discOpp:null, discFizzle:false, capLine:null, capBusy:false, moveMode:'WALK', advSeq:[], advFizzle:false, advNote:null, patternPeek:null, expNote:null, expFizzle:false, gardenNote:null, seedPick:null, teleLine:null, expState:'pick', expCC:null, expBrief:null
 };
 app.parent_id = L.parent.createParent(app.store);
 
@@ -2768,7 +2849,8 @@ const SPOTXY = {
   zon_world_explorer: { spot_globe:[215,250] },
   zon_science_lab: { spot_lab_door:[215,272], spot_prism:[110,226], spot_machine:[290,214] },
   zon_adventure_harbor: { spot_docks:[215,268], spot_pier:[320,240], spot_bell:[110,238], spot_berth:[290,182] },
-  zon_isle_whispers: { spot_shore:[215,262], spot_tidepool:[110,240], spot_stones:[318,196] }
+  zon_isle_whispers: { spot_shore:[215,262], spot_tidepool:[110,240], spot_stones:[318,196] },
+  zon_health_garden: { spot_garden_gate:[215,272], spot_plots:[215,220], spot_well:[96,236] }
 };
 /* what you can do where you stand (labels only — the engine decides) */
 const SPOTACTIONS = {
@@ -2776,8 +2858,10 @@ const SPOTACTIONS = {
                      {label:'Step into Captain Square', run:"ui.goZone('zon_captain_square')", when:()=>objState('obj_gate_doors')==='OPEN'}],
   spot_arrival:     [],
   spot_captain:     [],
-  spot_cafe_door:   [{label:'Enter Lion Caf\u00e9', run:"ui.goZone('zon_lion_cafe')"}],
+  spot_cafe_door:   [{label:'Enter Lion Caf\u00e9', run:"ui.goZone('zon_lion_cafe')"},
+                     {label:'\u{1F33F} Through to the Health Garden', run:"ui.goZone('zon_health_garden')"}],
   spot_mountain_path:[{label:'Climb to Math Mountain', run:"ui.goZone('zon_math_mountain')"}],
+  spot_cafe_door_garden_hint: [],
   spot_globe_portal:[{label:'Sail to World Explorer', run:"ui.goZone('zon_world_explorer')"},
                      {label:'Down to Adventure Harbor', run:"ui.goZone('zon_adventure_harbor')"}],
   spot_stage_steps: [{label:'Peek at Captain Stage', run:"ui.tryLocked('Captain Stage','COMING_SOON')"}],
@@ -2801,6 +2885,9 @@ const SPOTACTIONS = {
   spot_bell:        [{label:'Ring the harbor bell', run:"ui.ringBell()"}],
   spot_berth:       [{label:'\u26F5 Board The Wavesong', run:"ui.expBoardShip()", when:()=>{try{return L.expedition.state(app.store, app.session_id).status==='PREPARING';}catch(e){return false;}}}],
   spot_shore:       [],
+  spot_garden_gate: [],
+  spot_well:        [{label:'\u{1FAA3} Draw cool water', run:"toast('You haul up a bucket of clear, cold water. A butterfly lands on the rim, approves, and leaves.')"}],
+  spot_plots:       [],
   spot_tidepool:    [{label:'Look in the tide pool', run:"ui.expTidepool()"}],
   spot_stones:      [{label:'\u{1FAA8} Listen to the stones', run:"ui.expStonesOpen()", when:()=>{try{return L.expedition.state(app.store, app.session_id).status==='EXPLORING';}catch(e){return false;}},},
                      {label:'\u26F5 Sail home', run:"ui.expReturn()", when:()=>{try{return L.expedition.state(app.store, app.session_id).status==='OBJECTIVE_DISCOVERED';}catch(e){return false;}}}],
@@ -3148,6 +3235,19 @@ const ui = {
   closeDiscovery(){ app.discPanel=null; render(); },
   greetLumen(){ toast('Lumen glows warmly and hums: "2, 4, 6, 8!" \u2728'); },
   greetCoral(){ toast('Coral surfaces, balances a lost button on its nose, and winks. \u{1F30A}'); },
+  gPlant(plot,seed){
+    try{ const r = L.garden.plant(app.store, app.session_id, plot, seed); app.seedPick=null; app.gardenNote=r.line; render(); }
+    catch(e){ toast(friendly(e)); }
+  },
+  gPickSeed(plot){ app.seedPick=plot; render(); },
+  gWater(plot){
+    try{ const r = L.garden.water(app.store, app.session_id, plot); app.gardenNote=r.line; render(); }
+    catch(e){ toast(friendly(e)); }
+  },
+  gHarvest(plot){
+    try{ const r = L.garden.harvest(app.store, app.session_id, plot); app.gardenNote=r.line; app.celebrating=true; render(); setTimeout(()=>{app.celebrating=false; render();},1400); }
+    catch(e){ toast(friendly(e)); }
+  },
   ringBell(){ toast('DONNNG! Gulls scatter, sailors wave, and somewhere a ship answers. \u{1F6A2}'); },
   expBoard(){
     try{
@@ -3214,7 +3314,7 @@ const ui = {
   goZone(zid){
     try{
       L.world.enterZone(app.store, app.session_id, zid);
-      app.screen = zid==='zon_captain_square'?'square': zid==='zon_math_mountain'?'mountain': zid==='zon_world_explorer'?'explorer': zid==='zon_lion_cafe'?'cafe': zid==='zon_lion_gate'?'gate': zid==='zon_science_lab'?'lab': zid==='zon_adventure_harbor'?'harbor':'square';
+      app.screen = zid==='zon_captain_square'?'square': zid==='zon_math_mountain'?'mountain': zid==='zon_world_explorer'?'explorer': zid==='zon_lion_cafe'?'cafe': zid==='zon_lion_gate'?'gate': zid==='zon_science_lab'?'lab': zid==='zon_adventure_harbor'?'harbor': zid==='zon_health_garden'?'garden':'square';
       const first = Object.keys(SPOTXY[zid]||{})[0];
       if(first){ try{ L.movement.walkTo(app.store, app.session_id, first); }catch(e){} }
       if(zid==='zon_world_explorer'){ app.expState='pick'; }
@@ -3319,7 +3419,7 @@ function render(){
   if(app.screen==='returning'){ el.innerHTML = viewReturning(); return; }
   if(!app.subject_id){ el.innerHTML = viewOpening(); return; }
   if(sessionState()!=='ACTIVE'){ el.innerHTML = viewPaused(); return; }
-  el.innerHTML = ({gate:viewGate, square:viewSquare, mountain:viewMountain, explorer:viewExplorer, cafe:viewCafe, lab:viewLab, harbor:viewHarbor, voyage:viewVoyage, island:viewIsland})[app.screen]();
+  el.innerHTML = ({gate:viewGate, square:viewSquare, mountain:viewMountain, explorer:viewExplorer, cafe:viewCafe, lab:viewLab, harbor:viewHarbor, voyage:viewVoyage, island:viewIsland, garden:viewGarden})[app.screen]();
 }
 function chiprow(slot, options){
   return `<div class="row" role="group" aria-label="${slot}">`+options.map(o=>`<button class="chip" aria-pressed="${app.look[slot]===o}" onclick="ui.pick('${slot}','${o}')">${o.replaceAll('_',' ')}</button>`).join('')+`</div>`;
@@ -3710,6 +3810,59 @@ function viewIsland(){
   ${app.expNote? `<div class="bubble">\u{1FAA8} ${esc(app.expNote)}</div>`:''}
   ${captainSays(line)}
   <div class="panel"><div class="row"><button class="paw" onclick="ui.paw()">\u{1F43E} Help</button></div></div>`;
+}
+function plantSVG(rec, x, y){
+  if(!rec || rec.empty) return `<ellipse cx="${x}" cy="${y}" rx="20" ry="8" fill="#8A5222"/>`;
+  const st = rec.stage;
+  const col = rec.seed_id==='seed_sunfruit'?'#FFC94D':rec.seed_id==='seed_moonmelon'?'#CFE0E8':'#FF7B6B';
+  if(st===0) return `<ellipse cx="${x}" cy="${y}" rx="20" ry="8" fill="#6E3D18"/><circle cx="${x}" cy="${y-2}" r="3" fill="#EDE7DA"/>`;
+  if(st===1) return `<ellipse cx="${x}" cy="${y}" rx="20" ry="8" fill="#6E3D18"/><path d="M${x} ${y} v-14 M${x} ${y-8} q-6 -4 -9 1 M${x} ${y-11} q6 -4 9 1" stroke="#7BC96F" stroke-width="3" fill="none"/>`;
+  if(st===2) return `<ellipse cx="${x}" cy="${y}" rx="20" ry="8" fill="#6E3D18"/><path d="M${x} ${y} v-24" stroke="#5E9E54" stroke-width="3.5"/><circle cx="${x}" cy="${y-28}" r="6" fill="#7BC96F"/><circle cx="${x}" cy="${y-28}" r="3" fill="${col}"/>`;
+  return `<ellipse cx="${x}" cy="${y}" rx="20" ry="8" fill="#6E3D18"/><path d="M${x} ${y} v-26" stroke="#5E9E54" stroke-width="3.5"/><circle cx="${x}" cy="${y-34}" r="10" fill="${col}"/><circle cx="${x-8}" cy="${y-28}" r="5" fill="${col}" opacity=".85"/><circle cx="${x+8}" cy="${y-28}" r="5" fill="${col}" opacity=".85"/><circle cx="${x}" cy="${y-34}" r="4" fill="#FFF7E8"/>`;
+}
+function gardenScene(){
+  const ps = L.garden.plots(app.store, app.player_id);
+  return sceneShell('The Health Garden', `
+    <ellipse cx="215" cy="300" rx="260" ry="70" fill="#6E8F6B"/>
+    <ellipse cx="215" cy="292" rx="200" ry="46" fill="#7DA271"/>
+    <path d="M45 250 a170 60 0 0 1 340 0" fill="none" stroke="#C9B98A" stroke-width="6" opacity=".7"/>
+    <path d="M85 262 a130 44 0 0 1 260 0" fill="none" stroke="#C9B98A" stroke-width="5" opacity=".55"/>
+    <g transform="translate(96,222)"><rect x="-14" y="0" width="28" height="18" rx="4" fill="#8A9BAA"/><path d="M-18 -4 h36 l-6 -10 h-24 Z" fill="#C46A3A"/><rect x="-3" y="-26" width="6" height="14" fill="#5A3A12"/></g>
+    <g transform="translate(340,206)"><rect x="-5" y="0" width="10" height="46" fill="#8A5222"/><circle cx="0" cy="-12" r="24" fill="#5E9E54"/><circle cx="-14" cy="-2" r="14" fill="#6EAD62"/><circle cx="14" cy="-2" r="14" fill="#6EAD62"/><circle cx="6" cy="-18" r="5" fill="#FF7B6B"/><circle cx="-9" cy="-8" r="4" fill="#FFC94D"/></g>
+    ${plantSVG(ps[0], 158, 214)}${plantSVG(ps[1], 215, 208)}${plantSVG(ps[2], 272, 214)}
+    ${Object.keys(SPOTXY.zon_health_garden).map(sp=>spotMarker('zon_health_garden',sp)).join('')}
+    ${lionAt('zon_health_garden')}
+  `);
+}
+function viewGarden(){
+  SCENE_ZONE = 'zon_health_garden';
+  const atPlots = pos()==='spot_plots';
+  const ps = L.garden.plots(app.store, app.player_id);
+  let panel = '';
+  if(app.seedPick){
+    panel = `<div class="panel"><h2>Which seed for this plot?</h2>
+      <div class="row">${Object.values(L.garden.SEEDS).map(x=>`<button class="chip" onclick="ui.gPlant('${app.seedPick}','${x.seed_id}')">${x.name}</button>`).join('')}</div>
+      <div class="row"><button class="quiet" onclick="app.seedPick=null; render()">Not yet</button></div></div>`;
+  } else if(atPlots){
+    panel = `<div class="panel ${app.celebrating?'pop':''}">
+      <h2>Your three plots</h2>
+      ${ps.map((p,i)=>`<div class="parentrow"><span><span class="pl">Plot ${i+1}</span><br><span class="ps">${p.empty?'soft, waiting earth':(L.garden.SEEDS[p.seed_id].name+' \u00b7 '+p.stage_name.toLowerCase())}</span></span>
+        ${p.empty? `<button class="quiet" onclick="ui.gPickSeed('${p.plot}')">\u{1F331} Plant</button>`
+          : p.stage===3? `<button class="quiet" onclick="ui.gHarvest('${p.plot}')">\u{1F9FA} Pick it!</button>`
+          : `<button class="quiet" onclick="ui.gWater('${p.plot}')">\u{1F4A7} Water</button>`}</div>`).join('')}
+      <p class="soft">Plants grow one step for each visit you water them. Come back and see!</p>
+    </div>`;
+  } else {
+    panel = `<div class="panel"><p class="soft">Walk to the plots to garden, or draw water at the well.</p></div>`;
+  }
+  return `<div class="stage scenewrap">${gardenScene()}</div>
+  ${contextBar()}
+  <h1>The Health Garden</h1>
+  ${captainSays('Gardens teach the best secret: good things grow a little at a time. Water something \u2014 then come back tomorrow!')}
+  ${app.gardenNote? `<div class="bubble">\u{1F33F} ${esc(app.gardenNote)}</div>`:''}
+  ${panel}
+  <div class="panel"><p class="soft">Plant facts are gentle nature notes written by the builder \u2014 not medical advice.</p>
+  <div class="row"><button class="quiet" onclick="ui.goZone('zon_captain_square')">Back to Square</button><button class="paw" onclick="ui.paw()">\u{1F43E} Help</button></div></div>`;
 }
 function viewCafe(){
   SCENE_ZONE = 'zon_lion_cafe';

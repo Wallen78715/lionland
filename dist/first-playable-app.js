@@ -13,7 +13,7 @@ const app = {
   look: { fur:'golden', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy' },
   flag: null, name:'', age:7, tab:'world', screen:'opening', nameNote:null, pose:'stand', facing:1, activeSubject:null,
   cafeGuest:null, lastBubble:null, celebrating:false,
-  arrival:null, squareView:'plaza', bridgeFizzle:false, discPanel:null, discOpp:null, discFizzle:false, capLine:null, capBusy:false, moveMode:'WALK', advSeq:[], advFizzle:false, advNote:null, patternPeek:null, expNote:null, expFizzle:false, teleLine:null, expState:'pick', expCC:null, expBrief:null
+  arrival:null, squareView:'plaza', bridgeFizzle:false, discPanel:null, discOpp:null, discFizzle:false, capLine:null, capBusy:false, moveMode:'WALK', advSeq:[], advFizzle:false, advNote:null, patternPeek:null, expNote:null, expFizzle:false, gardenNote:null, seedPick:null, teleLine:null, expState:'pick', expCC:null, expBrief:null
 };
 app.parent_id = L.parent.createParent(app.store);
 
@@ -164,7 +164,8 @@ const SPOTXY = {
   zon_world_explorer: { spot_globe:[215,250] },
   zon_science_lab: { spot_lab_door:[215,272], spot_prism:[110,226], spot_machine:[290,214] },
   zon_adventure_harbor: { spot_docks:[215,268], spot_pier:[320,240], spot_bell:[110,238], spot_berth:[290,182] },
-  zon_isle_whispers: { spot_shore:[215,262], spot_tidepool:[110,240], spot_stones:[318,196] }
+  zon_isle_whispers: { spot_shore:[215,262], spot_tidepool:[110,240], spot_stones:[318,196] },
+  zon_health_garden: { spot_garden_gate:[215,272], spot_plots:[215,220], spot_well:[96,236] }
 };
 /* what you can do where you stand (labels only — the engine decides) */
 const SPOTACTIONS = {
@@ -172,8 +173,10 @@ const SPOTACTIONS = {
                      {label:'Step into Captain Square', run:"ui.goZone('zon_captain_square')", when:()=>objState('obj_gate_doors')==='OPEN'}],
   spot_arrival:     [],
   spot_captain:     [],
-  spot_cafe_door:   [{label:'Enter Lion Caf\u00e9', run:"ui.goZone('zon_lion_cafe')"}],
+  spot_cafe_door:   [{label:'Enter Lion Caf\u00e9', run:"ui.goZone('zon_lion_cafe')"},
+                     {label:'\u{1F33F} Through to the Health Garden', run:"ui.goZone('zon_health_garden')"}],
   spot_mountain_path:[{label:'Climb to Math Mountain', run:"ui.goZone('zon_math_mountain')"}],
+  spot_cafe_door_garden_hint: [],
   spot_globe_portal:[{label:'Sail to World Explorer', run:"ui.goZone('zon_world_explorer')"},
                      {label:'Down to Adventure Harbor', run:"ui.goZone('zon_adventure_harbor')"}],
   spot_stage_steps: [{label:'Peek at Captain Stage', run:"ui.tryLocked('Captain Stage','COMING_SOON')"}],
@@ -197,6 +200,9 @@ const SPOTACTIONS = {
   spot_bell:        [{label:'Ring the harbor bell', run:"ui.ringBell()"}],
   spot_berth:       [{label:'\u26F5 Board The Wavesong', run:"ui.expBoardShip()", when:()=>{try{return L.expedition.state(app.store, app.session_id).status==='PREPARING';}catch(e){return false;}}}],
   spot_shore:       [],
+  spot_garden_gate: [],
+  spot_well:        [{label:'\u{1FAA3} Draw cool water', run:"toast('You haul up a bucket of clear, cold water. A butterfly lands on the rim, approves, and leaves.')"}],
+  spot_plots:       [],
   spot_tidepool:    [{label:'Look in the tide pool', run:"ui.expTidepool()"}],
   spot_stones:      [{label:'\u{1FAA8} Listen to the stones', run:"ui.expStonesOpen()", when:()=>{try{return L.expedition.state(app.store, app.session_id).status==='EXPLORING';}catch(e){return false;}},},
                      {label:'\u26F5 Sail home', run:"ui.expReturn()", when:()=>{try{return L.expedition.state(app.store, app.session_id).status==='OBJECTIVE_DISCOVERED';}catch(e){return false;}}}],
@@ -544,6 +550,19 @@ const ui = {
   closeDiscovery(){ app.discPanel=null; render(); },
   greetLumen(){ toast('Lumen glows warmly and hums: "2, 4, 6, 8!" \u2728'); },
   greetCoral(){ toast('Coral surfaces, balances a lost button on its nose, and winks. \u{1F30A}'); },
+  gPlant(plot,seed){
+    try{ const r = L.garden.plant(app.store, app.session_id, plot, seed); app.seedPick=null; app.gardenNote=r.line; render(); }
+    catch(e){ toast(friendly(e)); }
+  },
+  gPickSeed(plot){ app.seedPick=plot; render(); },
+  gWater(plot){
+    try{ const r = L.garden.water(app.store, app.session_id, plot); app.gardenNote=r.line; render(); }
+    catch(e){ toast(friendly(e)); }
+  },
+  gHarvest(plot){
+    try{ const r = L.garden.harvest(app.store, app.session_id, plot); app.gardenNote=r.line; app.celebrating=true; render(); setTimeout(()=>{app.celebrating=false; render();},1400); }
+    catch(e){ toast(friendly(e)); }
+  },
   ringBell(){ toast('DONNNG! Gulls scatter, sailors wave, and somewhere a ship answers. \u{1F6A2}'); },
   expBoard(){
     try{
@@ -610,7 +629,7 @@ const ui = {
   goZone(zid){
     try{
       L.world.enterZone(app.store, app.session_id, zid);
-      app.screen = zid==='zon_captain_square'?'square': zid==='zon_math_mountain'?'mountain': zid==='zon_world_explorer'?'explorer': zid==='zon_lion_cafe'?'cafe': zid==='zon_lion_gate'?'gate': zid==='zon_science_lab'?'lab': zid==='zon_adventure_harbor'?'harbor':'square';
+      app.screen = zid==='zon_captain_square'?'square': zid==='zon_math_mountain'?'mountain': zid==='zon_world_explorer'?'explorer': zid==='zon_lion_cafe'?'cafe': zid==='zon_lion_gate'?'gate': zid==='zon_science_lab'?'lab': zid==='zon_adventure_harbor'?'harbor': zid==='zon_health_garden'?'garden':'square';
       const first = Object.keys(SPOTXY[zid]||{})[0];
       if(first){ try{ L.movement.walkTo(app.store, app.session_id, first); }catch(e){} }
       if(zid==='zon_world_explorer'){ app.expState='pick'; }
@@ -715,7 +734,7 @@ function render(){
   if(app.screen==='returning'){ el.innerHTML = viewReturning(); return; }
   if(!app.subject_id){ el.innerHTML = viewOpening(); return; }
   if(sessionState()!=='ACTIVE'){ el.innerHTML = viewPaused(); return; }
-  el.innerHTML = ({gate:viewGate, square:viewSquare, mountain:viewMountain, explorer:viewExplorer, cafe:viewCafe, lab:viewLab, harbor:viewHarbor, voyage:viewVoyage, island:viewIsland})[app.screen]();
+  el.innerHTML = ({gate:viewGate, square:viewSquare, mountain:viewMountain, explorer:viewExplorer, cafe:viewCafe, lab:viewLab, harbor:viewHarbor, voyage:viewVoyage, island:viewIsland, garden:viewGarden})[app.screen]();
 }
 function chiprow(slot, options){
   return `<div class="row" role="group" aria-label="${slot}">`+options.map(o=>`<button class="chip" aria-pressed="${app.look[slot]===o}" onclick="ui.pick('${slot}','${o}')">${o.replaceAll('_',' ')}</button>`).join('')+`</div>`;
@@ -1106,6 +1125,59 @@ function viewIsland(){
   ${app.expNote? `<div class="bubble">\u{1FAA8} ${esc(app.expNote)}</div>`:''}
   ${captainSays(line)}
   <div class="panel"><div class="row"><button class="paw" onclick="ui.paw()">\u{1F43E} Help</button></div></div>`;
+}
+function plantSVG(rec, x, y){
+  if(!rec || rec.empty) return `<ellipse cx="${x}" cy="${y}" rx="20" ry="8" fill="#8A5222"/>`;
+  const st = rec.stage;
+  const col = rec.seed_id==='seed_sunfruit'?'#FFC94D':rec.seed_id==='seed_moonmelon'?'#CFE0E8':'#FF7B6B';
+  if(st===0) return `<ellipse cx="${x}" cy="${y}" rx="20" ry="8" fill="#6E3D18"/><circle cx="${x}" cy="${y-2}" r="3" fill="#EDE7DA"/>`;
+  if(st===1) return `<ellipse cx="${x}" cy="${y}" rx="20" ry="8" fill="#6E3D18"/><path d="M${x} ${y} v-14 M${x} ${y-8} q-6 -4 -9 1 M${x} ${y-11} q6 -4 9 1" stroke="#7BC96F" stroke-width="3" fill="none"/>`;
+  if(st===2) return `<ellipse cx="${x}" cy="${y}" rx="20" ry="8" fill="#6E3D18"/><path d="M${x} ${y} v-24" stroke="#5E9E54" stroke-width="3.5"/><circle cx="${x}" cy="${y-28}" r="6" fill="#7BC96F"/><circle cx="${x}" cy="${y-28}" r="3" fill="${col}"/>`;
+  return `<ellipse cx="${x}" cy="${y}" rx="20" ry="8" fill="#6E3D18"/><path d="M${x} ${y} v-26" stroke="#5E9E54" stroke-width="3.5"/><circle cx="${x}" cy="${y-34}" r="10" fill="${col}"/><circle cx="${x-8}" cy="${y-28}" r="5" fill="${col}" opacity=".85"/><circle cx="${x+8}" cy="${y-28}" r="5" fill="${col}" opacity=".85"/><circle cx="${x}" cy="${y-34}" r="4" fill="#FFF7E8"/>`;
+}
+function gardenScene(){
+  const ps = L.garden.plots(app.store, app.player_id);
+  return sceneShell('The Health Garden', `
+    <ellipse cx="215" cy="300" rx="260" ry="70" fill="#6E8F6B"/>
+    <ellipse cx="215" cy="292" rx="200" ry="46" fill="#7DA271"/>
+    <path d="M45 250 a170 60 0 0 1 340 0" fill="none" stroke="#C9B98A" stroke-width="6" opacity=".7"/>
+    <path d="M85 262 a130 44 0 0 1 260 0" fill="none" stroke="#C9B98A" stroke-width="5" opacity=".55"/>
+    <g transform="translate(96,222)"><rect x="-14" y="0" width="28" height="18" rx="4" fill="#8A9BAA"/><path d="M-18 -4 h36 l-6 -10 h-24 Z" fill="#C46A3A"/><rect x="-3" y="-26" width="6" height="14" fill="#5A3A12"/></g>
+    <g transform="translate(340,206)"><rect x="-5" y="0" width="10" height="46" fill="#8A5222"/><circle cx="0" cy="-12" r="24" fill="#5E9E54"/><circle cx="-14" cy="-2" r="14" fill="#6EAD62"/><circle cx="14" cy="-2" r="14" fill="#6EAD62"/><circle cx="6" cy="-18" r="5" fill="#FF7B6B"/><circle cx="-9" cy="-8" r="4" fill="#FFC94D"/></g>
+    ${plantSVG(ps[0], 158, 214)}${plantSVG(ps[1], 215, 208)}${plantSVG(ps[2], 272, 214)}
+    ${Object.keys(SPOTXY.zon_health_garden).map(sp=>spotMarker('zon_health_garden',sp)).join('')}
+    ${lionAt('zon_health_garden')}
+  `);
+}
+function viewGarden(){
+  SCENE_ZONE = 'zon_health_garden';
+  const atPlots = pos()==='spot_plots';
+  const ps = L.garden.plots(app.store, app.player_id);
+  let panel = '';
+  if(app.seedPick){
+    panel = `<div class="panel"><h2>Which seed for this plot?</h2>
+      <div class="row">${Object.values(L.garden.SEEDS).map(x=>`<button class="chip" onclick="ui.gPlant('${app.seedPick}','${x.seed_id}')">${x.name}</button>`).join('')}</div>
+      <div class="row"><button class="quiet" onclick="app.seedPick=null; render()">Not yet</button></div></div>`;
+  } else if(atPlots){
+    panel = `<div class="panel ${app.celebrating?'pop':''}">
+      <h2>Your three plots</h2>
+      ${ps.map((p,i)=>`<div class="parentrow"><span><span class="pl">Plot ${i+1}</span><br><span class="ps">${p.empty?'soft, waiting earth':(L.garden.SEEDS[p.seed_id].name+' \u00b7 '+p.stage_name.toLowerCase())}</span></span>
+        ${p.empty? `<button class="quiet" onclick="ui.gPickSeed('${p.plot}')">\u{1F331} Plant</button>`
+          : p.stage===3? `<button class="quiet" onclick="ui.gHarvest('${p.plot}')">\u{1F9FA} Pick it!</button>`
+          : `<button class="quiet" onclick="ui.gWater('${p.plot}')">\u{1F4A7} Water</button>`}</div>`).join('')}
+      <p class="soft">Plants grow one step for each visit you water them. Come back and see!</p>
+    </div>`;
+  } else {
+    panel = `<div class="panel"><p class="soft">Walk to the plots to garden, or draw water at the well.</p></div>`;
+  }
+  return `<div class="stage scenewrap">${gardenScene()}</div>
+  ${contextBar()}
+  <h1>The Health Garden</h1>
+  ${captainSays('Gardens teach the best secret: good things grow a little at a time. Water something \u2014 then come back tomorrow!')}
+  ${app.gardenNote? `<div class="bubble">\u{1F33F} ${esc(app.gardenNote)}</div>`:''}
+  ${panel}
+  <div class="panel"><p class="soft">Plant facts are gentle nature notes written by the builder \u2014 not medical advice.</p>
+  <div class="row"><button class="quiet" onclick="ui.goZone('zon_captain_square')">Back to Square</button><button class="paw" onclick="ui.paw()">\u{1F43E} Help</button></div></div>`;
 }
 function viewCafe(){
   SCENE_ZONE = 'zon_lion_cafe';
