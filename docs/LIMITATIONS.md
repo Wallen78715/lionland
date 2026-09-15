@@ -95,3 +95,21 @@
   exercised THROUGH THE SCREEN for the first time, with the engine proven to
   enforce each: play off means the world does not move, and an ended session
   stays ended however many buttons are pressed afterwards.
+- CLIENT REALITY FINDING 6 (most serious to date): the safety engine was bundled
+  and the client called L.safety ZERO times. A child could not report anything,
+  could not ask why something was not allowed, and could not reach any of the
+  four help topics. The engine's own words were already child-appropriate; they
+  were simply unreachable. Now wired, with a help button at the fountain and a
+  report button at the cafe table where other lions are.
+- FINDING 7 (UI SUCCESS != DURABLE SUCCESS): the newly wired client called
+  myReports with a SESSION id where the engine expects a PLAYER id, so a child
+  asking what they had told us would always have been answered "nothing" —
+  seconds after reporting. The report itself was durable; only the child's view
+  of it was broken, which is precisely the kind of defect that destroys trust in
+  a safety surface. Also fixed: the client prepended its own "Thank you for
+  telling us" to an engine message that already began with those words.
+- PERSISTENCE TRUTH (stated, not a defect): the shipped client is a declared
+  LOCAL DEMO RUNTIME on a MemoryDriver. It persists nothing, uses no browser
+  storage, and the durable FS driver is explicitly refused by the bundle shim.
+  A reload is therefore a fresh world, which is now asserted: no session, no
+  player and no guardian survives it, so no live authority can be resurrected.

@@ -5107,7 +5107,7 @@ const SPOTACTIONS = {
                      {label:'Down to Adventure Harbor', run:"ui.goZone('zon_adventure_harbor')"}],
   spot_stage_steps: [{label:'Peek at Captain Stage', run:"ui.tryLocked('Captain Stage','COMING_SOON')"}],
   spot_telescope:   [{label:'Look through the telescope', run:"ui.useObject('obj_square_telescope','LOOK')"}],
-  spot_fountain:    [{label:'\u{1FAE7} Touch the water', run:"ui.useObject('obj_square_fountain','TOUCH')"},
+  spot_fountain:    [{label:'\u{1F981} Ask Captain for help', run:"ui.openHelp()"},{label:'\u{1FAE7} Touch the water', run:"ui.useObject('obj_square_fountain','TOUCH')"},
                      {label:'Make a wish', run:"ui.wish()"},
                      {label:'\u{1F31F} Comfort Lumen', run:"ui.advAction('COMFORT_LUMEN')", when:()=>{try{const st=L.adventure.currentStage(app.store, app.session_id); return st && st.stage_id==='stg_flicker';}catch(e){return false;}}}],
   spot_bridge:      [{label:'\u{1F31F} Listen with Lumen', run:"ui.advAction('HEAR_PATTERN')", when:()=>{try{const st=L.adventure.currentStage(app.store, app.session_id); return st && st.stage_id==='stg_bridge';}catch(e){return false;}}}],
@@ -5116,7 +5116,7 @@ const SPOTACTIONS = {
   spot_trailhead:   [{label:'Walk to the Star Bridge', run:"ui.walk('spot_bridge')"},
                      {label:'Path to The Wonder Lab', run:"ui.goZone('zon_science_lab')", when:()=>{try{return L.world.zoneState(app.store,'zon_science_lab').state==='OPEN';}catch(e){return false;}}}],
   spot_door:        [{label:'Find a table', run:"ui.walk('spot_table')"}],
-  spot_table:       [],
+  spot_table:       [{label:'\u{1F6D1} Something felt wrong', run:"ui.reportSomething('SOMETHING_ELSE')"},],
   spot_drum:        [{label:'Play the drum', run:"ui.useObject('obj_cafe_drum','PLAY')"}],
   spot_globe:       [],
   spot_lab_door:    [],
@@ -5528,6 +5528,40 @@ const ui = {
   mkCombine(){ try{ const r=L.makery.combine(app.store, app.session_id); toast(r.name+' \u2014 '+r.line); render(); }catch(e){ toast(friendly(e)); } },
   mkFire(){ try{ const st=L.makery.state(app.store, app.session_id); const un=st.made.find(x=>!x.fired); if(!un) return toast('Nothing is waiting for the kiln.'); const r=L.makery.fire(app.store, app.session_id, un.id); toast(r.line); render(); }catch(e){ toast(friendly(e)); } },
   mkGallery(){ try{ const st=L.makery.state(app.store, app.session_id); const un=st.made.filter(m=>!st.gallery.includes(m.id) && (!m.needs_kiln||m.fired)); if(un.length) L.makery.display(app.store, app.session_id, un[0].id); const g=L.makery.gallery(app.store, app.session_id); toast(g.shelf.length? 'On your shelf: '+g.shelf.join(', ') : 'Your shelf is waiting.'); render(); }catch(e){ toast(friendly(e)); } },
+  openHelp(){
+    try{
+      const h = L.safety.help();
+      app.helpPanel = h.topics;
+      toast('Captain: \u201cAsk me anything. Nothing here can be broken by asking.\u201d');
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  helpTopic(id){
+    try{
+      const t = (L.safety.help().topics || []).find(x => x.topic_id === id);
+      if (!t) return toast('That help is not here.');
+      toast(t.title + ' \u2014 ' + t.body);
+      app.helpAction = t.action;
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  whyCantI(what){
+    try{
+      const r = L.safety.whyCantI(app.store, app.session_id, what);
+      toast((r.why || 'Here is why.') + (r.what_can_i_do_instead ? ' ' + r.what_can_i_do_instead : ''));
+    }catch(e){ toast(friendly(e)); }
+  },
+  reportSomething(category){
+    try{
+      const r = L.safety.report(app.store, app.session_id, { category, about_participant:null });
+      toast(r.child_message || 'Thank you for telling us. A grown-up you trust is always a good person to tell too.');
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  myReports(){
+    try{ const r = L.safety.myReports(app.store, app.player_id); toast(r.length ? 'You have told us about '+r.length+' thing'+(r.length===1?'':'s')+'.' : 'You have not told us about anything yet.'); }
+    catch(e){ toast(friendly(e)); }
+  },
   arenaOffer(){
     try{
       const st = L.arena.state(app.store, app.session_id);
