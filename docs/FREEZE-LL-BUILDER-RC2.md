@@ -1,9 +1,9 @@
 # LION LAND — BUILDER CANDIDATE FREEZE (§094)
 Programme: LL-MEGA-001 CANONICAL V2
 
-candidate SHA: d759f607242e122c4aa0dc3102c4fc778c40f3a8
+candidate SHA: 1c72cbd49f6275c96342d7bd3c97991a4c701792 (RC2)
 tree identity: 9877fa9381586f8726d73f6946799ed080692d9c
-tag: lionland-v0.1.0-builder-rc1
+tag: lionland-v0.1.0-builder-rc2 (supersedes rc1, D-007)
 batteries: journey, invariants, time-events, hardening, closure
 test totals: 28 pass / 0 fail · GATE_GREEN · repo CLEAN
 mutation population: 45 · verdicts: 44 KILLED, 1 SURVIVED
