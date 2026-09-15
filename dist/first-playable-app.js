@@ -13,7 +13,7 @@ const app = {
   look: { fur:'golden', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy' },
   flag: null, name:'', age:7, tab:'world', screen:'opening', nameNote:null, pose:'stand', facing:1, activeSubject:null,
   cafeGuest:null, lastBubble:null, celebrating:false,
-  arrival:null, squareView:'plaza', bridgeFizzle:false, discPanel:null, discOpp:null, discFizzle:false, capLine:null, capBusy:false, moveMode:'WALK', advSeq:[], advFizzle:false, advNote:null, patternPeek:null, teleLine:null, expState:'pick', expCC:null, expBrief:null
+  arrival:null, squareView:'plaza', bridgeFizzle:false, discPanel:null, discOpp:null, discFizzle:false, capLine:null, capBusy:false, moveMode:'WALK', advSeq:[], advFizzle:false, advNote:null, patternPeek:null, expNote:null, expFizzle:false, teleLine:null, expState:'pick', expCC:null, expBrief:null
 };
 app.parent_id = L.parent.createParent(app.store);
 
@@ -163,7 +163,8 @@ const SPOTXY = {
   zon_lion_cafe:      { spot_door:[215,268], spot_table:[140,250], spot_drum:[300,250] },
   zon_world_explorer: { spot_globe:[215,250] },
   zon_science_lab: { spot_lab_door:[215,272], spot_prism:[110,226], spot_machine:[290,214] },
-  zon_adventure_harbor: { spot_docks:[215,268], spot_pier:[320,240], spot_bell:[110,238] }
+  zon_adventure_harbor: { spot_docks:[215,268], spot_pier:[320,240], spot_bell:[110,238], spot_berth:[290,182] },
+  zon_isle_whispers: { spot_shore:[215,262], spot_tidepool:[110,240], spot_stones:[318,196] }
 };
 /* what you can do where you stand (labels only — the engine decides) */
 const SPOTACTIONS = {
@@ -193,7 +194,12 @@ const SPOTACTIONS = {
   spot_pier:        [{label:'Look under the pier', run:"ui.openEncounter('disc_coral')", when:()=>{try{const c=L.discovery.activeClue(app.store, app.session_id); return c && c.opportunity_id==='disc_coral';}catch(e){return false;}},},
                      {label:'Visit Coral', run:"ui.greetCoral()", when:()=>L.collection.discovered(app.store, app.player_id, 'col_coral')}],
   spot_bell:        [{label:'Ring the harbor bell', run:"ui.ringBell()"}],
-  spot_docks:       [],
+  spot_berth:       [{label:'\u26F5 Board The Wavesong', run:"ui.expBoardShip()", when:()=>{try{return L.expedition.state(app.store, app.session_id).status==='PREPARING';}catch(e){return false;}}}],
+  spot_shore:       [],
+  spot_tidepool:    [{label:'Look in the tide pool', run:"ui.expTidepool()"}],
+  spot_stones:      [{label:'\u{1FAA8} Listen to the stones', run:"ui.expStonesOpen()", when:()=>{try{return L.expedition.state(app.store, app.session_id).status==='EXPLORING';}catch(e){return false;}},},
+                     {label:'\u26F5 Sail home', run:"ui.expReturn()", when:()=>{try{return L.expedition.state(app.store, app.session_id).status==='OBJECTIVE_DISCOVERED';}catch(e){return false;}}}],
+  spot_docks:       [{label:'\u{1F5FA} Expedition board', run:"ui.expBoard()", when:()=>{try{return L.expedition.state(app.store, app.session_id).status!=='INELIGIBLE';}catch(e){return false;}}}],
   spot_machine:     [{label:'Touch the machine', run:"ui.useObject('obj_wonder_machine','ACTIVATE')", when:()=>{try{return !L.adventure.currentStage(app.store, app.session_id) || L.adventure.currentStage(app.store, app.session_id).stage_id!=='stg_wonderlab';}catch(e){return true;}}}]
 };
 
@@ -317,6 +323,7 @@ function harborScene(){
     <ellipse cx="215" cy="292" rx="250" ry="26" fill="#E3D5BB"/>
     <circle cx="352" cy="206" r="4" fill="#9FD4E8"/><circle cx="366" cy="212" r="3" fill="#9FD4E8"/>
     ${L.collection.discovered(app.store, app.player_id, 'col_coral') ? '<g transform="translate(340,232) scale(.35)"><circle cx="0" cy="0" r="24" fill="#7FD4C4"/><circle cx="0" cy="2" r="15" fill="#CFF3EA"/><circle cx="-6" cy="-2" r="2.6" fill="#2C5568"/><circle cx="6" cy="-2" r="2.6" fill="#2C5568"/><path d="M-5 7 q5 5 10 0" stroke="#2C5568" stroke-width="2.6" fill="none"/><circle cx="0" cy="-22" r="4" fill="#FF7B6B"/></g>' : ''}
+    ${(function(){try{return L.expedition.state(app.store, app.session_id).status==='PREPARING' ? '<circle cx="300" cy="176" r="16" fill="none" stroke="#FFC94D" stroke-width="2.5" stroke-dasharray="4 5" class="fadein"/>' : '';}catch(e){return '';}})()}
     ${Object.keys(SPOTXY.zon_adventure_harbor).map(sp=>spotMarker('zon_adventure_harbor',sp)).join('')}
     ${lionAt('zon_adventure_harbor')}
   `);
@@ -507,6 +514,60 @@ const ui = {
   greetLumen(){ toast('Lumen glows warmly and hums: "2, 4, 6, 8!" \u2728'); },
   greetCoral(){ toast('Coral surfaces, balances a lost button on its nose, and winks. \u{1F30A}'); },
   ringBell(){ toast('DONNNG! Gulls scatter, sailors wave, and somewhere a ship answers. \u{1F6A2}'); },
+  expBoard(){
+    try{
+      const p = L.expedition.prepare(app.store, app.session_id);
+      if(p.brief){ app.capLine = { text:p.brief, expression:'CURIOUS' }; }
+      app.expNote = 'Walk to the ship berth when you are ready to sail!';
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  expBoardShip(){
+    try{
+      L.expedition.boardShip(app.store, app.session_id);
+      L.travel.depart(app.store, app.session_id);
+      app.screen='voyage'; app.capLine=null; app.expNote=null; render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  expBearing(b){
+    try{
+      const r = L.travel.setBearing(app.store, app.session_id, b);
+      const line = L.companions.line('col_coral', r.companion_line_key);
+      if(!r.correct){ app.expFizzle=true; toast(line); render(); setTimeout(()=>{app.expFizzle=false; render();},500); return; }
+      app.expNote = line; render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  expArrive(){
+    try{
+      L.expedition.arriveIsland(app.store, app.session_id);
+      L.world.enterZone(app.store, app.session_id, 'zon_isle_whispers');
+      L.movement.walkTo(app.store, app.session_id, 'spot_shore');
+      app.screen='island'; app.expNote=null; render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  expTidepool(){
+    try{ const r = L.expedition.findOptional(app.store, app.session_id); toast(r.line); render(); }
+    catch(e){ toast(friendly(e)); }
+  },
+  expStonesOpen(){ app.discPanel='stones'; render(); },
+  expStones(dir){
+    try{
+      const r = L.expedition.listenToStones(app.store, app.session_id, dir);
+      if(!r.correct){ app.expFizzle=true; toast(r.feedback); render(); setTimeout(()=>{app.expFizzle=false; render();},500); return; }
+      app.discPanel=null; app.expNote = r.whisper; app.capLine = { text:r.coral_reaction, expression:'SURPRISED' };
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  expReturn(){
+    try{
+      const r = L.expedition.returnHome(app.store, app.session_id);
+      L.world.enterZone(app.store, app.session_id, 'zon_adventure_harbor');
+      L.movement.walkTo(app.store, app.session_id, 'spot_docks');
+      app.screen='harbor'; app.discPanel=null; app.expNote=null;
+      app.capLine = { text:r.captain, expression:'CELEBRATING' };
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
   greetCaptain(){
     try{
       const mem = L.captainMemory.memoryLine(app.store, app.session_id);
@@ -623,7 +684,7 @@ function render(){
   if(app.screen==='returning'){ el.innerHTML = viewReturning(); return; }
   if(!app.subject_id){ el.innerHTML = viewOpening(); return; }
   if(sessionState()!=='ACTIVE'){ el.innerHTML = viewPaused(); return; }
-  el.innerHTML = ({gate:viewGate, square:viewSquare, mountain:viewMountain, explorer:viewExplorer, cafe:viewCafe, lab:viewLab, harbor:viewHarbor})[app.screen]();
+  el.innerHTML = ({gate:viewGate, square:viewSquare, mountain:viewMountain, explorer:viewExplorer, cafe:viewCafe, lab:viewLab, harbor:viewHarbor, voyage:viewVoyage, island:viewIsland})[app.screen]();
 }
 function chiprow(slot, options){
   return `<div class="row" role="group" aria-label="${slot}">`+options.map(o=>`<button class="chip" aria-pressed="${app.look[slot]===o}" onclick="ui.pick('${slot}','${o}')">${o.replaceAll('_',' ')}</button>`).join('')+`</div>`;
@@ -924,8 +985,87 @@ function viewHarbor(){
   return `<div class="stage scenewrap">${harborScene()}</div>
   ${contextBar()}
   <h1>Adventure Harbor</h1>
+  ${app.capLine? `<div class="bubble">${esc(app.capLine.text)}<span class="prov">Captain</span></div>`:''}
+  ${app.expNote? `<div class="bubble">\u26F5 ${esc(app.expNote)}</div>`:''}
   ${captainSays(line)}
   <div class="panel"><div class="row"><button class="quiet" onclick="ui.goZone('zon_captain_square')">Back to Square</button><button class="paw" onclick="ui.paw()">\u{1F43E} Help</button></div></div>`;
+}
+function voyageScene(){
+  return `<svg viewBox="0 0 430 300" aria-label="At sea aboard The Wavesong">
+    <defs><linearGradient id="seasky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B3A4B"/><stop offset=".5" stop-color="#2C5568"/><stop offset="1" stop-color="#173447"/></linearGradient></defs>
+    <rect width="430" height="300" fill="url(#seasky)"/>
+    <circle cx="368" cy="46" r="18" fill="#FFC94D" opacity=".9"/>
+    <path d="M40 132 l22 -14 l22 14 Z" fill="#3D5A78" opacity=".8"/>
+    <path d="M96 136 l14 -9 l14 9 Z" fill="#3D5A78" opacity=".6"/>
+    <g transform="translate(365,120)"><rect x="-3" y="0" width="6" height="22" fill="#8A9BAA"/><circle cx="0" cy="-4" r="6" fill="#FFE9A8" opacity=".9"/></g>
+    <text x="70" y="118" font-size="9" fill="#8FA6B2" font-weight="700" font-family="inherit">far lands \u00b7 not yet reachable</text>
+    <path d="M0 168 q107 -10 215 0 q108 10 215 0 l0 132 l-430 0 Z" fill="#204A5E"/>
+    <path d="M0 176 q71 -7 143 0 q72 7 144 0 q72 -7 143 0" stroke="#9FD4E8" stroke-width="2" fill="none" opacity=".5"/>
+    <path d="M30 260 q185 -40 370 0 l0 40 l-370 0 Z" fill="#8A5222"/>
+    <rect x="205" y="120" width="10" height="120" fill="#6E3D18"/>
+    <path d="M215 128 q92 26 0 62 Z" fill="#FFF3D6"/>
+    <g transform="translate(90,232)"><path d="M-12 0 a12 12 0 0 1 24 0 v5 h-24 Z" fill="#FFC94D"/><rect x="-15" y="5" width="30" height="4" rx="2" fill="#5A3A12"/></g>
+    <g transform="translate(330,236)"><rect x="-3" y="-18" width="6" height="18" fill="#5A3A12"/><rect x="-12" y="-30" width="24" height="12" rx="5" fill="#2C5568"/></g>
+    <g transform="translate(48,214) scale(.32)"><circle cx="0" cy="0" r="24" fill="#7FD4C4"/><circle cx="0" cy="2" r="15" fill="#CFF3EA"/><circle cx="-6" cy="-2" r="2.6" fill="#2C5568"/><circle cx="6" cy="-2" r="2.6" fill="#2C5568"/><path d="M-5 7 q5 5 10 0" stroke="#2C5568" stroke-width="2.6" fill="none"/></g>
+    ${lionMini(app.look, 160, 236)}
+    ${captainMini(255,232)}
+  </svg>`;
+}
+function islandScene(){
+  return sceneShell('The Island of Whispers', `
+    <rect x="0" y="196" width="430" height="104" fill="#2C5568"/>
+    <path d="M0 300 q40 -110 130 -96 q80 -26 180 -8 q90 -8 120 40 l0 64 Z" fill="#C9B98A"/>
+    <path d="M60 216 q30 -34 78 -28" stroke="#6E8F6B" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <path d="M300 176 l16 -30 l16 30 Z" fill="#7C8B96"/><path d="M322 182 l12 -22 l12 22 Z" fill="#5A6B7A"/>
+    <g transform="translate(318,196)"><rect x="-22" y="-8" width="10" height="26" rx="4" fill="#5A6B7A"/><rect x="-4" y="-16" width="10" height="34" rx="4" fill="#7C8B96"/><rect x="14" y="-6" width="10" height="24" rx="4" fill="#5A6B7A"/><path d="M-19 0 h8 M1 -6 h8 M17 2 h6" stroke="#FFC94D" stroke-width="2" opacity=".8"/></g>
+    <ellipse cx="110" cy="244" rx="30" ry="12" fill="#9FD4E8" opacity=".85"/>
+    <circle cx="102" cy="242" r="4" fill="#FF7B6B"/><circle cx="118" cy="246" r="3" fill="#FFC94D"/>
+    <path d="M30 160 q10 -18 20 0 M46 150 q10 -18 20 0" stroke="#6E8F6B" stroke-width="4" fill="none"/>
+    ${lumenInScene('zon_isle_whispers')}
+    ${(function(){try{const p=L.companions.present(app.store, app.session_id).find(x=>x.lion_id==='col_coral'); if(p&&p.at!=='aboard'){const xy=SPOTXY.zon_isle_whispers[p.at]; return '<g transform="translate('+(xy[0]-28)+','+(xy[1]-22)+') scale(.32)"><circle cx="0" cy="0" r="24" fill="#7FD4C4"/><circle cx="0" cy="2" r="15" fill="#CFF3EA"/><circle cx="-6" cy="-2" r="2.6" fill="#2C5568"/><circle cx="6" cy="-2" r="2.6" fill="#2C5568"/><path d="M-5 7 q5 5 10 0" stroke="#2C5568" stroke-width="2.6" fill="none"/></g>';} return '';}catch(e){return '';}})()}
+    ${Object.keys(SPOTXY.zon_isle_whispers).map(sp=>spotMarker('zon_isle_whispers',sp)).join('')}
+    ${lionAt('zon_isle_whispers')}
+  `);
+}
+function viewVoyage(){
+  const t = L.travel.travelState(app.store, app.session_id);
+  const bearingSet = t && t.bearing_set;
+  return `<div class="stage scenewrap ${app.expFizzle?'shake':''}">${voyageScene()}</div>
+  <h1>Aboard The Wavesong</h1>
+  ${captainSays(bearingSet ? 'Coral found our heading! Land ho when you are ready, sailor.' : 'The sea is wide, little lion. Which way does Coral\u2019s song point? Watch how it swims!')}
+  ${app.expNote? `<div class="bubble">\u{1F30A} ${esc(app.expNote)}</div>`:''}
+  <div class="panel">
+    ${bearingSet
+      ? `<div class="row"><button class="grow" onclick="ui.expArrive()">\u{1F3DD} Land ho!</button></div>`
+      : `<h2>Set the bearing</h2><div class="row">${['NORTH','EAST','SOUTH','WEST'].map(b=>`<button class="chip" onclick="ui.expBearing('${b}')">${b[0]+b.slice(1).toLowerCase()}</button>`).join('')}</div>`}
+    <div class="row"><button class="chip" onclick="ui.ringBell()">\u{1F514} Ring the bell</button>
+    <button class="chip" onclick="toast('Far off: islands, a lighthouse, an unknown coast. Visible \u2014 not yet reachable.')">\u{1F52D} Look at the horizon</button></div>
+    <p class="soft">The far lands on the horizon are visible, not reachable \u2014 the world is bigger than this voyage.</p>
+  </div>`;
+}
+function viewIsland(){
+  const st = (function(){try{return L.expedition.state(app.store, app.session_id).status;}catch(e){return null;}})();
+  if(app.discPanel==='stones'){
+    const band = app.store.state.subjects[app.subject_id].band;
+    const riddle = L.expedition.EXPEDITIONS.exp_isle_whispers.stones_riddle[band==='OLDER'?'OLDER':'YOUNG'];
+    return `<div class="stage scenewrap ${app.expFizzle?'shake':''}">${islandScene()}</div>${contextBar()}
+    <h1>The stones are whispering...</h1>
+    ${captainSays(riddle)}
+    <div class="panel">
+      <div class="row">${['NORTH','EAST','SOUTH','WEST'].map(b=>`<button class="chip" onclick="ui.expStones('${b}')">${b[0]+b.slice(1).toLowerCase()}</button>`).join('')}</div>
+      <div class="row"><button class="quiet" onclick="ui.closeDiscovery()">Step back</button><button class="paw" onclick="ui.paw()">\u{1F43E} Help</button></div>
+      <p class="soft">The whisper stones are Lion Land make-believe \u2014 real rocks keep their secrets.</p>
+    </div>`;
+  }
+  const line = st==='OBJECTIVE_DISCOVERED' ? 'What a secret! When you are ready, The Wavesong will carry us home.'
+    : 'An island where the rocks whisper! Explore, little lion \u2014 Coral and I are right here.';
+  return `<div class="stage scenewrap">${islandScene()}</div>
+  ${contextBar()}
+  <h1>The Island of Whispers</h1>
+  ${app.capLine? `<div class="bubble">${esc(app.capLine.text)}<span class="prov">Coral</span></div>`:''}
+  ${app.expNote? `<div class="bubble">\u{1FAA8} ${esc(app.expNote)}</div>`:''}
+  ${captainSays(line)}
+  <div class="panel"><div class="row"><button class="paw" onclick="ui.paw()">\u{1F43E} Help</button></div></div>`;
 }
 function viewCafe(){
   const atTable = pos()==='spot_table';
