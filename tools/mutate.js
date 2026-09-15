@@ -19,7 +19,7 @@ const OPERATORS = [
   [/!== 'ACTIVE'/g, "=== 'ACTIVE'", 'active_check_flipped']
 ];
 function battery(cwd){
-  const r = spawnSync('node',['--test','test/journey.test.js','test/invariants.test.js','test/time-events.test.js','test/hardening.test.js'],{cwd,encoding:'utf8',timeout:60000});
+  const r = spawnSync('node',['--test','test/journey.test.js','test/invariants.test.js','test/time-events.test.js','test/hardening.test.js','test/closure.test.js'],{cwd,encoding:'utf8',timeout:60000});
   if (r.error && r.error.code==='ETIMEDOUT') return { verdict:'TIMEOUT' };
   const out = (r.stdout||'')+(r.stderr||'');
   const fail = Number((out.match(/# fail (\d+)/)||[])[1] ?? NaN);
