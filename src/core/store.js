@@ -14,7 +14,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, presence:{}, coop:{}, held:{}, creations:{}, events2:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, captain:{}, adventures:{}, zoneOverrides:{}, travel:{}, destinations:{}, expeditions:{}, garden:{}, expressions:{}, presence:{}, coop:{}, held:{}, creations:{}, events2:{}, safetyReports:{}, quests:{}, predictions:{}, worldEvents:[] };
     // W29b hardening: a replay failure must not strand the writer lock. If the
     // log is corrupt we release ownership and rethrow, so the store stays
     // openable for inspection/repair instead of becoming permanently locked.
@@ -49,7 +49,7 @@ const REDUCERS = {
   AVATAR_SAVED:    (s,e)=>{ if(e.payload.equip){ const av=s.avatars[e.payload.player_id]; if(av){ av.equipped=av.equipped||{}; av.equipped[e.payload.equip.slot]=e.payload.equip.asset_id; } return; } const prev=s.avatars[e.payload.player_id]; s.avatars[e.payload.player_id]={...e.payload, equipped: prev?.equipped ?? {}}; },
   SESSION_EVENT:   (s,e)=>{ const p=e.payload; const cur=s.sessions[p.session_id]||{}; s.sessions[p.session_id]={...cur,...p};
     // 002I invariant: transient state dies WITH its session — canonically, in replay too.
-    if (p.state && p.state !== 'ACTIVE'){ delete s.travel[p.session_id]; delete s.captain[p.session_id]; delete s.expressions[p.session_id]; delete s.presence[p.session_id]; delete s.coop[p.session_id]; delete s.held[p.session_id]; delete s.events2[p.session_id]; } },
+    if (p.state && p.state !== 'ACTIVE'){ delete s.travel[p.session_id]; delete s.captain[p.session_id]; delete s.expressions[p.session_id]; delete s.presence[p.session_id]; delete s.coop[p.session_id]; delete s.held[p.session_id]; delete s.events2[p.session_id]; delete s.predictions[p.session_id]; } },
   ZONE_ENTERED:    (s,e)=>{ const ses=s.sessions[e.payload.session_id]; if(ses){ ses.zone_id=e.payload.zone_id; ses.zone_history=[...(ses.zone_history||[]),e.payload.zone_id]; } },
   SOCIAL_EVENT:    (s,e)=>{ const k=e.payload.pair_key; s.social[k]={state:e.payload.state, updated:e.timestamp}; },
   MISSION_EVENT:   (s,e)=>{ const k=`${e.payload.player_id}:${e.payload.mission_id}`; const cur=s.missions[k]||{steps_done:[]}; s.missions[k]={...cur,...e.payload}; },
@@ -76,7 +76,10 @@ const REDUCERS = {
   COOP_EVENT:      (s,e)=>{ s.coop[e.payload.session_id]=e.payload.rec; },
   HELD_EVENT:      (s,e)=>{ if(e.payload.item_id===null){ delete s.held[e.payload.session_id]; } else { s.held[e.payload.session_id]=e.payload.item_id; } },
   CREATION_EVENT:  (s,e)=>{ if(e.payload.rec===null){ delete s.creations[e.payload.key]; } else { s.creations[e.payload.key]=e.payload.rec; } },
-  WORLD_EVENT2:    (s,e)=>{ if(e.payload.rec===null){ delete s.events2[e.payload.session_id]; } else { s.events2[e.payload.session_id]=e.payload.rec; } }
+  WORLD_EVENT2:    (s,e)=>{ if(e.payload.rec===null){ delete s.events2[e.payload.session_id]; } else { s.events2[e.payload.session_id]=e.payload.rec; } },
+  SAFETY_REPORT:   (s,e)=>{ s.safetyReports[e.payload.report_id]=e.payload; },
+  QUEST_EVENT:     (s,e)=>{ if(e.payload.rec===null){ delete s.quests[e.payload.key]; } else { s.quests[e.payload.key]=e.payload.rec; } },
+  PREDICTION_EVENT:(s,e)=>{ s.predictions[e.payload.session_id]=e.payload.rec; }
 };
 
 module.exports = { Store };

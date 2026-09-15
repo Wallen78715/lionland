@@ -21,14 +21,14 @@ const EXPECTED_INTERACTIVE_OBJECTS = ['obj_gate_doors','obj_square_fountain','ob
   'obj_harbor_water','obj_ship_ropes','obj_garden_tree'];
 const EXPECTED_STORES = ['subjects','players','parents','links','sessions','avatars','social','missions',
   'progress','reports','safety','objects','collections','captain','adventures','zoneOverrides','travel',
-  'destinations','expeditions','garden','expressions','presence','coop','held','creations','events2','worldEvents'];
-const EXPECTED_TRANSIENT = ['travel','captain','expressions','presence','coop','held','events2'];
+  'destinations','expeditions','garden','expressions','presence','coop','held','creations','events2','safetyReports','quests','predictions','worldEvents'];
+const EXPECTED_TRANSIENT = ['travel','captain','expressions','presence','coop','held','events2','predictions'];
 const EXPECTED_ENGINES = ['activities-catalog','adventure','ambient','arrival','avatar','cafe','captain',
   'captain-asset','captain-memory','captain-presence','collection','communication','companions','coop',
   'discovery','driver-fs','driver-memory','education','entry','events','expedition','expression','garden',
   'identity','interact','interaction','inventory','langbridge','mission','moderation','movement','naming',
   'objects','parentAuthority','presence','reality-bridge','recommend','session','socialGraph','store',
-  'travel','wardrobe','wellbeing','workshop','worldevents','worldgraph','worldspace','worldtime'];
+  'quest','safety','learning','travel','wardrobe','wellbeing','workshop','worldevents','worldgraph','worldspace','worldtime'];
 
 test('W30 ZONE POPULATION: canon matches the independent list exactly — no silent additions or deletions', () => {
   const canon = JSON.parse(fs.readFileSync('world/world-graph.json','utf8')).zones.map(z=>z.zone_id).sort();

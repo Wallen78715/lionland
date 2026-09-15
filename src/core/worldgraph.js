@@ -26,6 +26,7 @@ function enterZone(store, session_id, zone_id, opts = {}) {
     if (req === 'expedition_arrival'){
       const t = store.state.travel?.[session_id];
       if (!t || t.state !== 'ARRIVED' || t.destination !== zone_id) throw new Error('ACCESS_REQUIREMENT_NOT_MET: arrive by ship'); // walking onto a deck is not authority
+      if (!t.disembarked){ try{ require('./travel').disembark(store, session_id); }catch(e){} } // stepping ashore is canonical, not cosmetic
     }
   }
   store.emit('ZONE_ENTERED', session_id, ses.player_id, { session_id, zone_id });
