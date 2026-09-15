@@ -23,7 +23,7 @@ const REGIONS = {
       dst_harbor:{ district_id:'dst_harbor', name:'Adventure Harbor', zones:['zon_adventure_harbor'] },
       dst_isles:{ district_id:'dst_isles', name:'The Whisper Isles', zones:['zon_isle_whispers'] }
     } },
-  reg_highhall: { region_id:'reg_highhall', name:'The High Halls', build:'PARTIALLY_BUILT',
+  reg_highhall: { region_id:'reg_highhall', name:'The High Halls', build:'BUILT',
     districts:{ dst_halls:{ district_id:'dst_halls', name:'Halls District',
       zones:['zon_knowledge_tower','zon_history_hall','zon_movement_arena','zon_creator_workshop','zon_captain_stage','zon_mission_hq'] } } },
   // §77: large future regions stay RESERVED rather than becoming fake explorable
