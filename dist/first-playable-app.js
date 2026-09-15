@@ -46,6 +46,11 @@ function friendly(err){
   // NEVER show a child an engine code. An unmapped failure is still a failure a
   // child must be able to make sense of, so it gets plain words and a way on.
   // (Found by audit: UNKNOWN_GUEST reached the screen verbatim.)
+  if (m.includes('UNKNOWN_SESSION') || m.includes('NO_SESSION')) return 'Let us get you into the world first!';
+  if (m.includes('INVALID_POLICY_VALUE') || m.includes('UNKNOWN_POLICY_KEY')) return 'That setting is not one Lion Land knows. Nothing was changed.';
+  if (m.includes('UNKNOWN_SESSION') || m.includes('NO_SESSION')) return 'Let us make your lion first!';
+  if (m.includes('INVALID_POLICY_VALUE') || m.includes('UNKNOWN_POLICY_KEY')) return 'That setting is not one Lion Land knows. Nothing was changed.';
+  if (m.includes('UNAUTHORIZED')) return 'Only the grown-up who set this up can change it.';
   if (m.includes('UNKNOWN_GUEST') || m.includes('UNKNOWN_PRESET')) return 'That friend is not here right now. Tap someone at the table!';
   if (m.includes('NOT_HERE') || m.includes('WRONG_ZONE')) return 'Not from here \u2014 try it where it lives!';
   if (m.includes('ALREADY')) return 'That is already done. Nothing to worry about!';
@@ -453,6 +458,7 @@ function startArrival(seq){
   render();
   if (reduced){ finishArrival(); return; }
   arrivalTimer = setInterval(() => {
+    if (!app.arrival) return;   // the sequence was cleared under us
     app.arrival.i++;
     if (app.arrival.i >= app.arrival.steps.length) finishArrival(); else render();
   }, 1700);
@@ -478,7 +484,16 @@ const ui = {
     app.look={ fur:'golden', mane:'classic', outfit:'explorer', accessory:'none', expression:'happy' }; app.flag=null; app.pose='stand'; app.facing=1; render(); },
   turnLion(){ app.facing = -app.facing; render(); },
   togglePose(){ app.pose = app.pose==='sit'?'stand':'sit'; render(); },
-  selectProfile(subject_id){ app.activeSubject = subject_id; app.screen='returning'; render(); },
+  selectProfile(subject_id){
+    // Found by hostile fuzz: an unknown or missing id walked straight into the
+    // returning screen and then read prof.avatar of undefined — a dead screen
+    // for the child rather than a message.
+    try{
+      const known = L.entry.familyProfiles(app.store, app.parent_id).some(p => p.subject_id === subject_id);
+      if (!known){ toast('That lion is not here. Pick one from the list, or make a new one!'); return; }
+    }catch(e){ toast(friendly(e)); return; }
+    app.activeSubject = subject_id; app.screen='returning'; render();
+  },
   thisIsMyLion(){
     const raw = document.getElementById('nameIn').value;
     const chk = L.naming.checkLionName(raw);
@@ -499,6 +514,7 @@ const ui = {
       app.player_id = e.player_id;
       app.session_id = e.session_id;
       const prof = L.entry.familyProfiles(app.store, app.parent_id).find(p=>p.subject_id===app.activeSubject);
+      if (!prof || !prof.avatar){ toast('That lion is not here. Pick one from the list, or make a new one!'); return; }
       app.name = prof.displayName; app.look = {...prof.avatar.look}; app.flag = prof.avatar.country_flag;
       app.pose='stand'; app.facing=1;
       startArrival(e.arrival);
@@ -531,7 +547,7 @@ const ui = {
           return false;
         }catch(e){ app.capBusy=false; render(); return true; }
       };
-      if (reduced){ while(!stepOnce()){} }
+      if (reduced){ let guard = 0; while(!stepOnce() && ++guard < 64){} if (guard >= 64){ app.capBusy=false; render(); } }
       else { const t = setInterval(()=>{ if(stepOnce()) clearInterval(t); }, 1100); }
     }catch(e){ toast(friendly(e)); }
   },
@@ -777,7 +793,16 @@ const ui = {
       render();
     }catch(e){ toast(friendly(e)); }
   },
-  tryLocked(name,status){ toast(status==='COMING_SOON' ? name+' is still being built \u2014 coming soon!' : name+' is locked right now.'); },
+  tryLocked(name,status){
+    // Found by hostile fuzz: a missing name produced 'undefined is locked right
+    // now.' A child must never be shown the word undefined.
+    // Found by hostile fuzz: an arbitrary string was echoed straight back into
+    // the message. Names come from the world, so anything that does not look
+    // like a place name is simply not one.
+    const raw = (typeof name === 'string') ? name.trim() : '';
+    const place = (raw && raw.length <= 40 && /^[\p{L}\p{N} '\u2019-]+$/u.test(raw)) ? raw : 'That place';
+    toast(status==='COMING_SOON' ? place+' is still being built \u2014 coming soon!' : place+' is locked right now.');
+  },
   mapGo(zid,status,name){ if(status==='OPEN'||status==='DISCOVERED'){ ui.goZone(zid); } else ui.tryLocked(name,status); },
   setSquareView(v){ app.squareView=v; render(); },
   startCountry(cc){
@@ -818,16 +843,16 @@ const ui = {
     }catch(e){ toast(friendly(e)); }
   },
   setComm(v){
-    try{ L.parent.setPolicy(app.store, app.parent_id, app.subject_id, { communication:v }); toast('Saved: '+v.replaceAll('_',' ').toLowerCase()); render(); }
-    catch(e){ toast(e.message); }
+    try{ L.parent.setPolicy(app.store, app.parent_id, app.subject_id, { communication:v }); toast('Saved: '+String(v).replaceAll('_',' ').toLowerCase()); render(); }
+    catch(e){ toast(friendly(e)); }
   },
   togglePlay(){
     try{ const p=policy(); L.parent.setPolicy(app.store, app.parent_id, app.subject_id, { play:!p.play }); render(); }
-    catch(e){ toast(e.message); }
+    catch(e){ toast(friendly(e)); }
   },
   endSession(){
     try{ L.session.parentTerminate(app.store, app.parent_id, app.session_id); toast('Session ended. Enforced by the engine, not the screen.'); render(); }
-    catch(e){ toast(e.message); }
+    catch(e){ toast(friendly(e)); }
   },
   restart(){
     try{ app.activeSubject = app.subject_id; ui.enterWorld(); }
@@ -841,6 +866,10 @@ const ui = {
     // CROSS-CHILD ISOLATION AT THE SCREEN: clearing the session is not enough.
     // A sibling sitting down must not see the previous child's name, lion,
     // country flag, chosen friend or open panels.
+    // stop anything still ticking for the previous child: the arrival callback
+    // guards on app.arrival and would otherwise return early FOREVER while the
+    // interval kept running, one live timer per switch.
+    if (arrivalTimer){ clearInterval(arrivalTimer); arrivalTimer = null; }
     Object.assign(app, JSON.parse(JSON.stringify(CHILD_SCOPED_DEFAULTS)));
     app.subject_id=null; app.player_id=null; app.session_id=null; app.activeSubject=null; app.tab='world'; app.screen='opening';
     ['world','lion','parent'].forEach(x=>{ const el=document.getElementById('tab-'+x); if(el) el.setAttribute('aria-selected', String(x==='world')); });

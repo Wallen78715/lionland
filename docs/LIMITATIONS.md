@@ -139,3 +139,17 @@
   preset and policy-value identifiers). Each was corrected against the system's
   real vocabulary rather than by loosening the check — and the new validation
   caught the third one itself.
+- FINDING 12 (client, leak): switchExplorer never cleared the arrival timer. Its
+  callback guards on app.arrival, so after a switch it returned early FOREVER
+  while the interval kept ticking — one live timer per switch, for as long as the
+  tab stayed open. It hid because a leaked timer looks like a slow test rather
+  than a failure. The shared harness now STUBS AND COUNTS timers, so a leak fails
+  a battery instead of hanging the runner.
+- FINDING 13 (client, accessibility): the reduced-motion branch of capFollow ran
+  `while(!stepOnce()){}` — an unbounded synchronous loop that would freeze the
+  tab for exactly the users who asked for less motion. Now guarded.
+- FINDING 14 (client): three guardian handlers used toast(e.message), sending raw
+  engine text to the screen. The hostile sweep surfaced UNKNOWN_SESSION and —
+  worse — INVALID_POLICY_VALUE, an error introduced by MY OWN policy validation
+  two turns earlier. Every handler now routes through friendly(), which learned
+  the session, policy and authorization codes.
