@@ -551,7 +551,7 @@ class Store {
     this.writerId = `writer_${crypto.randomUUID()}`;
     this.driver.acquireLock(this.writerId);
     this.state = { subjects:{}, players:{}, parents:{}, links:{}, sessions:{}, avatars:{},
-                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, worldEvents:[] };
+                   social:{}, missions:{}, progress:{}, reports:{}, safety:{}, objects:{}, collections:{}, worldEvents:[] };
     for (const line of this.driver.init()) this._apply(JSON.parse(line), false);
   }
   emit(type, subject, actor, payload, version = 1) { // §047 canonical events
@@ -589,7 +589,8 @@ const REDUCERS = {
   REPORT_FILED:    (s,e)=>{ s.reports[e.payload.report_id]=e.payload; },
   CAPTAIN_INTERACTION:(s,e)=>{ /* evidence only (§048) — minimized payload */ },
   COMM_EVENT:      (s,e)=>{ /* evidence only — intent id + decision, no dossier (§075) */ },
-  OBJECT_EVENT:    (s,e)=>{ s.objects[e.payload.key]={state:e.payload.state, at:e.timestamp}; }
+  OBJECT_EVENT:    (s,e)=>{ s.objects[e.payload.key]={state:e.payload.state, at:e.timestamp}; },
+  COLLECTION_EVENT:(s,e)=>{ (s.collections[e.payload.player_id]=s.collections[e.payload.player_id]||{})[e.payload.lion_id]={state:e.payload.state, at:e.timestamp}; }
 };
 
 module.exports = { Store };
@@ -1162,7 +1163,7 @@ __m["src/core/captain-memory.js"] = function(module, exports, require){
 // progress only, expires with its sources. No behavioral profiling.
 'use strict';
 const { MISSIONS } = require('./mission');
-const CLASSES = ['PLACES_DISCOVERED','MISSIONS_COMPLETED','BADGES_EARNED']; // closed list — no mystery classes
+const CLASSES = ['PLACES_DISCOVERED','MISSIONS_COMPLETED','BADGES_EARNED','LIONS_DISCOVERED']; // closed list — no mystery classes
 function captainMemory(store, session_id){
   const ses = store.state.sessions[session_id];
   if (!ses || ses.state!=='ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
@@ -1171,11 +1172,13 @@ function captainMemory(store, session_id){
     .filter(([k,v]) => k.startsWith(ses.player_id+':') && v.status==='COMPLETED')
     .map(([k]) => k.split(':')[1]);
   const prog = store.state.progress[ses.player_id] || { badges:[] };
-  return { classes: CLASSES, PLACES_DISCOVERED: visited, MISSIONS_COMPLETED: completed, BADGES_EARNED: prog.badges,
+  const lions = Object.entries(store.state.collections[ses.player_id]||{}).filter(([,v])=>v.state==='DISCOVERED').map(([k])=>k);
+  return { classes: CLASSES, PLACES_DISCOVERED: visited, MISSIONS_COMPLETED: completed, BADGES_EARNED: prog.badges, LIONS_DISCOVERED: lions,
            derivation:'DERIVED from session zone_history + mission/progress state; expires with those sources (§040)' };
 }
 function memoryLine(store, session_id){
   const m = captainMemory(store, session_id);
+  if (m.LIONS_DISCOVERED.includes('col_lumen')) return 'Lumen the Star Lion still hums about the day you found it!';
   if (m.MISSIONS_COMPLETED.includes('msn_first_adventure')) return 'You repaired the Star Bridge — I still see it shining!';
   const explored = m.MISSIONS_COMPLETED.filter(x=>x.startsWith('msn_explorer_')).length;
   if (explored >= 2) return `You have discovered ${explored} countries already, little explorer!`;
@@ -1238,7 +1241,7 @@ __m["src/core/movement.js"] = function(module, exports, require){
 const SPOTS = {
   zon_lion_gate:      ['spot_arrival','spot_gate'],
   zon_captain_square: ['spot_fountain','spot_captain','spot_cafe_door','spot_mountain_path','spot_globe_portal','spot_stage_steps','spot_telescope'],
-  zon_math_mountain:  ['spot_trailhead','spot_bridge'],
+  zon_math_mountain:  ['spot_trailhead','spot_bridge','spot_summit'],
   zon_lion_cafe:      ['spot_door','spot_table','spot_drum'],
   zon_world_explorer: ['spot_globe']
 };
@@ -1433,6 +1436,157 @@ function enterLionLand(store, parent_id, subject_id){
 module.exports = { playerOf, familyProfiles, returningSummary, enterLionLand };
 
 };
+__m["src/core/collection.js"] = function(module, exports, require){
+// LL-F-002C §1/§2 — LION COLLECTION ENGINE. The player's avatar and collectible
+// lions are different concepts: MY LION is a body; a DISCOVERED LION is a friend
+// in the collection. Grants happen only here. No gambling mechanics exist.
+'use strict';
+const LIONS = {
+  col_lumen: {
+    lion_id:'col_lumen', archetype:'STAR_LION', asset:'dev_svg_lumen',
+    origin:'Born where the Star Bridge touches the sky', discovery_class:'HIDDEN_WORLD',
+    story:'Lumen only appears to explorers who repair what is broken. It hums old counting songs.',
+    learning_association:'MATHEMATICS', abilities:['GLOW','COUNT_ALONG'],
+    unlock_conditions:{ mission:'msn_first_adventure' },
+    provenance:'builder_canon_proposal', version:1, availability:'DISCOVERABLE',
+    interaction_capabilities:['GREET','PLAY']
+  },
+  col_coral: {
+    lion_id:'col_coral', archetype:'HARBOR_LION', asset:'dev_svg_coral',
+    origin:'Sleeps under the tall ships of Adventure Harbor', discovery_class:'HIDDEN_WORLD',
+    story:'Sailors say Coral collects lost buttons and true stories.',
+    learning_association:'GEOGRAPHY', abilities:['SPLASH'],
+    unlock_conditions:{ zone_open:'zon_adventure_harbor' },
+    provenance:'builder_canon_proposal', version:1, availability:'LOCKED',
+    interaction_capabilities:['GREET']
+  },
+  col_boreas: {
+    lion_id:'col_boreas', archetype:'POLAR_LION', asset:'dev_svg_boreas',
+    origin:'Somewhere past the northern mist', discovery_class:'HORIZON',
+    story:'???', learning_association:null, abilities:[],
+    unlock_conditions:{ concept:'con_polar_world' },
+    provenance:'builder_canon_proposal', version:1, availability:'CONCEPT_ONLY',
+    interaction_capabilities:[]
+  }
+};
+function liondex(store, player_id){
+  const owned = store.state.collections[player_id] ?? {};
+  return Object.values(LIONS).map(l => {
+    const st = owned[l.lion_id]?.state ?? 'UNDISCOVERED';
+    if (st === 'DISCOVERED') return { lion_id:l.lion_id, state:'DISCOVERED', name:displayName(l.lion_id),
+      archetype:l.archetype, story:l.story, origin:l.origin, abilities:l.abilities,
+      learning_association:l.learning_association, discovered_at: owned[l.lion_id].at };
+    // undiscovered: silhouette — no story, no fabricated location, honest availability
+    return { lion_id:l.lion_id, state:'UNDISCOVERED', silhouette:true,
+      availability:l.availability, hint: l.availability==='DISCOVERABLE' ? 'Something is waiting in Lion Land...' :
+        l.availability==='LOCKED' ? 'A place must open first.' : 'Just a story for now.' };
+  });
+}
+function displayName(lion_id){ return { col_lumen:'Lumen', col_coral:'Coral', col_boreas:'Boreas' }[lion_id] ?? lion_id; }
+function grantDiscovery(store, session_id, lion_id){ // called ONLY by the discovery engine
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state!=='ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
+  const lion = LIONS[lion_id];
+  if (!lion) throw new Error('UNKNOWN_COLLECTIBLE');
+  if (lion.availability !== 'DISCOVERABLE') throw new Error('NOT_DISCOVERABLE');
+  const owned = store.state.collections[ses.player_id] ?? {};
+  if (owned[lion_id]?.state === 'DISCOVERED') return { lion_id, already:true }; // idempotent
+  store.emit('COLLECTION_EVENT', lion_id, ses.player_id, { player_id: ses.player_id, lion_id, state:'DISCOVERED' });
+  return { lion_id, already:false, name: displayName(lion_id) };
+}
+function discovered(store, player_id, lion_id){ return (store.state.collections[player_id]??{})[lion_id]?.state === 'DISCOVERED'; }
+module.exports = { LIONS, liondex, grantDiscovery, discovered, displayName };
+
+};
+__m["src/core/discovery.js"] = function(module, exports, require){
+// LL-F-002C §4 — DISCOVERY ENGINE. Opportunity → eligibility → interaction →
+// challenge → authoritative result → collection transition → world event →
+// Captain response. Animation grants nothing; client state grants nothing.
+'use strict';
+const collection = require('./collection');
+const { position } = require('./movement');
+
+const OPPORTUNITIES = {
+  disc_lumen: {
+    opportunity_id:'disc_lumen', lion_id:'col_lumen',
+    zone_id:'zon_math_mountain', spot:'spot_summit',
+    eligibility: (store, ses) => {
+      const m = store.state.missions[`${ses.player_id}:msn_first_adventure`];
+      return m?.status === 'COMPLETED'; // the bridge must shine first
+    },
+    clue: 'Strange... ever since you repaired the Star Bridge, something has been glittering near the summit. Shall we look?',
+    encounter: 'A small lion made of starlight peeks out! It hums: "2... 4... 6..." and waits for you.',
+    challenge: { kind:'PATTERN', prompt:'What number comes next? 2, 4, 6, ...', answer: 8, wrong:'The little lion tilts its head. Try counting by twos!' },
+    captain_reaction: 'LUMEN! I have not seen a Star Lion since I was a cub! It likes you.'
+  }
+};
+function activeClue(store, session_id){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state!=='ACTIVE') return null;
+  for (const op of Object.values(OPPORTUNITIES)){
+    if (collection.discovered(store, ses.player_id, op.lion_id)) continue;
+    if (op.eligibility(store, ses)) return { opportunity_id:op.opportunity_id, clue:op.clue, zone_id:op.zone_id };
+  }
+  return null;
+}
+function encounter(store, session_id, opportunity_id){
+  const { op, ses } = ctx(store, session_id, opportunity_id);
+  return { encounter: op.encounter, challenge: { kind:op.challenge.kind, prompt:op.challenge.prompt } }; // answer never leaves the engine
+}
+function attempt(store, session_id, opportunity_id, value){
+  const { op } = ctx(store, session_id, opportunity_id);
+  if (value !== op.challenge.answer) return { correct:false, feedback:op.challenge.wrong }; // no grant, no state change
+  const grant = collection.grantDiscovery(store, session_id, op.lion_id); // authority lives in the collection engine
+  return { correct:true, grant, captain_reaction: op.captain_reaction,
+    world_response:{ animation:'starlion_appears', sound:'gentle_chimes' } };
+}
+function ctx(store, session_id, opportunity_id){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state!=='ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
+  const op = OPPORTUNITIES[opportunity_id];
+  if (!op) throw new Error('UNKNOWN_OPPORTUNITY');
+  if (ses.zone_id !== op.zone_id) throw new Error('NOT_AT_DISCOVERY_SITE');
+  if (position(store, session_id) !== op.spot) throw new Error('TOO_FAR_AWAY: walk closer first');
+  if (!op.eligibility(store, ses)) throw new Error('NOT_ELIGIBLE_YET');
+  return { op, ses };
+}
+module.exports = { OPPORTUNITIES, activeClue, encounter, attempt };
+
+};
+__m["src/core/reality-bridge.js"] = function(module, exports, require){
+// LL-F-002C §5-§8 — REALITY BRIDGE. Architecture for future mobile/AR/VR,
+// with every external capability honestly OFF today. VR is a presentation
+// adapter over the SAME authority; it never becomes a second authority system.
+'use strict';
+const CAPABILITIES = {
+  AR_ADAPTER:          { status:'DEFERRED',         reason:'No AR runtime in this programme. Interface reserved.' },
+  VR_ADAPTER:          { status:'DEFERRED',         reason:'Presentation adapter only; same world authority, same missions, same parent policy.' },
+  LOCATION_CAPABILITY: { status:'OFF',              reason:'Never requested in this programme. See SAFE_ZONE_POLICY.' },
+  CAMERA_CAPABILITY:   { status:'OFF',              reason:'Never requested in this programme.' },
+  REAL_MULTIPLAYER:    { status:'BLOCKED_EXTERNAL', reason:'Requires production identity, moderation and infrastructure.' }
+};
+const SAFE_ZONE_POLICY = Object.freeze({
+  absolute_invariant: 'ONE CHILD MUST NEVER RECEIVE ANOTHER CHILD\u2019S PRECISE LIVE LOCATION.',
+  forbidden_exposure: ['home','school','routine','precise_movement_history','parent_location','public_child_location_map'],
+  future_requirements: ['purpose_bound','parent_governed','minimum_necessary','retention_limited','fail_safe']
+});
+function capability(name){
+  const c = CAPABILITIES[name];
+  if (!c) throw new Error('UNKNOWN_CAPABILITY');
+  return { name, ...c };
+}
+function requireCapability(name){
+  const c = capability(name);
+  if (c.status !== 'ON') throw new Error(`CAPABILITY_${c.status}: ${name}`);
+  return c;
+}
+// synthetic expedition harness for the future AR loop — coordinates are EXPLICITLY synthetic
+function syntheticExpedition(){
+  return { context:'SYNTHETIC_TEST_ONLY', coordinates:{ synthetic:true, x:0, y:0, note:'Not real GPS. LOCATION_CAPABILITY is OFF.' } };
+}
+module.exports = { CAPABILITIES, SAFE_ZONE_POLICY, capability, requireCapability, syntheticExpedition };
+
+};
 
 globalThis.LionLand = {
   Store: __require('.', './src/core/store.js').Store,
@@ -1459,6 +1613,9 @@ globalThis.LionLand = {
   naming: __require('.', './src/core/naming.js'),
   wardrobe: __require('.', './src/core/wardrobe.js'),
   entry: __require('.', './src/core/entry.js'),
+  collection: __require('.', './src/core/collection.js'),
+  discovery: __require('.', './src/core/discovery.js'),
+  realityBridge: __require('.', './src/core/reality-bridge.js'),
   policy: {
     agebands: __require('.', './src/policy/agebands.js'),
     communication: __require('.', './src/policy/communication.js'),

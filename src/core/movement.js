@@ -4,7 +4,7 @@
 const SPOTS = {
   zon_lion_gate:      ['spot_arrival','spot_gate'],
   zon_captain_square: ['spot_fountain','spot_captain','spot_cafe_door','spot_mountain_path','spot_globe_portal','spot_stage_steps','spot_telescope'],
-  zon_math_mountain:  ['spot_trailhead','spot_bridge'],
+  zon_math_mountain:  ['spot_trailhead','spot_bridge','spot_summit'],
   zon_lion_cafe:      ['spot_door','spot_table','spot_drum'],
   zon_world_explorer: ['spot_globe']
 };
