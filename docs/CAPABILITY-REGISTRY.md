@@ -1,0 +1,46 @@
+# WAVE 38/44 — CAPABILITY REGISTRY & COMPLETION MATRIX (LL-METAVERSE-001)
+Every capability ends in exactly one status. No "later" bucket.
+
+## IMPLEMENTED_AND_BUILDER_VERIFIED
+spatial movement (walk/run/stop + BFS routing) · canonical interaction spine
+(closed verb registry, uniform refusals, child-safe lines) · INSPECT on every
+registered object · expression (8 emotes, sit/stand; enum-only) · interactive
+object universe (18 interactive, censused) · Captain presence, knowledge
+boundaries, journeys, daily rhythm · companion ecology (Lumen, Coral;
+config-driven, no name-hardcoded authority) · collection & discovery ·
+adventure engine + The Secret of the Starlight · travel + The Wavesong ·
+expedition + The Island of Whispers · Health Garden (care-driven growth) ·
+world time/weather/ambient (cosmetic, non-authoritative — proven) · social
+presence with explicit participant classes · governed communication pipeline ·
+Language Bridge (6 presets x 6 languages + explicit failure state) ·
+friendship states incl. block/revoke · co-op engine + The Lion Café Band ·
+synthetic shared-world harness (2/3/8) · world events (anti-FOMO lantern) ·
+inventory (badge-derived ownership) · Creator Workshop (closed vocabulary) ·
+parent authority (play/social/communication tiers, mid-session biting,
+guardian-scoped) · persistence/replay/restart semantics · multi-child isolation
+(4 children, 2 guardians) · event-log hostility handling.
+
+## IMPLEMENTED_WITH_LIMITATION
+- Rendering is 2D SVG in one HTML page; there is no 3D engine. Spatial feel is
+  node/path + scene composition, never described as an open world.
+- Locomotion is spot-to-spot along a navigation graph, not free-roam physics.
+- Synthetic participants are deterministic scripted world characters, not AI.
+- Audio: hooks and labels only; no assets ship (AUDIO-CONTRACT.md).
+- Accessibility: structural + behavioural coverage proven at the engine and
+  reduced-motion level; no assistive-technology lab testing has been done.
+
+## BLOCKED_EXTERNAL
+REAL_MULTIPLAYER · PRODUCTION_3D_CAPTAIN_ASSET (F-001) · PRODUCTION_AUTH ·
+REAL_CHILD_ACCOUNTS · REAL_CHILD_DATA · production voice assets.
+
+## DEFERRED_BY_ARCHITECTURE
+AR · VR · GPS (OFF) · CAMERA (OFF) · REAL_MONEY (OFF) · cross-system federation
+(CyberKidz/HealthKidz/Captain TV/Hollywood Zero/Cinematic Mind/Whitebox).
+
+## REJECTED (deliberately never built)
+unrestricted child free text · global child search · follower/friend counts ·
+popularity or beauty ranking · streaks and FOMO windows · loot boxes and
+randomized paid acquisition · behavioural dossiers · location sharing.
+
+## NOT_APPLICABLE
+server infrastructure, CDN, analytics pipelines — no backend exists in this build.
