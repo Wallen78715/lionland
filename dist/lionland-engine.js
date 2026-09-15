@@ -1034,6 +1034,152 @@ function sendPreset(store, session_id, presetId, to_synthetic_id) {
 module.exports = { enterCafe, sendPreset, SYNTHETIC_GUESTS };
 
 };
+__m["world/world-space.json"] = function(module){ module.exports = {
+ "version": "1.0.0",
+ "note": "§008 canonical spatial model. Availability truth per §009: OPEN/LOCKED/COMING_SOON/CONCEPT_ONLY/BLOCKED_EXTERNAL from zone+space state; DISCOVERED is per-player.",
+ "regions": [
+  {"region_id":"reg_heartlands","name":"The Heartlands","environment":"golden meadows and warm dusk sky"},
+  {"region_id":"reg_learning_peaks","name":"Learning Peaks","environment":"mountains, observatories and bridges"},
+  {"region_id":"reg_harbor_coast","name":"Harbor Coast","environment":"sea, ships and salt wind"},
+  {"region_id":"reg_far_horizon","name":"The Far Horizon","environment":"lands beyond the mist"}
+ ],
+ "places": [
+  {"zone_id":"zon_lion_gate","region":"reg_heartlands","coords":[50,88],"landmark":"the great golden arch"},
+  {"zone_id":"zon_captain_square","region":"reg_heartlands","coords":[50,62],"landmark":"the lion fountain"},
+  {"zone_id":"zon_lion_cafe","region":"reg_heartlands","coords":[34,54],"landmark":"the round red roof"},
+  {"zone_id":"zon_mission_hq","region":"reg_heartlands","coords":[66,54],"landmark":"the mission tower"},
+  {"zone_id":"zon_captain_stage","region":"reg_heartlands","coords":[50,44],"landmark":"the starlight stage"},
+  {"zone_id":"zon_math_mountain","region":"reg_learning_peaks","coords":[22,26],"landmark":"the star bridge"},
+  {"zone_id":"zon_science_lab","region":"reg_learning_peaks","coords":[38,18],"landmark":"the glass dome"},
+  {"zone_id":"zon_knowledge_tower","region":"reg_learning_peaks","coords":[54,12],"landmark":"the spiral library"},
+  {"zone_id":"zon_history_hall","region":"reg_learning_peaks","coords":[70,18],"landmark":"the stone doors"},
+  {"zone_id":"zon_world_explorer","region":"reg_harbor_coast","coords":[82,40],"landmark":"the great globe"},
+  {"zone_id":"zon_adventure_harbor","region":"reg_harbor_coast","coords":[86,58],"landmark":"the tall ships"},
+  {"zone_id":"zon_health_garden","region":"reg_heartlands","coords":[24,70],"landmark":"the orchard rings"},
+  {"zone_id":"zon_movement_arena","region":"reg_heartlands","coords":[76,70],"landmark":"the running rings"},
+  {"zone_id":"zon_creator_workshop","region":"reg_learning_peaks","coords":[10,40],"landmark":"the paint chimneys"}
+ ],
+ "paths": [
+  ["zon_lion_gate","zon_captain_square"],
+  ["zon_captain_square","zon_lion_cafe"],
+  ["zon_captain_square","zon_mission_hq"],
+  ["zon_captain_square","zon_captain_stage"],
+  ["zon_captain_square","zon_math_mountain"],
+  ["zon_captain_square","zon_world_explorer"],
+  ["zon_captain_square","zon_health_garden"],
+  ["zon_captain_square","zon_movement_arena"],
+  ["zon_math_mountain","zon_science_lab"],
+  ["zon_science_lab","zon_knowledge_tower"],
+  ["zon_knowledge_tower","zon_history_hall"],
+  ["zon_math_mountain","zon_creator_workshop"],
+  ["zon_world_explorer","zon_adventure_harbor"]
+ ],
+ "horizon_concepts": [
+  {"concept_id":"con_lost_island","name":"The Lost Island","region":"reg_far_horizon","state":"CONCEPT_ONLY","tease":"Sailors at the harbor talk about a light beyond the mist..."},
+  {"concept_id":"con_sky_station","name":"The Sky Station","region":"reg_far_horizon","state":"CONCEPT_ONLY","tease":"On clear nights, something twinkles above Knowledge Tower."},
+  {"concept_id":"con_polar_world","name":"The Polar World","region":"reg_far_horizon","state":"CONCEPT_ONLY","tease":"Cold winds sometimes reach the harbor from the north."}
+ ]
+}; };
+__m["src/core/worldspace.js"] = function(module, exports, require){
+// §008/§009 — spatial world model: regions, adjacency, landmarks, per-player
+// discovery. Availability truth composed from zone state + player history.
+'use strict';
+const SPACE = require('../../world/world-space.json');
+const { zone } = require('./worldgraph');
+
+function adjacency(){
+  const adj = {};
+  for (const [a,b] of SPACE.paths){ (adj[a]=adj[a]||[]).push(b); (adj[b]=adj[b]||[]).push(a); }
+  return adj;
+}
+function place(zone_id){ return SPACE.places.find(p=>p.zone_id===zone_id) ?? null; }
+function neighbors(zone_id){ return adjacency()[zone_id] ?? []; }
+// §009 truthful composite status for a player's map
+function spatialMap(store, session_id){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state!=='ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
+  const visited = new Set(ses.zone_history || []);
+  const subj = store.state.subjects[ses.subject_id];
+  const placesOut = SPACE.places.map(p => {
+    const z = zone(p.zone_id);
+    let status;
+    if (z.state !== 'OPEN') status = z.state;                       // COMING_SOON honest
+    else if (visited.has(p.zone_id)) status = 'DISCOVERED';
+    else if (!z.age_bands.includes(subj.band) && subj.band!=='UNKNOWN') status = 'LOCKED';
+    else status = 'OPEN';
+    return { zone_id:p.zone_id, name:z.name, region:p.region, coords:p.coords,
+             landmark:p.landmark, status, here: ses.zone_id===p.zone_id };
+  });
+  return { regions: SPACE.regions, places: placesOut, paths: SPACE.paths,
+           horizon: SPACE.horizon_concepts.map(c=>({ ...c })) }; // CONCEPT_ONLY stays labeled
+}
+module.exports = { spatialMap, neighbors, place, SPACE };
+
+};
+__m["src/core/captain-asset.js"] = function(module, exports, require){
+// §004 — CAPTAIN_ASSET_ADAPTER. The approved Captain asset can replace the
+// development representation without touching world logic. Truth is explicit.
+'use strict';
+const REGISTRY = {
+  captain_portrait: { kind:'svg_dev', source:'builder_dev_art', approved:false,
+    truth:'DEVELOPMENT REPRESENTATION — NOT the approved Captain Commander asset (F-001)' },
+  captain_walk:     { kind:'none', source:null, approved:false, truth:'BLOCKED_EXTERNAL — approved animation asset not delivered' },
+  captain_voice:    { kind:'none', source:null, approved:false, truth:'BLOCKED_EXTERNAL — no approved voice asset' }
+};
+function captainAsset(slot){
+  const a = REGISTRY[slot];
+  if (!a) throw new Error('UNKNOWN_ASSET_SLOT');
+  return { slot, ...a };
+}
+function assetTruthReport(){ return Object.entries(REGISTRY).map(([slot,a])=>({ slot, ...a })); }
+module.exports = { captainAsset, assetTruthReport };
+
+};
+__m["src/core/arrival.js"] = function(module, exports, require){
+// §005/§006 — the Arrival: a governed sequence state machine. First visit and
+// returning visit differ. An honest development rendition drives the UI.
+'use strict';
+const FIRST = ['ATMOSPHERE','WORLD_APPEARS','IDENTITY','YOUR_LION_ARRIVES','GATE_REVEALED','CAPTAIN_WELCOME','GATES_OPEN','SQUARE_REVEALED'];
+const RETURNING = ['ATMOSPHERE','GATE_REVEALED','CAPTAIN_WELCOME_BACK','GATES_OPEN','SQUARE_REVEALED'];
+function arrivalSequence(store, subject_id){
+  const anyEnded = Object.values(store.state.sessions).some(s => s.subject_id===subject_id && s.state!=='ACTIVE');
+  const anyPrior = Object.values(store.state.sessions).filter(s => s.subject_id===subject_id).length > 1;
+  const returning = anyEnded || anyPrior;
+  return { kind: returning ? 'RETURNING' : 'FIRST_VISIT', steps: returning ? [...RETURNING] : [...FIRST],
+           rendition: 'HONEST_DEV — staged 2D scenes; no approved cinematic assets are claimed (§005)' };
+}
+module.exports = { arrivalSequence, FIRST, RETURNING };
+
+};
+__m["src/core/captain-memory.js"] = function(module, exports, require){
+// §040 — Captain world memory: explicit classes, derived from governed world
+// progress only, expires with its sources. No behavioral profiling.
+'use strict';
+const { MISSIONS } = require('./mission');
+const CLASSES = ['PLACES_DISCOVERED','MISSIONS_COMPLETED','BADGES_EARNED']; // closed list — no mystery classes
+function captainMemory(store, session_id){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state!=='ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
+  const visited = [...new Set(ses.zone_history||[])];
+  const completed = Object.entries(store.state.missions)
+    .filter(([k,v]) => k.startsWith(ses.player_id+':') && v.status==='COMPLETED')
+    .map(([k]) => k.split(':')[1]);
+  const prog = store.state.progress[ses.player_id] || { badges:[] };
+  return { classes: CLASSES, PLACES_DISCOVERED: visited, MISSIONS_COMPLETED: completed, BADGES_EARNED: prog.badges,
+           derivation:'DERIVED from session zone_history + mission/progress state; expires with those sources (§040)' };
+}
+function memoryLine(store, session_id){
+  const m = captainMemory(store, session_id);
+  if (m.MISSIONS_COMPLETED.includes('msn_first_adventure')) return 'You repaired the Star Bridge — I still see it shining!';
+  const explored = m.MISSIONS_COMPLETED.filter(x=>x.startsWith('msn_explorer_')).length;
+  if (explored >= 2) return `You have discovered ${explored} countries already, little explorer!`;
+  if (explored === 1) return 'You found your first country on the great globe!';
+  if (m.PLACES_DISCOVERED.length > 2) return 'You are getting to know Lion Land so well!';
+  return null; // nothing to remember yet — silence is honest
+}
+module.exports = { captainMemory, memoryLine, CLASSES };
+
+};
 
 globalThis.LionLand = {
   Store: __require('.', './src/core/store.js').Store,
@@ -1050,6 +1196,10 @@ globalThis.LionLand = {
   cafe: __require('.', './src/core/cafe.js'),
   education: __require('.', './src/core/education.js'),
   recommend: __require('.', './src/core/recommend.js'),
+  worldspace: __require('.', './src/core/worldspace.js'),
+  captainAsset: __require('.', './src/core/captain-asset.js'),
+  arrival: __require('.', './src/core/arrival.js'),
+  captainMemory: __require('.', './src/core/captain-memory.js'),
   policy: {
     agebands: __require('.', './src/policy/agebands.js'),
     communication: __require('.', './src/policy/communication.js'),
