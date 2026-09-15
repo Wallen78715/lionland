@@ -3,6 +3,7 @@
    refusal shown is the engine refusing. LOCAL DEMO RUNTIME: single player,
    synthetic guests, placeholder art (F-001). */
 const L = globalThis.LionLand;
+globalThis.LionLandRecommend = L.recommend;
 const FURS  = { golden:'#E8A83C', sand:'#D9B98A', copper:'#C46A3A', snow:'#EDE7DA', night:'#5A6B7A' };
 const MANES = { classic:'#8A5222', wild:'#6E3D18', braided:'#A2632C', short:'#8A5222', star:'#4E3A6B' };
 const FLAGEMOJI = { SE:'🇸🇪', US:'🇺🇸', FR:'🇫🇷', EG:'🇪🇬', JP:'🇯🇵', BR:'🇧🇷', IN:'🇮🇳', KE:'🇰🇪', DE:'🇩🇪', MX:'🇲🇽' };
@@ -106,6 +107,14 @@ function scene(kind){
     <path d="M240 190 L330 84 L420 190 Z" fill="#43535F"/>
     <g fill="#FFC94D"><path d="M164 118 l4 10 h10 l-8 7 3 10 -9 -6 -9 6 3 -10 -8 -7 h10 Z"/><path d="M300 132 l3 8 h9 l-7 6 3 9 -8 -5 -8 5 3 -9 -7 -6 h9 Z"/></g>
     <ellipse cx="215" cy="186" rx="210" ry="18" fill="#6E8F6B"/></svg>`;
+  if(kind==='explorer') return `<svg viewBox="0 0 430 190">${stars}
+    <circle cx="215" cy="210" r="130" fill="#2C5568"/>
+    <path d="M150 120 q20 -28 55 -20 q30 -22 60 -2 q28 -6 40 18 l-8 16 q-70 -22 -140 0 Z" fill="#7BC96F"/>
+    <path d="M120 158 q30 -14 60 -6 q40 -12 90 4 l-6 14 q-70 -16 -138 2 Z" fill="#E8A83C"/>
+    <circle cx="340" cy="52" r="16" fill="#FFF3D6"/>
+    <path d="M60 60 l10 6 -10 6 -3 -6 Z" fill="#FFF3D6"/>
+    <text x="215" y="52" text-anchor="middle" font-size="15" font-weight="800" fill="#FFF3D6" font-family="inherit">WORLD EXPLORER</text>
+    <ellipse cx="215" cy="186" rx="212" ry="14" fill="#6E8F6B"/></svg>`;
   if(kind==='cafe') return `<svg viewBox="0 0 430 190">${stars}
     <rect x="90" y="66" width="250" height="112" rx="16" fill="#C46A3A"/>
     <path d="M78 72 l137 -44 l137 44 Z" fill="#8A5222"/>
@@ -154,11 +163,12 @@ const ui = {
   goZone(zid){
     try{
       const z = L.world.enterZone(app.store, app.session_id, zid);
-      app.screen = zid==='zon_captain_square'?'square': zid==='zon_math_mountain'?'mountain': zid==='zon_lion_cafe'?'cafe':'square';
+      app.screen = zid==='zon_captain_square'?'square': zid==='zon_math_mountain'?'mountain': zid==='zon_world_explorer'?'explorer': zid==='zon_lion_cafe'?'cafe':'square';
       if(zid==='zon_math_mountain'){
         const m = L.mission.startMission(app.store, app.session_id, 'msn_first_adventure');
         app.missionBrief = m.already? null : m.brief; app.missionDone = !!m.already;
       }
+      if(zid==='zon_world_explorer'){ app.expIdx = app.expIdx||0; app.expState='pick'; }
       if(zid==='zon_lion_cafe'){ app.cafeGuest=null; app.lastBubble=null; }
       render();
     }catch(e){ toast(friendly(e)); }
@@ -171,6 +181,21 @@ const ui = {
       else toast(r.feedback);
     }catch(e){ toast(friendly(e)); }
   },
+  startCountry(cc){
+    try{
+      const m = L.mission.startMission(app.store, app.session_id, 'msn_explorer_'+cc);
+      if(m.already){ toast('You already explored this country!'); return; }
+      app.expCC = cc; app.expBrief = m.brief; app.expState='question'; render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  answerContinent(c){
+    try{
+      const r = L.mission.answer(app.store, app.session_id, 'msn_explorer_'+app.expCC, c);
+      if(r.correct){ app.expState='done'; render(); }
+      else toast(r.feedback);
+    }catch(e){ toast(friendly(e)); }
+  },
+  moreExplore(){ app.expState='pick'; render(); },
   pickGuest(id){ app.cafeGuest=id; app.lastBubble=null; render(); },
   say(presetId){
     if(!app.cafeGuest){ toast('Tap a friend first!'); return; }
@@ -213,7 +238,7 @@ function render(){
   if(app.tab==='lion'){ el.innerHTML = viewLion(); return; }
   if(!app.subject_id || app.screen==='welcome'){ el.innerHTML = viewWelcome(); return; }
   if(sessionState()!=='ACTIVE'){ el.innerHTML = viewPaused(); return; }
-  el.innerHTML = ({gate:viewGate, square:viewSquare, mountain:viewMountain, cafe:viewCafe})[app.screen]();
+  el.innerHTML = ({gate:viewGate, square:viewSquare, mountain:viewMountain, explorer:viewExplorer, cafe:viewCafe})[app.screen]();
 }
 
 function captainSays(text){
@@ -270,11 +295,16 @@ function viewSquare(){
     return `<button class="zone ${open?'available':'blocked'}" onclick="${go || `ui.tryLocked('${esc(z.name)}','${z.status}')`}">
       <span class="zname">${esc(z.name)}</span><span class="zstat">${label}</span></button>`;
   }).join('');
-  const gd = L.captain.interact(app.store, app.session_id, 'GUIDANCE');
   const p = progress();
+  let recLine = 'Math Mountain has a star puzzle waiting for you!';
+  try{
+    const rec = globalThis.LionLandRecommend ? LionLandRecommend.recommendNext(app.store, app.session_id) : null;
+    if(rec && rec.domain==='GEOGRAPHY') recLine = 'How about World Explorer next? New countries are waiting!';
+    else if(rec && rec.domain==='MATHEMATICS') recLine = 'Math Mountain has a star puzzle waiting for you!';
+  }catch(e){}
   return `<div class="stage">${scene('square')}</div>
   <h1>Captain Square</h1>
-  ${captainSays(app.missionDone? 'What a day! The café is a lovely place to celebrate.' : 'Math Mountain has a star puzzle waiting for you!')}
+  ${captainSays(app.missionDone && app.screen!=='explorer' ? recLine : recLine)}
   <div class="panel">
     <h2>Where to next?</h2>
     <div class="mapgrid">${zones}</div>
@@ -305,6 +335,49 @@ function viewMountain(){
   <div class="panel">
     <h2>Your answer</h2>
     <div class="row">${answers.map(a=>`<button onclick="ui.answer(${a})">${a}</button>`).join('')}</div>
+    <div class="row"><button class="quiet" onclick="ui.goZone('zon_captain_square')">Back to Square</button><button class="paw" onclick="ui.paw()">🐾 Help</button></div>
+  </div>`;
+}
+function viewExplorer(){
+  const cat = (function(){ try { return app.store; } catch(e){ return null; } })();
+  const COUNTRIES = [
+    {id:'JP',flag:'🇯🇵',name:'Japan'},{id:'KE',flag:'🇰🇪',name:'Kenya'},{id:'BR',flag:'🇧🇷',name:'Brazil'},
+    {id:'SE',flag:'🇸🇪',name:'Sweden'},{id:'EG',flag:'🇪🇬',name:'Egypt'},{id:'MX',flag:'🇲🇽',name:'Mexico'}];
+  const CONTINENTS = ['Africa','Asia','Europe','North America','South America','Oceania'];
+  const doneSet = new Set(Object.entries(app.store.state.missions)
+    .filter(([k,v])=>k.startsWith(app.player_id+':') && v.status==='COMPLETED' && k.includes('msn_explorer_'))
+    .map(([k])=>k.split('msn_explorer_')[1]));
+  if(app.expState==='question'){
+    return `<div class="stage">${scene('explorer')}</div>
+    <h1>World Explorer</h1>
+    ${captainSays(app.expBrief)}
+    <div class="panel">
+      <h2>Which continent?</h2>
+      <div class="row">${CONTINENTS.map(c=>`<button class="chip" onclick="ui.answerContinent('${c}')">${c}</button>`).join('')}</div>
+      <div class="row"><button class="quiet" onclick="ui.moreExplore()">Pick another country</button></div>
+    </div>`;
+  }
+  if(app.expState==='done'){
+    const p = progress();
+    return `<div class="stage">${scene('explorer')}</div>
+    <h1>World Explorer</h1>
+    <div class="panel pop">
+      <h2>You found it! 🌍</h2>
+      <div class="stars">⭐</div>
+      <p class="soft">${doneSet.size} of ${COUNTRIES.length} countries explored · ${p.stars} stars total</p>
+      ${captainSays('Wonderful exploring! Every country has new friends and new words.')}
+      <div class="row"><button class="grow" onclick="ui.moreExplore()">Explore another country</button>
+      <button class="quiet" onclick="ui.goZone('zon_captain_square')">Back to Square</button></div>
+    </div>`;
+  }
+  return `<div class="stage">${scene('explorer')}</div>
+  <h1>World Explorer</h1>
+  ${captainSays('Pick a country and I will introduce you! Can you find its continent?')}
+  <div class="panel">
+    <h2>Choose a country</h2>
+    <div class="mapgrid">${COUNTRIES.map(c=>`<button class="zone ${doneSet.has(c.id)?'blocked':'available'}" onclick="ui.startCountry('${c.id}')">
+      <span class="zname">${c.flag} ${c.name}</span><span class="zstat">${doneSet.has(c.id)?'Explored ⭐':'New!'}</span></button>`).join('')}</div>
+    <p class="soft" style="margin-top:8px">Facts written by the builder — not yet checked by outside teachers.</p>
     <div class="row"><button class="quiet" onclick="ui.goZone('zon_captain_square')">Back to Square</button><button class="paw" onclick="ui.paw()">🐾 Help</button></div>
   </div>`;
 }

@@ -28,24 +28,442 @@ function __require(from, req){
   return mod.exports;
 }
 __m["world/world-graph.json"] = function(module){ module.exports = {
-  "version": "1.0.0",
-  "graph_id": "lionland-founding-world",
-  "zones": [
-    {"zone_id":"zon_lion_gate","name":"Lion Gate","type":"ENTRY","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":[]},"capabilities":["welcome","avatar_intro","captain_greeting"],"interactions":["captain"],"social_rules":"NONE","learning_domains":[],"moderation_profile":"standard","asset_ref":"placeholder:lion_gate","mission_hooks":[],"event_hooks":[],"state":"OPEN"},
-    {"zone_id":"zon_captain_square","name":"Captain Square","type":"HUB","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["navigation","recommendations","progress_view","event_board"],"interactions":["captain","presence"],"social_rules":"PRESENCE_ONLY","learning_domains":[],"moderation_profile":"standard","asset_ref":"placeholder:captain_square","mission_hooks":["msn_first_adventure"],"event_hooks":["captain_appearance"],"state":"OPEN"},
-    {"zone_id":"zon_lion_cafe","name":"Lion Café","type":"SOCIAL","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["presence","structured_communication","shared_activity","captain_hosting"],"interactions":["captain","players_governed"],"social_rules":"GOVERNED_COMMUNICATION","learning_domains":["LANGUAGE"],"moderation_profile":"elevated","asset_ref":"placeholder:lion_cafe","mission_hooks":[],"event_hooks":[],"state":"OPEN"},
-    {"zone_id":"zon_math_mountain","name":"Math Mountain","type":"LEARNING","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["learning_activity","missions"],"interactions":["captain"],"social_rules":"NONE","learning_domains":["MATHEMATICS"],"moderation_profile":"standard","asset_ref":"placeholder:math_mountain","mission_hooks":["msn_first_adventure"],"event_hooks":[],"state":"OPEN"},
-    {"zone_id":"zon_world_explorer","name":"World Explorer","type":"LEARNING","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["learning_activity","country_discovery"],"interactions":["captain"],"social_rules":"NONE","learning_domains":["GEOGRAPHY","LANGUAGE"],"moderation_profile":"standard","asset_ref":"placeholder:world_explorer","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
-    {"zone_id":"zon_knowledge_tower","name":"Knowledge Tower","type":"LEARNING","age_bands":["MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["learning_activity"],"interactions":["captain"],"social_rules":"NONE","learning_domains":["HISTORY","SCIENCE"],"moderation_profile":"standard","asset_ref":"placeholder:knowledge_tower","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
-    {"zone_id":"zon_science_lab","name":"Science Lab","type":"LEARNING","age_bands":["MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["learning_activity","experiments"],"interactions":["captain"],"social_rules":"NONE","learning_domains":["SCIENCE","PHYSICS"],"moderation_profile":"standard","asset_ref":"placeholder:science_lab","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
-    {"zone_id":"zon_history_hall","name":"History Hall","type":"LEARNING","age_bands":["MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["learning_activity"],"interactions":["captain"],"social_rules":"NONE","learning_domains":["HISTORY"],"moderation_profile":"standard","asset_ref":"placeholder:history_hall","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
-    {"zone_id":"zon_health_garden","name":"Health Garden","type":"LEARNING","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["learning_activity","movement"],"interactions":["captain"],"social_rules":"NONE","learning_domains":["HEALTH"],"moderation_profile":"standard","asset_ref":"placeholder:health_garden","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON","note":"No HealthKidz data or connection (§027)"},
-    {"zone_id":"zon_movement_arena","name":"Movement Arena","type":"ACTIVITY","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["movement","games"],"interactions":["captain"],"social_rules":"PRESENCE_ONLY","learning_domains":["HEALTH"],"moderation_profile":"standard","asset_ref":"placeholder:movement_arena","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
-    {"zone_id":"zon_adventure_harbor","name":"Adventure Harbor","type":"ADVENTURE","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["missions"],"interactions":["captain"],"social_rules":"NONE","learning_domains":[],"moderation_profile":"standard","asset_ref":"placeholder:adventure_harbor","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
-    {"zone_id":"zon_creator_workshop","name":"Creator Workshop","type":"CREATION","age_bands":["MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["creation_governed"],"interactions":["captain"],"social_rules":"NONE","learning_domains":[],"moderation_profile":"elevated","asset_ref":"placeholder:creator_workshop","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
-    {"zone_id":"zon_mission_hq","name":"Mission HQ","type":"MISSIONS","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["mission_board"],"interactions":["captain"],"social_rules":"NONE","learning_domains":[],"moderation_profile":"standard","asset_ref":"placeholder:mission_hq","mission_hooks":[],"event_hooks":[],"state":"COMING_SOON"},
-    {"zone_id":"zon_captain_stage","name":"Captain Stage","type":"EVENTS","age_bands":["EARLY","MIDDLE","OLDER"],"access":{"requires":["entered_gate"]},"capabilities":["events"],"interactions":["captain"],"social_rules":"PRESENCE_ONLY","learning_domains":[],"moderation_profile":"standard","asset_ref":"placeholder:captain_stage","mission_hooks":[],"event_hooks":["captain_broadcast_future"],"state":"COMING_SOON","note":"Captain TV firewall §029 — future event/broadcast contract only"}
-  ]
+ "version": "1.1.0",
+ "graph_id": "lionland-founding-world",
+ "zones": [
+  {
+   "zone_id": "zon_lion_gate",
+   "name": "Lion Gate",
+   "type": "ENTRY",
+   "age_bands": [
+    "EARLY",
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": []
+   },
+   "capabilities": [
+    "welcome",
+    "avatar_intro",
+    "captain_greeting"
+   ],
+   "interactions": [
+    "captain"
+   ],
+   "social_rules": "NONE",
+   "learning_domains": [],
+   "moderation_profile": "standard",
+   "asset_ref": "placeholder:lion_gate",
+   "mission_hooks": [],
+   "event_hooks": [],
+   "state": "OPEN"
+  },
+  {
+   "zone_id": "zon_captain_square",
+   "name": "Captain Square",
+   "type": "HUB",
+   "age_bands": [
+    "EARLY",
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "entered_gate"
+    ]
+   },
+   "capabilities": [
+    "navigation",
+    "recommendations",
+    "progress_view",
+    "event_board"
+   ],
+   "interactions": [
+    "captain",
+    "presence"
+   ],
+   "social_rules": "PRESENCE_ONLY",
+   "learning_domains": [],
+   "moderation_profile": "standard",
+   "asset_ref": "placeholder:captain_square",
+   "mission_hooks": [
+    "msn_first_adventure"
+   ],
+   "event_hooks": [
+    "captain_appearance"
+   ],
+   "state": "OPEN"
+  },
+  {
+   "zone_id": "zon_lion_cafe",
+   "name": "Lion Caf\u00e9",
+   "type": "SOCIAL",
+   "age_bands": [
+    "EARLY",
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "entered_gate"
+    ]
+   },
+   "capabilities": [
+    "presence",
+    "structured_communication",
+    "shared_activity",
+    "captain_hosting"
+   ],
+   "interactions": [
+    "captain",
+    "players_governed"
+   ],
+   "social_rules": "GOVERNED_COMMUNICATION",
+   "learning_domains": [
+    "LANGUAGE"
+   ],
+   "moderation_profile": "elevated",
+   "asset_ref": "placeholder:lion_cafe",
+   "mission_hooks": [],
+   "event_hooks": [],
+   "state": "OPEN"
+  },
+  {
+   "zone_id": "zon_math_mountain",
+   "name": "Math Mountain",
+   "type": "LEARNING",
+   "age_bands": [
+    "EARLY",
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "entered_gate"
+    ]
+   },
+   "capabilities": [
+    "learning_activity",
+    "missions"
+   ],
+   "interactions": [
+    "captain"
+   ],
+   "social_rules": "NONE",
+   "learning_domains": [
+    "MATHEMATICS"
+   ],
+   "moderation_profile": "standard",
+   "asset_ref": "placeholder:math_mountain",
+   "mission_hooks": [
+    "msn_first_adventure"
+   ],
+   "event_hooks": [],
+   "state": "OPEN"
+  },
+  {
+   "zone_id": "zon_world_explorer",
+   "name": "World Explorer",
+   "type": "LEARNING",
+   "age_bands": [
+    "EARLY",
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "entered_gate"
+    ]
+   },
+   "capabilities": [
+    "learning_activity",
+    "country_discovery"
+   ],
+   "interactions": [
+    "captain"
+   ],
+   "social_rules": "NONE",
+   "learning_domains": [
+    "GEOGRAPHY",
+    "LANGUAGE"
+   ],
+   "moderation_profile": "standard",
+   "asset_ref": "placeholder:world_explorer",
+   "mission_hooks": [
+    "explorer_series"
+   ],
+   "event_hooks": [],
+   "state": "OPEN"
+  },
+  {
+   "zone_id": "zon_knowledge_tower",
+   "name": "Knowledge Tower",
+   "type": "LEARNING",
+   "age_bands": [
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "entered_gate"
+    ]
+   },
+   "capabilities": [
+    "learning_activity"
+   ],
+   "interactions": [
+    "captain"
+   ],
+   "social_rules": "NONE",
+   "learning_domains": [
+    "HISTORY",
+    "SCIENCE"
+   ],
+   "moderation_profile": "standard",
+   "asset_ref": "placeholder:knowledge_tower",
+   "mission_hooks": [],
+   "event_hooks": [],
+   "state": "COMING_SOON"
+  },
+  {
+   "zone_id": "zon_science_lab",
+   "name": "Science Lab",
+   "type": "LEARNING",
+   "age_bands": [
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "entered_gate"
+    ]
+   },
+   "capabilities": [
+    "learning_activity",
+    "experiments"
+   ],
+   "interactions": [
+    "captain"
+   ],
+   "social_rules": "NONE",
+   "learning_domains": [
+    "SCIENCE",
+    "PHYSICS"
+   ],
+   "moderation_profile": "standard",
+   "asset_ref": "placeholder:science_lab",
+   "mission_hooks": [],
+   "event_hooks": [],
+   "state": "COMING_SOON"
+  },
+  {
+   "zone_id": "zon_history_hall",
+   "name": "History Hall",
+   "type": "LEARNING",
+   "age_bands": [
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "entered_gate"
+    ]
+   },
+   "capabilities": [
+    "learning_activity"
+   ],
+   "interactions": [
+    "captain"
+   ],
+   "social_rules": "NONE",
+   "learning_domains": [
+    "HISTORY"
+   ],
+   "moderation_profile": "standard",
+   "asset_ref": "placeholder:history_hall",
+   "mission_hooks": [],
+   "event_hooks": [],
+   "state": "COMING_SOON"
+  },
+  {
+   "zone_id": "zon_health_garden",
+   "name": "Health Garden",
+   "type": "LEARNING",
+   "age_bands": [
+    "EARLY",
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "entered_gate"
+    ]
+   },
+   "capabilities": [
+    "learning_activity",
+    "movement"
+   ],
+   "interactions": [
+    "captain"
+   ],
+   "social_rules": "NONE",
+   "learning_domains": [
+    "HEALTH"
+   ],
+   "moderation_profile": "standard",
+   "asset_ref": "placeholder:health_garden",
+   "mission_hooks": [],
+   "event_hooks": [],
+   "state": "COMING_SOON",
+   "note": "No HealthKidz data or connection (\u00a7027)"
+  },
+  {
+   "zone_id": "zon_movement_arena",
+   "name": "Movement Arena",
+   "type": "ACTIVITY",
+   "age_bands": [
+    "EARLY",
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "entered_gate"
+    ]
+   },
+   "capabilities": [
+    "movement",
+    "games"
+   ],
+   "interactions": [
+    "captain"
+   ],
+   "social_rules": "PRESENCE_ONLY",
+   "learning_domains": [
+    "HEALTH"
+   ],
+   "moderation_profile": "standard",
+   "asset_ref": "placeholder:movement_arena",
+   "mission_hooks": [],
+   "event_hooks": [],
+   "state": "COMING_SOON"
+  },
+  {
+   "zone_id": "zon_adventure_harbor",
+   "name": "Adventure Harbor",
+   "type": "ADVENTURE",
+   "age_bands": [
+    "EARLY",
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "entered_gate"
+    ]
+   },
+   "capabilities": [
+    "missions"
+   ],
+   "interactions": [
+    "captain"
+   ],
+   "social_rules": "NONE",
+   "learning_domains": [],
+   "moderation_profile": "standard",
+   "asset_ref": "placeholder:adventure_harbor",
+   "mission_hooks": [],
+   "event_hooks": [],
+   "state": "COMING_SOON"
+  },
+  {
+   "zone_id": "zon_creator_workshop",
+   "name": "Creator Workshop",
+   "type": "CREATION",
+   "age_bands": [
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "entered_gate"
+    ]
+   },
+   "capabilities": [
+    "creation_governed"
+   ],
+   "interactions": [
+    "captain"
+   ],
+   "social_rules": "NONE",
+   "learning_domains": [],
+   "moderation_profile": "elevated",
+   "asset_ref": "placeholder:creator_workshop",
+   "mission_hooks": [],
+   "event_hooks": [],
+   "state": "COMING_SOON"
+  },
+  {
+   "zone_id": "zon_mission_hq",
+   "name": "Mission HQ",
+   "type": "MISSIONS",
+   "age_bands": [
+    "EARLY",
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "entered_gate"
+    ]
+   },
+   "capabilities": [
+    "mission_board"
+   ],
+   "interactions": [
+    "captain"
+   ],
+   "social_rules": "NONE",
+   "learning_domains": [],
+   "moderation_profile": "standard",
+   "asset_ref": "placeholder:mission_hq",
+   "mission_hooks": [],
+   "event_hooks": [],
+   "state": "COMING_SOON"
+  },
+  {
+   "zone_id": "zon_captain_stage",
+   "name": "Captain Stage",
+   "type": "EVENTS",
+   "age_bands": [
+    "EARLY",
+    "MIDDLE",
+    "OLDER"
+   ],
+   "access": {
+    "requires": [
+     "entered_gate"
+    ]
+   },
+   "capabilities": [
+    "events"
+   ],
+   "interactions": [
+    "captain"
+   ],
+   "social_rules": "PRESENCE_ONLY",
+   "learning_domains": [],
+   "moderation_profile": "standard",
+   "asset_ref": "placeholder:captain_stage",
+   "mission_hooks": [],
+   "event_hooks": [
+    "captain_broadcast_future"
+   ],
+   "state": "COMING_SOON",
+   "note": "Captain TV firewall \u00a7029 \u2014 future event/broadcast contract only"
+  }
+ ]
 }; };
 __m["src/policy/agebands.js"] = function(module, exports, require){
 // §008 — data-driven age policy. Configuration, NOT legal determination (§078).
@@ -263,6 +681,7 @@ function parentTerminate(store, actor_parent_id, session_id) {
   if (!ses) throw new Error('UNKNOWN_SESSION');
   const link = store.state.links[ses.subject_id];
   if (!link || link.parent_id !== actor_parent_id) throw new Error('UNAUTHORIZED');
+  if (!LEGAL[ses.state]?.includes('ENDED')) throw new Error(`ILLEGAL_TRANSITION: ${ses.state}→ENDED`);
   store.emit('SESSION_EVENT', session_id, actor_parent_id, { session_id, state:'ENDED', ended_by:'PARENT', ended_at: store.clock() });
 }
 function assertActive(store, session_id) {
@@ -365,33 +784,114 @@ function saveAvatar(store, player_id, look, country_flag = null) {
 module.exports = { CATALOG, FLAGS, saveAvatar };
 
 };
+__m["src/core/education.js"] = function(module, exports, require){
+// §015/§016/§033 — reusable learning engine. Activities are registered data with
+// required fields + provenance, not hardwired screens. Facts carry source refs.
+'use strict';
+const REQUIRED = ['activity_id','domain','concept','age_bands','difficulty','learning_objective','interaction_model','completion_rule','version'];
+const _registry = new Map();
+
+function registerActivity(a){
+  for (const f of REQUIRED) if (!(f in a)) throw new Error(`ACTIVITY_MISSING_FIELD: ${f}`);
+  if (a.factual && !a.provenance) throw new Error('FACTUAL_ACTIVITY_REQUIRES_PROVENANCE'); // §033
+  if (_registry.has(a.activity_id)) throw new Error('DUPLICATE_ACTIVITY');
+  _registry.set(a.activity_id, a);
+  return a.activity_id;
+}
+function getActivity(id){ const a=_registry.get(id); if(!a) throw new Error('UNKNOWN_ACTIVITY'); return a; }
+function listActivities(){ return [..._registry.values()].map(a=>({ ...a })); }
+function promptFor(activity, band){
+  const b = band==='UNKNOWN' ? 'EARLY' : band;
+  return activity.prompt_by_band[b] ?? activity.prompt_by_band.EARLY;
+}
+function checkAnswer(activity, band, value){
+  const b = band==='UNKNOWN' ? 'EARLY' : band;
+  const expected = activity.answer_by_band ? activity.answer_by_band[b] : activity.answer;
+  return value === expected;
+}
+function _resetForTest(){ _registry.clear(); }
+module.exports = { registerActivity, getActivity, listActivities, promptFor, checkAnswer, _resetForTest };
+
+};
+__m["src/core/activities-catalog.js"] = function(module, exports, require){
+// Founding activity catalog. Factual content carries provenance and an honest
+// validation status (§033, §077 — builder-authored, NOT externally validated).
+'use strict';
+const { registerActivity } = require('./education');
+const PROV = { author:'OPUS builder', reviewed:'NOT_EXTERNALLY_VALIDATED', version:1 };
+
+registerActivity({
+  activity_id:'act_star_bridge', domain:'MATHEMATICS', concept:'addition_multiplication_foundations',
+  age_bands:['EARLY','MIDDLE','OLDER'], difficulty:1,
+  learning_objective:'Compose and decompose small quantities in a story context',
+  interaction_model:'story_problem', completion_rule:'correct_answer', version:1,
+  prompt_by_band:{ EARLY:'Captain sees 2 stars, then 1 more star lands. How many stars light the bridge?', MIDDLE:'The bridge needs 7 stars. 4 are shining. How many more stars do we need?', OLDER:'Each arch holds 3 stars and there are 4 arches. How many stars light the whole bridge?' },
+  answer_by_band:{ EARLY:3, MIDDLE:3, OLDER:12 }
+});
+
+const COUNTRIES = [
+  { id:'JP', name:'Japan', continent:'Asia', hello:'Konnichiwa', animal:'red-crowned crane', flag:'🇯🇵' },
+  { id:'KE', name:'Kenya', continent:'Africa', hello:'Jambo', animal:'lion', flag:'🇰🇪' },
+  { id:'BR', name:'Brazil', continent:'South America', hello:'Olá', animal:'toucan', flag:'🇧🇷' },
+  { id:'SE', name:'Sweden', continent:'Europe', hello:'Hej', animal:'moose', flag:'🇸🇪' },
+  { id:'EG', name:'Egypt', continent:'Africa', hello:'Ahlan', animal:'fennec fox', flag:'🇪🇬' },
+  { id:'MX', name:'Mexico', continent:'North America', hello:'Hola', animal:'jaguar', flag:'🇲🇽' }
+];
+const CONTINENTS = ['Africa','Asia','Europe','North America','South America','Oceania'];
+for (const c of COUNTRIES){
+  registerActivity({
+    activity_id:`act_explorer_${c.id}`, domain:'GEOGRAPHY', concept:'countries_and_continents',
+    age_bands:['EARLY','MIDDLE','OLDER'], difficulty:1,
+    learning_objective:`Locate ${c.name} on the continent map and meet its culture`,
+    interaction_model:'country_card', completion_rule:'correct_answer', version:1,
+    factual:true, provenance:{ ...PROV, claims:['continent membership','common greeting','notable animal'] },
+    country:c,
+    prompt_by_band:{
+      EARLY:`This is ${c.name} ${c.flag}! People can say hello with “${c.hello}”. Which big land is ${c.name} part of?`,
+      MIDDLE:`${c.name} ${c.flag} — home of the ${c.animal}. Say hello: “${c.hello}”. Which continent is ${c.name} on?`,
+      OLDER:`${c.name} ${c.flag}: greeting “${c.hello}”, famous animal the ${c.animal}. Name its continent.`
+    },
+    answer: c.continent
+  });
+}
+module.exports = { COUNTRIES, CONTINENTS };
+
+};
 __m["src/core/mission.js"] = function(module, exports, require){
-// §017 — canonical mission engine + §015/§016 first learning activity (math through play).
+// §017 — canonical mission engine; activities resolved via the education engine (§015).
 'use strict';
 const crypto = require('node:crypto');
+const education = require('./education');
+require('./activities-catalog');
 const MISSIONS = {
   msn_first_adventure: {
     mission_id:'msn_first_adventure', title:'The Star Bridge', purpose:'First guided learning adventure',
     zone:'zon_math_mountain', age_bands:['EARLY','MIDDLE','OLDER'], learning_domain:'MATHEMATICS',
     steps:['brief','solve_stars','celebrate'], prerequisites:[], participants:'solo_captain_guided',
     captain_role:'GUIDE', reward:{ stars:3, badge:'first_explorer' }, safety_profile:'standard', version:1,
-    activity: { // story problem, not worksheet-with-cartoon (§016)
-      prompt_by_band: { EARLY:'Captain sees 2 stars, then 1 more star lands. How many stars light the bridge?', MIDDLE:'The bridge needs 7 stars. 4 are shining. How many more stars do we need?', OLDER:'Each arch holds 3 stars and there are 4 arches. How many stars light the whole bridge?' },
-      answer_by_band: { EARLY:3, MIDDLE:3, OLDER:12 },
-      concept:'addition_multiplication_foundations', evidence_source:'builder-authored activity; not externally validated (§077)'
-    }
-  }
+    activity_ref:'act_star_bridge'
+  },
+  msn_explorer_JP: mkExplorer('JP'), msn_explorer_KE: mkExplorer('KE'), msn_explorer_BR: mkExplorer('BR'),
+  msn_explorer_SE: mkExplorer('SE'), msn_explorer_EG: mkExplorer('EG'), msn_explorer_MX: mkExplorer('MX')
 };
+function mkExplorer(cc){
+  return { mission_id:'msn_explorer_'+cc, title:'World Explorer: '+cc, purpose:'Discover a country',
+    zone:'zon_world_explorer', age_bands:['EARLY','MIDDLE','OLDER'], learning_domain:'GEOGRAPHY',
+    steps:['brief','answer','celebrate'], prerequisites:[], participants:'solo_captain_guided',
+    captain_role:'GUIDE', reward:{ stars:1, badge:null }, safety_profile:'standard', version:1,
+    activity_ref:'act_explorer_'+cc };
+}
 function startMission(store, session_id, mission_id) {
   const ses = store.state.sessions[session_id];
   if (!ses || ses.state!=='ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
   const m = MISSIONS[mission_id]; if (!m) throw new Error('UNKNOWN_MISSION');
   if (ses.zone_id !== m.zone) throw new Error('WRONG_ZONE_FOR_MISSION');
   const band = store.state.subjects[ses.subject_id].band;
+  const act = education.getActivity(m.activity_ref);
   const k = `${ses.player_id}:${mission_id}`;
   if (store.state.missions[k]?.status==='COMPLETED') return { status:'COMPLETED', already:true };
   store.emit('MISSION_EVENT', k, ses.player_id, { player_id:ses.player_id, mission_id, status:'ACTIVE', step:'brief' });
-  return { status:'ACTIVE', brief: m.activity.prompt_by_band[band==='UNKNOWN'?'EARLY':band], title:m.title };
+  return { status:'ACTIVE', brief: education.promptFor(act, band), title:m.title, activity_id:act.activity_id };
 }
 function answer(store, session_id, mission_id, value) {
   const ses = store.state.sessions[session_id];
@@ -400,15 +900,44 @@ function answer(store, session_id, mission_id, value) {
   const cur = store.state.missions[k];
   if (!cur || cur.status!=='ACTIVE') throw new Error('MISSION_NOT_ACTIVE');
   const band = store.state.subjects[ses.subject_id].band;
-  const correct = value === m.activity.answer_by_band[band==='UNKNOWN'?'EARLY':band];
-  if (!correct) return { correct:false, feedback:'Not yet — try counting again with Captain!' };
+  const act = education.getActivity(m.activity_ref);
+  const correct = education.checkAnswer(act, band, value);
+  if (!correct) return { correct:false, feedback:'Not yet — have another look with Captain!' };
   store.emit('MISSION_EVENT', k, ses.player_id, { player_id:ses.player_id, mission_id, status:'COMPLETED', step:'celebrate' });
   // §057 idempotent reward grant — grant_id deterministic per player+mission
   const grant_id = `grant_${ses.player_id}_${mission_id}`;
-  store.emit('PROGRESS_GRANTED', ses.player_id, 'system', { player_id:ses.player_id, grant_id, stars:m.reward.stars, badge:m.reward.badge });
+  const payload = { player_id:ses.player_id, grant_id, stars:m.reward.stars };
+  if (m.reward.badge) payload.badge = m.reward.badge;
+  store.emit('PROGRESS_GRANTED', ses.player_id, 'system', payload);
   return { correct:true, reward:m.reward };
 }
 module.exports = { MISSIONS, startMission, answer };
+
+};
+__m["src/core/recommend.js"] = function(module, exports, require){
+// §076 — Captain's recommendations optimize for learning value + variety within
+// age band and parent policy. NEVER for maximum screen time.
+'use strict';
+const education = require('./education');
+const { MISSIONS } = require('./mission');
+function recommendNext(store, session_id){
+  const ses = store.state.sessions[session_id];
+  if (!ses || ses.state!=='ACTIVE') throw new Error('SESSION_NOT_ACTIVE');
+  const band = store.state.subjects[ses.subject_id].band;
+  const doneActs = new Set(Object.entries(store.state.missions)
+    .filter(([k,v]) => k.startsWith(ses.player_id+':') && v.status==='COMPLETED')
+    .map(([k]) => MISSIONS[k.split(':')[1]]?.activity_ref)
+    .filter(Boolean));
+  const acts = education.listActivities().filter(a => a.age_bands.includes(band) || band==='UNKNOWN');
+  const doneDomains = new Set(acts.filter(a=>doneActs.has(a.activity_id)).map(a=>a.domain));
+  // variety first: prefer an untried domain; then lowest difficulty
+  const untried = acts.filter(a => !doneDomains.has(a.domain));
+  const pool = (untried.length? untried : acts).sort((x,y)=>x.difficulty-y.difficulty);
+  const pick = pool[0] ?? null;
+  return pick ? { activity_id: pick.activity_id, domain: pick.domain,
+    reason: untried.length? 'NEW_DOMAIN_VARIETY' : 'CONTINUE_PRACTICE' } : null;
+}
+module.exports = { recommendNext };
 
 };
 __m["src/core/socialGraph.js"] = function(module, exports, require){
@@ -519,6 +1048,8 @@ globalThis.LionLand = {
   social: __require('.', './src/core/socialGraph.js'),
   moderation: __require('.', './src/core/moderation.js'),
   cafe: __require('.', './src/core/cafe.js'),
+  education: __require('.', './src/core/education.js'),
+  recommend: __require('.', './src/core/recommend.js'),
   policy: {
     agebands: __require('.', './src/policy/agebands.js'),
     communication: __require('.', './src/policy/communication.js'),
