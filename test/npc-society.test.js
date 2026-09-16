@@ -146,6 +146,31 @@ test('MOVEMENT IS NOTICED FOR HAPPENING, NEVER FOR FINISHING', () => {
     'moving granted a reward');
 });
 
+test('FINDING 25 — every world fact can actually become true', () => {
+  // lion_found looked for keys 'player:lion' while collections are keyed by
+  // player id directly, so it was false for every child who had ever found one.
+  // A world fact nobody consulted could not be observed to be broken.
+  const c = child();
+  c.ui.goZone('zon_captain_square');
+  c.ui.greetNpc('npc_busker');
+  const before = c.toasts[c.toasts.length-1];
+  assert.equal(npcs.NOTICEABLE.lion_found(c.app.store, c.app.player_id), false, 'nothing found yet');
+  c.ui.goZone('zon_math_mountain'); c.ui.walk('spot_bridge'); c.ui.placeStars(3);
+  c.ui.walk('spot_summit'); c.ui.openEncounter('disc_lumen'); c.ui.tryDiscovery(8);
+  assert.equal(c.L.collection.discovered(c.app.store, c.app.player_id, 'col_lumen'), true);
+  assert.equal(npcs.NOTICEABLE.lion_found(c.app.store, c.app.player_id), true,
+    'FINDING 25 has reopened: a real discovery does not register');
+  c.ui.goZone('zon_captain_square');
+  c.ui.greetNpc('npc_busker');
+  assert.notEqual(c.toasts[c.toasts.length-1], before, 'the discovery was not acknowledged');
+  assert.match(c.toasts[c.toasts.length-1], /hidden ones/i);
+  // EVERY world fact must be reachable, and EVERY resident must notice something
+  for (const [f, pred] of Object.entries(npcs.NOTICEABLE))
+    assert.ok(Object.values(npcs.NPCS).some(v => (v.notices||{})[f]), 'nobody notices '+f);
+  for (const [id, v] of Object.entries(npcs.NPCS))
+    assert.ok(Object.keys(v.notices||{}).length >= 1, id+' notices nothing');
+});
+
 test('A RESIDENT CARRIES NO AUTHORITY AND NO RATING', () => {
   const c = child();
   c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_mission_hq');

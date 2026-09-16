@@ -3658,7 +3658,10 @@ const CLASSES = ['NPC','BACKGROUND_CHARACTER'];
 const NOTICEABLE = {
   bridge_mended:  (store,p)=> store.state.objects?.[`${p}:obj_star_bridge`]?.state === 'REPAIRED',
   island_visited: (store,p)=> store.state.destinations?.[`${p}:zon_isle_whispers`]?.status === 'VISITED',
-  lion_found:     (store,p)=> Object.keys(store.state.collections ?? {}).some(k=>k.startsWith(p+':')),
+  // FINDING 25 — this looked for keys 'player:lion', but collections are keyed
+  // by player id directly, so it returned false for every child who had ever
+  // found one. A world fact nobody consulted could not be observed to be broken.
+  lion_found:     (store,p)=> Object.keys(store.state.collections?.[p] ?? {}).length > 0,
   something_grown:(store,p)=> (store.state.progress?.[p]?.badges ?? []).includes('garden_grower'),
   something_made: (store,p)=> !!store.state.makery?.[`${p}:makery`]?.gallery?.length,
   tower_climbed:  (store,p)=> !!store.state.tower?.[`${p}:tower`]?.orrery,
@@ -3725,7 +3728,10 @@ const NPCS = {
   npc_busker:     { provenance:'LION_LAND_NATIVE', npc_id:'npc_busker', name:'a busker', cls:'BACKGROUND_CHARACTER',
     home:'zon_captain_square', job:'plays three chords, badly, happily',
     routine:{ MORNING:'zon_captain_square', DAY:'zon_captain_square', EVENING:'zon_captain_stage', NIGHT:'zon_captain_square' },
-    greet:'(They nod at you mid-chord and lose their place.)', notices:{} }
+    greet:'(They nod at you mid-chord and lose their place.)',
+    // Lumen, Coral and Boreas are FOUNDER canon. This acknowledges the CHILD'S
+    // DEED and asserts nothing new about who those lions are.
+    notices:{ lion_found:'You found one of the hidden ones, didn\u2019t you? I can hear it in how you walk.' } }
 };
 // NPC MEMORY != CHILD PROFILE. An inhabitant may remember authorized world
 // facts and nothing else. The memory is bounded by the closed NOTICEABLE set,
