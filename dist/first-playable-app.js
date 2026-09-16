@@ -801,6 +801,12 @@ const ui = {
   checkWellbeing(){
     try{
       const r = L.wellbeing.checkTimePolicy(app.store, app.session_id);
+
+      // FINDING 20 (adjacent): a non-ACTIVE session is not playable. This check
+      // must come AFTER the ending branch — placing it first swallowed the calm
+      // message on the very call that ends a child's time, which is the one
+      // moment the message matters most.
+      if (r.action !== 'ENDED_BY_TIME_POLICY' && r.state && r.state !== 'ACTIVE') return false;
       if (r.action === 'ENDED_BY_TIME_POLICY'){
         toast('That is today\u2019s time used up. The kingdom will be here tomorrow, exactly as you left it.');
         render();

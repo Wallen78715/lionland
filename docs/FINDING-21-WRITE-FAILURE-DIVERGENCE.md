@@ -1,6 +1,8 @@
 # FINDING 21 — a failed write leaves memory ahead of the log
 **Campaign:** K (fault injection at the write boundary)
-**Status:** CLASSIFIED — NOT REPAIRED. Deferred to the Persistence Contract.
+**Status:** REPAIRED (Founder-authorized). Ordering is now persist-then-apply:
+the log is authoritative and an event is durable before it is believed, so a
+failed write changes nothing. Regression: test/finding21-write-order.test.js.
 **Severity today:** low. **Severity once persistence exists:** material.
 
 ## What happens

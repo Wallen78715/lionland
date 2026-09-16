@@ -31,11 +31,25 @@ class Store {
     this._apply(ev, true);
     return ev;
   }
+  // FINDING 21 REPAIR — A STATE TRANSITION THAT IS CORRECT ONLY UNDER A LUCKY
+  // WRITE ORDER IS NOT CORRECT.
+  //
+  // The reducer ran BEFORE the append, so a failed write was applied in memory
+  // and absent from the log: the process believed something a restart would not
+  // reproduce. The contract this repository actually needs is the simplest one —
+  // THE LOG IS AUTHORITATIVE — so the event is durable BEFORE it is believed.
+  //
+  // Ordering now: validate, serialise, PERSIST, then apply. A failed write
+  // changes nothing at all. The opposite direction (persisted but not applied)
+  // is recoverable by replay, because the log leads; memory leading was not.
   _apply(ev, persist) {
     const reducer = REDUCERS[ev.type];
     if (!reducer) throw new Error(`UNKNOWN_EVENT_TYPE: ${ev.type}`);
+    if (persist) {
+      const line = JSON.stringify(ev);
+      this.driver.append(line);     // durable first; a throw here applies nothing
+    }
     reducer(this.state, ev);
-    if (persist) this.driver.append(JSON.stringify(ev));
   }
   close() { this.driver.releaseLock(); }
 }

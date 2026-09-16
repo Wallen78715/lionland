@@ -64,22 +64,17 @@ test('A HOSTILE CLOCK CHANGES SCENERY AND NEVER PERMISSION', () => {
   }
 });
 
-test('FINDING 20 IS REPRODUCIBLE AND RECORDED, NOT SILENTLY TOLERATED', () => {
-  // This test documents the CURRENT behaviour so the finding cannot quietly
-  // disappear, and so the day it is repaired this test fails and must be
-  // updated deliberately. See docs/FINDING-20-CLOCK-BYPASS.md.
+test('FINDING 20 REPAIRED — a rewound clock buys no time', () => {
+  // This test previously PINNED the bypass and said: if it now fails, the bypass
+  // has been repaired, so update it and the finding doc. Both have been done.
+  // Full regression: test/finding20-clock.test.js.
   const c = loadClient(); child(c);
   const ses = c.app.store.state.sessions[c.app.session_id];
-  ses.started_at = ses.started_at - 59 * 60000;
-  assert.equal(c.ui.checkWellbeing(), true, '59 minutes in, play continues');
-  ses.started_at = Date.now() + 10 * 60000;          // the clock is wound back
-  const stillAllowed = c.ui.checkWellbeing();
-  assert.equal(stillAllowed, true,
-    'KNOWN FINDING 20: winding the clock back still extends play. If this now ' +
-    'fails, the bypass has been repaired — update this test and the finding doc.');
-  assert.equal(c.app.store.state.sessions[c.app.session_id].state, 'ACTIVE');
-  // and the reason is exactly what the finding says: no injected clock
-  const app = require('node:fs').readFileSync('dist/first-playable-app.js','utf8');
-  assert.match(app, /new L\.Store\(new L\.MemoryDriver\(\)\)/,
-    'the client constructs its store without injecting a clock');
+  const limit = c.app.store.state.links[c.app.subject_id].policy.daily_minutes;
+  ses.started_at = ses.started_at - limit * 60000;
+  assert.equal(c.ui.checkWellbeing(), false, 'the allowance must be exhausted');
+  assert.equal(c.app.store.state.sessions[c.app.session_id].state, 'ENDED');
+  ses.started_at = Date.now();                       // wind the clock back
+  assert.equal(c.ui.checkWellbeing(), false, 'winding the clock back bought time');
+  assert.notEqual(c.app.store.state.sessions[c.app.session_id].state, 'ACTIVE');
 });

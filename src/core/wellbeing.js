@@ -12,10 +12,40 @@
 // docs/FINDING-20-CLOCK-BYPASS.md. Until it is made, this file states what is
 // true rather than what was intended.
 'use strict';
+// FINDING 20 REPAIR — CLIENT-SUPPLIED TIME MUST NOT CREATE OR OVERRIDE
+// AUTHORITATIVE GUARDIAN AUTHORITY.
+//
+// Elapsed minutes were computed as (now - started_at) from a clock the child's
+// own device controls. Winding it back shrank the elapsed figure and returned
+// unlimited play; a malformed or absurd value did the same.
+//
+// The authoritative quantity is now a MONOTONIC HIGH-WATER MARK of minutes used,
+// held in canonical session state. A clock can only ever ADD to it. An
+// unreadable clock leaves it untouched, which is fail-closed: uncertainty must
+// not grant authority. UNKNOWN is never converted into a fabricated time.
+const SANE_MAX_MINUTES = 24 * 60;   // beyond a day is not a session, it is a bad clock
+
+// What the wall clock CLAIMS, or null when that claim cannot be trusted.
+function claimedMinutes(ses, now){
+  if (!ses || typeof ses.started_at !== 'number' || !Number.isFinite(ses.started_at)) return null;
+  if (typeof now !== 'number' || !Number.isFinite(now)) return null;
+  const mins = Math.floor((now - ses.started_at) / 60000);
+  if (!Number.isFinite(mins)) return null;
+  if (mins < 0) return null;                       // clock behind the session start
+  if (mins > SANE_MAX_MINUTES) return null;        // clock absurdly ahead
+  return mins;
+}
+// The authoritative figure: never decreases, never invented.
 function minutesActive(store, session_id, now){
   const ses = store.state.sessions[session_id];
-  if (!ses || !ses.started_at) return 0;
-  return Math.floor((now - ses.started_at) / 60000);
+  if (!ses) return 0;
+  const held = Number.isFinite(ses.minutes_used) ? ses.minutes_used : 0;
+  const claimed = claimedMinutes(ses, now);
+  if (claimed === null) return held;               // unreadable clock grants nothing
+  const authoritative = Math.max(held, claimed);
+  if (authoritative !== held)
+    store.emit('SESSION_EVENT', session_id, 'system', { session_id, minutes_used: authoritative });
+  return authoritative;
 }
 // Called at the authoritative boundary before/while play. Returns advisory + enforces limit.
 function checkTimePolicy(store, session_id, now = store.clock()){
@@ -45,4 +75,4 @@ function expireIfStale(store, session_id, now = store.clock(), maxIdleMs = 6*360
   }
   return 'ACTIVE';
 }
-module.exports = { checkTimePolicy, expireIfStale, minutesActive };
+module.exports = { SANE_MAX_MINUTES, claimedMinutes, minutesActive, checkTimePolicy, expireIfStale, minutesActive };

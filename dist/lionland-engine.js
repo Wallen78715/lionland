@@ -617,11 +617,25 @@ class Store {
     this._apply(ev, true);
     return ev;
   }
+  // FINDING 21 REPAIR — A STATE TRANSITION THAT IS CORRECT ONLY UNDER A LUCKY
+  // WRITE ORDER IS NOT CORRECT.
+  //
+  // The reducer ran BEFORE the append, so a failed write was applied in memory
+  // and absent from the log: the process believed something a restart would not
+  // reproduce. The contract this repository actually needs is the simplest one —
+  // THE LOG IS AUTHORITATIVE — so the event is durable BEFORE it is believed.
+  //
+  // Ordering now: validate, serialise, PERSIST, then apply. A failed write
+  // changes nothing at all. The opposite direction (persisted but not applied)
+  // is recoverable by replay, because the log leads; memory leading was not.
   _apply(ev, persist) {
     const reducer = REDUCERS[ev.type];
     if (!reducer) throw new Error(`UNKNOWN_EVENT_TYPE: ${ev.type}`);
+    if (persist) {
+      const line = JSON.stringify(ev);
+      this.driver.append(line);     // durable first; a throw here applies nothing
+    }
     reducer(this.state, ev);
-    if (persist) this.driver.append(JSON.stringify(ev));
   }
   close() { this.driver.releaseLock(); }
 }
@@ -1847,10 +1861,40 @@ __m["src/core/wellbeing.js"] = function(module, exports, require){
 // docs/FINDING-20-CLOCK-BYPASS.md. Until it is made, this file states what is
 // true rather than what was intended.
 'use strict';
+// FINDING 20 REPAIR — CLIENT-SUPPLIED TIME MUST NOT CREATE OR OVERRIDE
+// AUTHORITATIVE GUARDIAN AUTHORITY.
+//
+// Elapsed minutes were computed as (now - started_at) from a clock the child's
+// own device controls. Winding it back shrank the elapsed figure and returned
+// unlimited play; a malformed or absurd value did the same.
+//
+// The authoritative quantity is now a MONOTONIC HIGH-WATER MARK of minutes used,
+// held in canonical session state. A clock can only ever ADD to it. An
+// unreadable clock leaves it untouched, which is fail-closed: uncertainty must
+// not grant authority. UNKNOWN is never converted into a fabricated time.
+const SANE_MAX_MINUTES = 24 * 60;   // beyond a day is not a session, it is a bad clock
+
+// What the wall clock CLAIMS, or null when that claim cannot be trusted.
+function claimedMinutes(ses, now){
+  if (!ses || typeof ses.started_at !== 'number' || !Number.isFinite(ses.started_at)) return null;
+  if (typeof now !== 'number' || !Number.isFinite(now)) return null;
+  const mins = Math.floor((now - ses.started_at) / 60000);
+  if (!Number.isFinite(mins)) return null;
+  if (mins < 0) return null;                       // clock behind the session start
+  if (mins > SANE_MAX_MINUTES) return null;        // clock absurdly ahead
+  return mins;
+}
+// The authoritative figure: never decreases, never invented.
 function minutesActive(store, session_id, now){
   const ses = store.state.sessions[session_id];
-  if (!ses || !ses.started_at) return 0;
-  return Math.floor((now - ses.started_at) / 60000);
+  if (!ses) return 0;
+  const held = Number.isFinite(ses.minutes_used) ? ses.minutes_used : 0;
+  const claimed = claimedMinutes(ses, now);
+  if (claimed === null) return held;               // unreadable clock grants nothing
+  const authoritative = Math.max(held, claimed);
+  if (authoritative !== held)
+    store.emit('SESSION_EVENT', session_id, 'system', { session_id, minutes_used: authoritative });
+  return authoritative;
 }
 // Called at the authoritative boundary before/while play. Returns advisory + enforces limit.
 function checkTimePolicy(store, session_id, now = store.clock()){
@@ -1880,7 +1924,7 @@ function expireIfStale(store, session_id, now = store.clock(), maxIdleMs = 6*360
   }
   return 'ACTIVE';
 }
-module.exports = { checkTimePolicy, expireIfStale, minutesActive };
+module.exports = { SANE_MAX_MINUTES, claimedMinutes, minutesActive, checkTimePolicy, expireIfStale, minutesActive };
 
 };
 __m["src/core/collection.js"] = function(module, exports, require){

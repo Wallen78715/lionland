@@ -48,20 +48,19 @@ test('THE IN-MEMORY WORLD IS LEFT COHERENT, not half-formed', () => {
   }
 });
 
-test('FINDING 21 — memory ends AHEAD of the log, recorded not repaired', () => {
-  // See docs/FINDING-21-WRITE-FAILURE-DIVERGENCE.md. The reducer runs before the
-  // append, so a failed write is applied in memory and absent from the log.
+test('FINDING 21 REPAIRED — memory never leads the log', () => {
+  // This test previously PINNED the divergence and said: if it now matches, the
+  // write ordering has changed, so update it deliberately. It has, so this is
+  // that deliberate update. Full regression: test/finding21-write-order.test.js.
   const d = new FailingDriver(3);
   const s = new Store(d);
   try { build(s); } catch(e){}
   const fromLog = replay(d.lines);
   const memPlayers = Object.keys(s.state.players ?? {}).length;
   const logPlayers = Object.keys(fromLog.state.players ?? {}).length;
-  assert.equal(memPlayers, 1, 'memory applied the event');
-  assert.equal(logPlayers, 0, 'the log never received it');
-  assert.notEqual(memPlayers, logPlayers,
-    'KNOWN FINDING 21: if this now matches, the write ordering has changed — ' +
-    'update the finding doc and this test deliberately.');
+  assert.equal(memPlayers, logPlayers,
+    'memory and log disagree after a failed write — the repair has regressed');
+  assert.equal(memPlayers, 0, 'the failed event was applied to neither');
 });
 
 test('WITHOUT A FAULT, THE LOG REPRODUCES MEMORY EXACTLY', () => {

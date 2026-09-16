@@ -1,6 +1,9 @@
 # FINDING 20 — the guardian daily limit runs on the device clock
 **Campaign:** H (temporal adversarial)
-**Status:** CLASSIFIED — NOT REPAIRED. Needs a Founder decision, not a patch.
+**Status:** REPAIRED (Founder-authorized). Monotonic high-water mark of minutes
+used held in canonical state; a clock may only ADD to it, an unreadable clock
+grants nothing and invents nothing. Regression: test/finding20-clock.test.js.
+9 mutants killed, 2 proven equivalent.
 **Class:** safety-control bypass (guardian authority)
 **Severity:** moderate. A child can extend play past a limit their guardian set.
 
