@@ -1,7 +1,8 @@
 # FINDING 24 — most named things in the world carry no provenance marker
 **Campaign:** W2 (LL-SUPERBUILD Wave 2, §013/§015 depth and NPC society)
-**Status:** CLASSIFIED — NOT REPAIRED. This is a Founder/canon question, not a
-builder's to answer.
+**Status:** RESOLVED by Founder decision, to the extent repository provenance
+supports it. See docs/CHARACTER-PROVENANCE-REGISTER.md. Zones and items remain
+FOUNDER_REVIEW_REQUIRED.
 **Class:** canon governance / provenance coverage
 **Severity:** MEDIUM for safety, HIGH for programme correctness
 
