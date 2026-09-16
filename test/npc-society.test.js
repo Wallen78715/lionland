@@ -95,6 +95,30 @@ test('A NEW RESIDENT NOTICES WHAT THE CHILD DID', () => {
   assert.match(second, /bridge/i, 'the deed was not noticed');
 });
 
+test('LEARNING IS REMEMBERED, NOT QUIZZED — the mapmaker keeps your geography', () => {
+  const c = child();
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_world_explorer');
+  c.ui.greetNpc('npc_cartographer');
+  const before = c.toasts[c.toasts.length-1];
+  assert.match(before, /I will draw it/i, 'the mapmaker did not greet');
+  // explore a real country through the shipped path
+  c.ui.startCountry('KE');
+  if (c.ui.answerContinent) c.ui.answerContinent('Africa');
+  const done = Object.entries(c.app.store.state.missions)
+    .filter(([k,v]) => k.startsWith(c.app.player_id+':msn_explorer_') && v.status === 'COMPLETED');
+  assert.ok(done.length >= 1, 'the country was not actually explored');
+  c.ui.greetNpc('npc_cartographer');
+  const after = c.toasts[c.toasts.length-1];
+  assert.notEqual(after, before, 'the mapmaker did not notice the journey');
+  assert.match(after, /map/i, 'the geography was not remembered');
+  // it reads existing mission state and grants NOTHING
+  assert.ok(npcs.NOTICEABLE.country_explored, 'the world fact must exist');
+  const badgesBefore = (c.app.store.state.progress[c.app.player_id]?.badges ?? []).length;
+  c.ui.greetNpc('npc_cartographer');
+  assert.equal((c.app.store.state.progress[c.app.player_id]?.badges ?? []).length, badgesBefore,
+    'greeting the mapmaker granted something');
+});
+
 test('A RESIDENT CARRIES NO AUTHORITY AND NO RATING', () => {
   const c = child();
   c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_mission_hq');

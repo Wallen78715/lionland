@@ -3661,7 +3661,11 @@ const NOTICEABLE = {
   lion_found:     (store,p)=> Object.keys(store.state.collections ?? {}).some(k=>k.startsWith(p+':')),
   something_grown:(store,p)=> (store.state.progress?.[p]?.badges ?? []).includes('garden_grower'),
   something_made: (store,p)=> !!store.state.makery?.[`${p}:makery`]?.gallery?.length,
-  tower_climbed:  (store,p)=> !!store.state.tower?.[`${p}:tower`]?.orrery
+  tower_climbed:  (store,p)=> !!store.state.tower?.[`${p}:tower`]?.orrery,
+  // WAVE 3 — geography is REMEMBERED, not quizzed. Derived from missions the
+  // child already completed; this reads existing state and grants nothing.
+  country_explored:(store,p)=> Object.entries(store.state.missions ?? {})
+    .some(([k,v]) => k.startsWith(p+':msn_explorer_') && v.status === 'COMPLETED')
 };
 const NPCS = {
   // WAVE 3 — LION LAND NATIVE residents for zones that were empty at every hour.
@@ -3685,7 +3689,8 @@ const NPCS = {
     job:'draws the countries as explorers describe them',
     routine:{ MORNING:'zon_world_explorer', DAY:'zon_world_explorer', EVENING:'zon_world_explorer', NIGHT:'zon_world_explorer' },
     greet:'Tell me where you have been and I will draw it. That is the whole job.',
-    notices:{ island_visited:'You have seen the Island of Whispers? Sit down. I want every detail for the map.' } },
+    notices:{ country_explored:'You have been somewhere real. I have started your map \u2014 come back and it grows.',
+              island_visited:'You have seen the Island of Whispers? Sit down. I want every detail for the map.' } },
   npc_baker:      { provenance:'LION_LAND_NATIVE', npc_id:'npc_baker', name:'Fennel the baker', cls:'NPC',
     home:'zon_lion_cafe', job:'bakes for the caf\u00e9',
     routine:{ MORNING:'zon_lion_cafe', DAY:'zon_lion_cafe', EVENING:'zon_captain_square', NIGHT:'zon_lion_cafe' },
