@@ -1,0 +1,151 @@
+{
+  "derived_at": "2026-09-16T08:57:42.472Z",
+  "head": "0b0589d",
+  "note": "Verdicts derived by driving the shipped client. ZERO PRESSURE EXISTS TO MAKE EVERYTHING YES.",
+  "verdicts": [
+    {
+      "system": "ZONE_REACHABILITY",
+      "child_reachable": "YES",
+      "playable_loop": "YES",
+      "authoritative_effect": "YES",
+      "visible_consequence": "YES",
+      "real_client_proof": "YES",
+      "negative_control": "PASS",
+      "mutation": "PASS",
+      "classification": "BUILT_PROVEN_CHILD_PLAYABLE",
+      "limitation": "13 of 14 OPEN zones reachable; the 14th is journey-gated by canon behind expedition_arrival."
+    },
+    {
+      "system": "NPC",
+      "child_reachable": "YES",
+      "playable_loop": "YES",
+      "authoritative_effect": "YES",
+      "visible_consequence": "YES",
+      "real_client_proof": "YES",
+      "negative_control": "PASS",
+      "mutation": "PASS",
+      "classification": "BUILT_PROVEN_CHILD_PLAYABLE",
+      "limitation": "Inhabitants are time-routed and scripted; there is no autonomous society (X-LAB remains quarantined)."
+    },
+    {
+      "system": "QUEST",
+      "child_reachable": "YES",
+      "playable_loop": "YES",
+      "authoritative_effect": "YES",
+      "visible_consequence": "YES",
+      "real_client_proof": "YES",
+      "negative_control": "PASS",
+      "mutation": "PASS",
+      "classification": "BUILT_PROVEN_CHILD_PLAYABLE",
+      "limitation": "One real quest exists because one Founder-approved adventure exists; completion beyond the first stage is not proven."
+    },
+    {
+      "system": "WORLD_EVENT",
+      "child_reachable": "YES",
+      "playable_loop": "YES",
+      "authoritative_effect": "YES",
+      "visible_consequence": "YES",
+      "real_client_proof": "YES",
+      "negative_control": "PASS",
+      "mutation": "PASS",
+      "classification": "BUILT_PROVEN_CHILD_PLAYABLE",
+      "limitation": "A single event exists: The Lion Lantern Moment."
+    },
+    {
+      "system": "TRANSPORT",
+      "child_reachable": "YES",
+      "playable_loop": "YES",
+      "authoritative_effect": "YES",
+      "visible_consequence": "YES",
+      "real_client_proof": "YES",
+      "negative_control": "PASS",
+      "mutation": "PASS",
+      "classification": "BUILT_PROVEN_CHILD_PLAYABLE",
+      "limitation": "Two modes (walk, tram); arrival is textual, with no travel presentation."
+    },
+    {
+      "system": "INVENTORY",
+      "child_reachable": "YES",
+      "playable_loop": "YES",
+      "authoritative_effect": "YES",
+      "visible_consequence": "YES",
+      "real_client_proof": "YES",
+      "negative_control": "PASS",
+      "mutation": "PASS",
+      "classification": "BUILT_PROVEN_CHILD_PLAYABLE",
+      "limitation": "One earnable item is reachable today (the Garden Basket); there is no use-at-destination mechanic."
+    },
+    {
+      "system": "CAPTAIN_GUIDANCE",
+      "child_reachable": "YES",
+      "playable_loop": "PARTIAL",
+      "authoritative_effect": "YES",
+      "visible_consequence": "YES",
+      "real_client_proof": "YES",
+      "negative_control": "PASS",
+      "mutation": "N/A",
+      "classification": "BUILT_CHILD_REACHABLE_PARTIAL",
+      "limitation": "Captain greets, guides, hosts the Lantern Moment and reacts to discoveries; no memory, voice, animation or production asset."
+    },
+    {
+      "system": "OCEAN",
+      "child_reachable": "NO",
+      "playable_loop": "PARTIAL",
+      "authoritative_effect": "PARTIAL",
+      "visible_consequence": "NO",
+      "real_client_proof": "NO",
+      "negative_control": "N/A",
+      "mutation": "N/A",
+      "classification": "BUILT_UNREACHABLE",
+      "limitation": "Named routes with prose are readable, but setRoute/sail/landfall all require an AT-SEA state reached through the expedition chain, which is not surfaced as sailing. Calling this sailing today would be false."
+    },
+    {
+      "system": "WORKSHOP",
+      "child_reachable": "NO",
+      "playable_loop": "PARTIAL",
+      "authoritative_effect": "PARTIAL",
+      "visible_consequence": "NO",
+      "real_client_proof": "NO",
+      "negative_control": "N/A",
+      "mutation": "N/A",
+      "classification": "BUILT_UNREACHABLE",
+      "limitation": "Creation exists with a closed component set and a CLOSED TITLE VOCABULARY (no free text), and requires standing at the workbench; not surfaced in the client."
+    },
+    {
+      "system": "LANGUAGE",
+      "child_reachable": "NO",
+      "playable_loop": "PARTIAL",
+      "authoritative_effect": "PARTIAL",
+      "visible_consequence": "NO",
+      "real_client_proof": "NO",
+      "negative_control": "N/A",
+      "mutation": "N/A",
+      "classification": "BUILT_UNREACHABLE",
+      "limitation": "render() maps a governed preset into another language and works when called; the cafe speech path does not route through it. This is preset mapping, NOT live translation."
+    },
+    {
+      "system": "SOCIAL",
+      "child_reachable": "NO",
+      "playable_loop": "PARTIAL",
+      "authoritative_effect": "PARTIAL",
+      "visible_consequence": "NO",
+      "real_client_proof": "NO",
+      "negative_control": "N/A",
+      "mutation": "N/A",
+      "classification": "BUILT_UNREACHABLE",
+      "limitation": "Bundled under the key social (not socialGraph). relationship and requestFriend work locally against SYNTHETIC participants. There is no networking and none is implied."
+    },
+    {
+      "system": "CO_OP",
+      "child_reachable": "NO",
+      "playable_loop": "NO",
+      "authoritative_effect": "NO",
+      "visible_consequence": "NO",
+      "real_client_proof": "NO",
+      "negative_control": "N/A",
+      "mutation": "N/A",
+      "classification": "BUILT_UNREACHABLE",
+      "limitation": "start() requires presence in a declared social venue; I could not complete the join path from the cafe, so no co-op loop is demonstrated. Initialization returning null is NOT a loop."
+    }
+  ]
+}
