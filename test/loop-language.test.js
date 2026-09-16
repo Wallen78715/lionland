@@ -112,6 +112,44 @@ test('THE ENGLISH FALLBACK IS DELIVERY, NOT A TRANSLATION CLAIM', () => {
     'the fallback claims to be a language it is not');
 });
 
+test('FINDING 29 — a refusal names the setting the grown-up actually chose', () => {
+  // One engine error, two different guardian settings. Saying "emotes only" when
+  // a grown-up chose OFF tells a child something untrue about their own parent.
+  const cases = [
+    ['OFF',         /chatting switched off/i, /emotes only/i],
+    ['EMOTES_ONLY', /emotes only/i,           /chatting switched off/i]
+  ];
+  for (const [setting, expected, forbidden] of cases){
+    const c = childInCafe();
+    c.app.store.state.links[c.app.subject_id].policy.communication = setting;
+    c.ui.pickGuest('ply_synth_saga');
+    const n = c.toasts.length;
+    c.ui.say('p_hello');
+    const said = c.toasts.slice(n)[0] || '';
+    assert.match(said, expected, setting+' was described wrongly: '+said);
+    assert.ok(!forbidden.test(said), setting+' was described as the other setting: '+said);
+  }
+});
+
+test('ONLY THE EMOTES-ONLY CASE INVITES A WAVE', () => {
+  // Under OFF a wave reaches nobody — the emote path says so itself — so
+  // pointing a child at one would send them somewhere quiet on purpose.
+  const c = childInCafe();
+  c.app.store.state.links[c.app.subject_id].policy.communication = 'OFF';
+  c.ui.pickGuest('ply_synth_saga');
+  const n = c.toasts.length;
+  c.ui.say('p_hello');
+  assert.ok(!/try a wave/i.test(c.toasts.slice(n)[0] || ''),
+    'a child with chatting off was invited to wave at nobody');
+  // and emotes are NOT a bypass: with OFF a wave reaches no one
+  const pc = require('../src/policy/communication');
+  assert.deepEqual(pc.allowedModes('MIDDLE','GOVERNED_COMMUNICATION',{communication:'OFF'},'NORMAL'), [],
+    'OFF now allows a communication mode');
+  const app = require('node:fs').readFileSync('dist/first-playable-app.js','utf8');
+  const seg = app.slice(app.indexOf('  emote(){'), app.indexOf('  emote(){') + 700);
+  assert.match(seg, /quiet square/i, 'a wave under OFF no longer goes to a quiet square');
+});
+
 test('NEGATIVE CONTROL: the detector observes the bridge going silent', () => {
   const c = childInCafe();
   c.ui.pickGuest('ply_synth_saga');

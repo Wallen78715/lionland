@@ -5166,7 +5166,16 @@ function friendly(err){
   if(m.includes('ZONE_NOT_OPEN')) return 'This place is still being built. Coming soon means coming soon!';
   if(m.includes('ACCESS_REQUIREMENT')) return 'Walk through Lion Gate first!';
   if(m.includes('SESSION_NOT_ACTIVE')) return 'Playtime is paused. A grown-up can start it again.';
-  if(m.includes('COMMUNICATION_MODE')) return 'Your grown-up chose emotes only for now. Try a wave!';
+  if(m.includes('COMMUNICATION_MODE')){
+    // FINDING 29 — one engine error, two different guardian settings. Saying
+    // "emotes only" when a grown-up chose OFF tells a child something untrue
+    // about their own parent's decision, and invites a wave that reaches nobody.
+    try{
+      const mode = (app.store.state.links[app.subject_id] || {}).policy?.communication;
+      if (mode === 'OFF') return 'Your grown-up has chatting switched off for now.';
+    }catch(e){}
+    return 'Your grown-up chose emotes only for now. Try a wave!';
+  }
   if(m.includes('PLAY_NOT_PERMITTED')) return 'Playtime is switched off right now.';
   if(m.includes('BLOCKED_BY_SAFETY')) return 'A grown-up needs to check in before we play.';
   if(m.includes('TOO_FAR_AWAY')) return 'Walk a little closer first!';
