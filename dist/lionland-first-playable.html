@@ -5714,6 +5714,31 @@ const ui = {
     try{ const r = L.safety.myReports(app.store, app.player_id); toast(r.length ? 'You have told us about '+r.length+' thing'+(r.length===1?'':'s')+'.' : 'You have not told us about anything yet.'); }
     catch(e){ toast(friendly(e)); }
   },
+  showTravel(){
+    // LL-WORLD-002 §013 — the kingdom is connected space. Departures come from
+    // the authoritative transport graph: WALK for neighbouring places, the TRAM
+    // for the halls. The client never invents an edge.
+    try{
+      const d = L.transport.departures(app.store, app.session_id);
+      app.travel = d.filter(x=>x.boardable);
+      const shut = d.filter(x=>!x.boardable).length;
+      toast(app.travel.length
+        ? 'From here you can go ' + app.travel.length + ' ways' + (shut ? ' (and ' + shut + ' place' + (shut===1?' is':'s are') + ' not open yet)' : '') + '.'
+        : 'Nowhere to travel from here just now.');
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  travelTo(service, to){
+    try{
+      const r = L.transport.ride(app.store, app.session_id, service, to);
+      app.travel = null;
+      toast((r.mode === 'TRAM' || r.rode === 'TRAM' ? '\u{1F68B} ' : '\u{1F6B6} ') + (r.line || 'You travel.') + ' You arrive at ' + r.name + '.');
+      render();
+    }catch(e){
+      if (String(e.message).includes('NO_SUCH_LEG')) { toast('You cannot get there from here. Try another way!'); return; }
+      toast(friendly(e));
+    }
+  },
   joinEvent(id){
     // LL-WORLD-002 §011 — The Lion Lantern Moment is ALWAYS_AVAILABLE_NO_FOMO:
     // no clock window, no countdown, no last chance. Missing it is impossible,
@@ -6027,6 +6052,7 @@ for (const __fn of CHILD_WORLD_ACTIONS){
 /* ---------- context bar: what can I do where I stand? ---------- */
 const WHEEL_LABELS = { TALK:'\u{1F4AC} Talk', HELP:'\u{1F43E} Help', SHOW_ME:'\u2728 Show me something', FOLLOW:'\u{1F463} Follow Captain', GOODBYE:'\u{1F44B} Goodbye' };
 const WHEEL_RUNS = { TALK:"ui.capTalk()", HELP:"ui.paw()", SHOW_ME:"ui.capShowMe()", FOLLOW:"ui.capFollow()", GOODBYE:"ui.capBye()" };
+function zoneName(z){ try{ return (L.world.zones().find(x=>x.zone_id===z)||{}).name || z; }catch(e){ return z; } }
 function zoneNow(){ try{ return app.store.state.sessions[app.session_id].zone_id; }catch(e){ return null; } }
 function contextBar(){
   const here = pos();
@@ -6040,6 +6066,11 @@ function contextBar(){
   // the context bar alongside everything else a child can do where they stand,
   // not behind a menu called "NPCs". Tapping a neighbour greets them.
   const journeyBtn = '<button class="chip" onclick="ui.myJourney()" aria-label="Your journey">\u2728 My journey</button>';
+  let travelBtns = '<button class="chip" onclick="ui.showTravel()" aria-label="Ways to travel">\u{1F68B} Travel</button>';
+  try{
+    if (Array.isArray(app.travel) && app.travel.length)
+      travelBtns += app.travel.map(x=>`<button class="chip" onclick="ui.travelTo('${x.service}','${x.to}')">${x.mode==='TRAM'?'\u{1F68B}':'\u{1F6B6}'} ${esc(zoneName(x.to))}</button>`).join('');
+  }catch(e){}
   let eventBtns = '';
   try{
     const st = L.worldevents.state(app.store, app.session_id);
@@ -6061,7 +6092,7 @@ function contextBar(){
   const nice = here ? here.replace('spot_','').replaceAll('_',' ') : '...';
   const modeChip = `<button class="chip" onclick="ui.toggleMode()" aria-label="movement mode">${app.moveMode==='RUN'?'\u{1F3C3} Running':'\u{1F6B6} Walking'}</button>`;
   return `<div class="ctx"><span class="where">You are at: ${esc(nice)}</span>${modeChip}
-    ${eventBtns}${journeyBtn}${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
+    ${travelBtns}${eventBtns}${journeyBtn}${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
   </div>`;
 }
 
