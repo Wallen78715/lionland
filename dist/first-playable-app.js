@@ -711,6 +711,56 @@ const ui = {
     try{ const r = L.safety.myReports(app.store, app.player_id); toast(r.length ? 'You have told us about '+r.length+' thing'+(r.length===1?'':'s')+'.' : 'You have not told us about anything yet.'); }
     catch(e){ toast(friendly(e)); }
   },
+  friendsHere(){
+    // LL-SUPERBUILD §014 — governed local relationships with SYNTHETIC guests.
+    // A child cannot befriend anyone without a grown-up; a child CAN block
+    // without asking anyone. That asymmetry is the whole design.
+    try{
+      const cafe = L.cafe.SYNTHETIC_GUESTS || [];
+      const lines = cafe.map(g=>{
+        const st = L.social.relationship(app.store, app.player_id, g.player_id);
+        if (st === 'APPROVED') return g.displayName + ' \u2014 your friend';
+        if (st === 'REQUEST_PENDING') return g.displayName + ' \u2014 would like to be friends (a grown-up must say yes)';
+        if (st === 'BLOCKED') return g.displayName + ' \u2014 blocked';
+        return g.displayName + ' \u2014 a pretend friend';
+      });
+      toast('\u{1F91D} ' + lines.join('  \u00b7  '));
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  askToBeFriends(id){
+    try{
+      const st = L.social.requestFriend(app.store, id, app.player_id);
+      const g = (L.cafe.SYNTHETIC_GUESTS||[]).find(x=>x.player_id===id) || { displayName:'They' };
+      toast(st === 'APPROVED'
+        ? '\u{1F91D} ' + g.displayName + ' is already your friend.'
+        : '\u{1F91D} ' + g.displayName + ' would like to be friends! A grown-up needs to say yes.');
+      render();
+    }catch(e){
+      if (String(e.message).includes('BLOCKED_RELATIONSHIP')) { toast('You blocked them, so they cannot ask again.'); return; }
+      toast(friendly(e));
+    }
+  },
+  blockFriend(id){
+    try{
+      L.social.block(app.store, app.player_id, id);
+      const g = (L.cafe.SYNTHETIC_GUESTS||[]).find(x=>x.player_id===id) || { displayName:'They' };
+      toast('\u{1F91A} ' + g.displayName + ' is blocked. You do not have to say why, and they are not told.');
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  approveFriendAsGrownUp(id){
+    try{
+      L.social.approveFriend(app.store, app.parent_id, app.player_id, id);
+      const g = (L.cafe.SYNTHETIC_GUESTS||[]).find(x=>x.player_id===id) || { displayName:'They' };
+      toast('\u{1F91D} A grown-up said yes \u2014 ' + g.displayName + ' is your friend now.');
+      render();
+    }catch(e){
+      if (String(e.message).includes('NO_PENDING_REQUEST')) { toast('Nobody is waiting for an answer.'); return; }
+      if (String(e.message).includes('UNAUTHORIZED')) { toast('Only a grown-up can say yes to a new friend.'); return; }
+      toast(friendly(e));
+    }
+  },
   makeStart(){
     // LL-SUPERBUILD §012 — creation from CLOSED vocabularies: six shapes and
     // sixteen title words. No free text can enter a child's creation, which is
@@ -1204,6 +1254,15 @@ function contextBar(){
   // the context bar alongside everything else a child can do where they stand,
   // not behind a menu called "NPCs". Tapping a neighbour greets them.
   const journeyBtn = '<button class="chip" onclick="ui.myJourney()" aria-label="Your journey">\u2728 My journey</button>';
+  let friendBtns = '';
+  try{
+    if (L.presence.VENUES && L.presence.VENUES[zoneNow()]){
+      friendBtns = '<button class="chip" onclick="ui.friendsHere()" aria-label="Who is friendly here">\u{1F91D} Friends here</button>';
+      const pend = (L.cafe.SYNTHETIC_GUESTS||[]).filter(g=>L.social.relationship(app.store, app.player_id, g.player_id)==='REQUEST_PENDING');
+      friendBtns += pend.map(g=>`<button class="chip" onclick="ui.approveFriendAsGrownUp('${g.player_id}')">\u{1F46A} Grown-up: yes to ${esc(g.displayName)}</button>`).join('');
+      if (app.cafeGuest) friendBtns += `<button class="chip" onclick="ui.blockFriend('${app.cafeGuest}')">\u{1F91A} Block</button>`;
+    }
+  }catch(e){}
   let makeBtns = '';
   try{
     // BENCHES is a list of {zone, spot} — matching on spot alone would render
@@ -1268,7 +1327,7 @@ function contextBar(){
   const nice = here ? here.replace('spot_','').replaceAll('_',' ') : '...';
   const modeChip = `<button class="chip" onclick="ui.toggleMode()" aria-label="movement mode">${app.moveMode==='RUN'?'\u{1F3C3} Running':'\u{1F6B6} Walking'}</button>`;
   return `<div class="ctx"><span class="where">You are at: ${esc(nice)}</span>${modeChip}
-    ${makeBtns}${bandBtns}${thingBtns}${travelBtns}${eventBtns}${journeyBtn}${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
+    ${friendBtns}${makeBtns}${bandBtns}${thingBtns}${travelBtns}${eventBtns}${journeyBtn}${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
   </div>`;
 }
 
