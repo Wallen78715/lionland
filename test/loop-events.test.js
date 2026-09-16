@@ -99,6 +99,36 @@ test('ISOLATION — a sibling does not inherit the event', () => {
     'a sibling inherited another child\u2019s event');
 });
 
+test('FINDING 28 — the events guardian control actually works', () => {
+  // `events` was a declared control that NO module read. A guardian could switch
+  // gatherings off and the child joined anyway.
+  const c = childAtTheSteps();
+  c.app.store.state.links[c.app.subject_id].policy.events = false;
+  assert.deepEqual(c.L.worldevents.available(c.app.store, c.app.session_id), [],
+    'events are still offered with the control off');
+  c.ui.joinEvent('evt_lantern_moment');
+  assert.match(last(c), /gatherings switched off/i, 'the child was not told why');
+  assert.equal(c.L.worldevents.state(c.app.store, c.app.session_id), null,
+    'an event was joined with the control off');
+  // turning it back on restores the moment
+  c.app.store.state.links[c.app.subject_id].policy.events = true;
+  c.ui.joinEvent('evt_lantern_moment');
+  assert.match(last(c), /paper lantern/i, 'the event did not come back');
+});
+
+test('AN UNSET events POLICY STILL MEANS ALLOWED', () => {
+  // events defaults to true in the declared values, so only an explicit false
+  // withdraws it — the unset-versus-unrecognised distinction from FINDING 27.
+  for (const unset of [undefined, null]){
+    const c = childAtTheSteps();
+    c.app.store.state.links[c.app.subject_id].policy.events = unset;
+    assert.ok(c.L.worldevents.available(c.app.store, c.app.session_id).length >= 1,
+      'an unset policy withdrew the event');
+    c.ui.joinEvent('evt_lantern_moment');
+    assert.match(last(c), /paper lantern/i, 'an unset policy blocked the event');
+  }
+});
+
 test('NEGATIVE CONTROL: the detector observes the event going away', () => {
   const c = childAtTheSteps();
   const real = c.L.worldevents.available;

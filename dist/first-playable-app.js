@@ -934,6 +934,7 @@ const ui = {
       toast('\u{1F3EE} ' + j.invite);
       render();
     }catch(e){
+      if (String(e.message).includes('EVENTS_NOT_PERMITTED')) { toast('Your grown-up has gatherings switched off for now.'); return; }
       if (String(e.message).includes('WRONG_ZONE_FOR_EVENT')) { toast('That is happening somewhere else. Have a look around the kingdom!'); return; }
       if (String(e.message).includes('TOO_FAR_AWAY')) { toast('Walk a little closer first!'); return; }
       toast(friendly(e));

@@ -4512,6 +4512,15 @@ __m["src/core/worldevents.js"] = function(module, exports, require){
 'use strict';
 const { assertPlayable } = require('./session');
 const { position } = require('./movement');
+
+// FINDING 28 — `events` is a declared guardian control and nothing read it.
+// An unset policy means allowed, because events defaults to true in the declared
+// values; only an explicit false withdraws it.
+function eventsPermitted(store, subject_id){
+  const pol = store.state.links?.[subject_id]?.policy;
+  return (pol?.events ?? true) !== false;
+}
+
 const EVENTS = {
   evt_lantern_moment: {
     event_id:'evt_lantern_moment', title:'The Lion Lantern Moment', title_status:'CREATIVE_PROPOSAL',
@@ -4525,12 +4534,16 @@ const EVENTS = {
 };
 function state(store, session_id){ return store.state.events2?.[session_id] ?? null; }
 function available(store, session_id){
+  { const ses = store.state.sessions?.[session_id];
+    if (ses && !eventsPermitted(store, ses.subject_id)) return []; }
   const ses = store.state.sessions[session_id];
   if (!ses || ses.state !== 'ACTIVE') return [];
   return Object.values(EVENTS).filter(e => e.zone_id === ses.zone_id)
     .map(e => ({ event_id:e.event_id, title:e.title, status:'AVAILABLE', no_fomo:true }));
 }
 function join(store, session_id, event_id){
+  { const s0 = store.state.sessions?.[session_id];
+    if (s0 && !eventsPermitted(store, s0.subject_id)) throw new Error('EVENTS_NOT_PERMITTED'); }
   const ses = assertPlayable(store, session_id);
   const e = EVENTS[event_id]; if (!e) throw new Error('UNKNOWN_EVENT');
   if (ses.zone_id !== e.zone_id) throw new Error('WRONG_ZONE_FOR_EVENT');
