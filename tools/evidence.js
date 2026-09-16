@@ -9,6 +9,11 @@ const { execFileSync } = require('node:child_process');
 function isClosed(status){
   if (/\b(NOT|never)\s+REPAIRED/i.test(status)) return false;
   if (/CLASSIFIED|Deferred|Awaiting|OPEN/i.test(status)) return false;
+  // Not every finding is a code defect. FINDING 24 was a governance question —
+  // which named things are Founder canon — and it closed by Founder DECISION,
+  // not by repair. A closure mode the tool cannot express becomes a permanent
+  // false OPEN, so it is expressed here.
+  if (/\b(CLOSED|RESOLVED)\s+by\s+Founder/i.test(status)) return true;
   return /\bREPAIRED\b/i.test(status);
 }
 const git = a => { try { return execFileSync('git', a, { encoding:'utf8' }).trim(); } catch(e){ return ''; } };

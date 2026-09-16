@@ -1,8 +1,12 @@
 # FINDING 24 — most named things in the world carry no provenance marker
 **Campaign:** W2 (LL-SUPERBUILD Wave 2, §013/§015 depth and NPC society)
-**Status:** RESOLVED by Founder decision, to the extent repository provenance
-supports it. See docs/CHARACTER-PROVENANCE-REGISTER.md. Zones and items remain
-FOUNDER_REVIEW_REQUIRED.
+**Status:** CLOSED by Founder decision. Regression:
+test/npc-society.test.js, which requires every inhabitant to declare provenance
+and asserts Lumen, Coral and Boreas keep their Founder markers.
+See docs/CHARACTER-PROVENANCE-REGISTER.md.
+
+Residual, tracked separately and NOT part of this finding: zone and item names
+remain FOUNDER_REVIEW_REQUIRED.
 **Class:** canon governance / provenance coverage
 **Severity:** MEDIUM for safety, HIGH for programme correctness
 
