@@ -5734,6 +5734,64 @@ const ui = {
     try{ const r = L.safety.myReports(app.store, app.player_id); toast(r.length ? 'You have told us about '+r.length+' thing'+(r.length===1?'':'s')+'.' : 'You have not told us about anything yet.'); }
     catch(e){ toast(friendly(e)); }
   },
+  makeStart(){
+    // LL-SUPERBUILD §012 — creation from CLOSED vocabularies: six shapes and
+    // sixteen title words. No free text can enter a child's creation, which is
+    // a safety property, not a limitation.
+    try{
+      L.workshop.mine(app.store, app.player_id);
+      app.making = { pieces:[], words:[] };
+      toast('\u{1F528} A clean workbench. Pick some shapes, then name it.');
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  addPiece(cmp){
+    if (!app.making){ toast('Start something at the workbench first!'); return; }
+    // The closed set is checked HERE, not only at save. A junk id used to be
+    // pushed onto the creation and announced as "undefined added" — the hostile
+    // battery caught it before release.
+    const comp = L.workshop.COMPONENTS[cmp];
+    if (!comp){ toast('That is not one of our shapes. Pick one from the bench!'); return; }
+    const g = L.workshop.GRID, n = app.making.pieces.length;
+    if (n >= g.max_pieces){ toast('That is as many pieces as it will hold.'); return; }
+    app.making.pieces.push({ component_id:cmp, x:n % g.w, y:Math.floor(n / g.w) });
+    const label = comp.name || String(cmp).replace('cmp_','');
+    toast('\u{1F528} ' + label + ' added. ' + app.making.pieces.length + ' piece' + (app.making.pieces.length===1?'':'s') + ' so far.');
+    render();
+  },
+  addWord(word){
+    if (!app.making){ toast('Start something at the workbench first!'); return; }
+    if (!L.workshop.TITLE_WORDS.includes(word)){ toast('That is not one of our words. Pick from the list!'); return; }
+    if (app.making.words.length >= 3){ toast('Three words is plenty for a name!'); return; }
+    app.making.words.push(word);
+    toast('\u{1F528} "' + app.making.words.join(' ') + '"');
+    render();
+  },
+  saveMake(){
+    if (!app.making){ toast('Start something at the workbench first!'); return; }
+    try{
+      const r = L.workshop.save(app.store, app.session_id, { pieces:app.making.pieces, title_words:app.making.words });
+      const named = r.title || app.making.words.join(' ') || 'something';
+      app.making = null;
+      toast('\u{1F528} You made "' + named + '". It is yours.');
+      render();
+    }catch(e){
+      if (String(e.message).includes('EMPTY_CREATION')) { toast('Add a shape or two first!'); return; }
+      if (String(e.message).includes('BAD_TITLE_LENGTH')) { toast('Give it one to three words for a name.'); return; }
+      if (String(e.message).includes('UNKNOWN_TITLE_WORD')) { toast('That is not one of our words. Pick from the list!'); return; }
+      if (String(e.message).includes('UNKNOWN_COMPONENT')) { toast('That is not one of our shapes.'); return; }
+      if (String(e.message).includes('TOO_FAR_AWAY')) { toast('Stand at the workbench first!'); return; }
+      toast(friendly(e));
+    }
+  },
+  myMakes(){
+    try{
+      const mine = L.workshop.mine(app.store, app.player_id);
+      toast(mine.length ? '\u{1F528} You have made: ' + mine.map(m=>'"'+m.title+'"').join(', ')
+                        : '\u{1F528} You have not made anything yet. The workbench is waiting!');
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
   joinBand(){
     // LL-SUPERBUILD §015 — the cafe is a DECLARED social venue. A child joins
     // the venue first (which names its companions as pretend friends), then the
@@ -6156,6 +6214,24 @@ function contextBar(){
   // the context bar alongside everything else a child can do where they stand,
   // not behind a menu called "NPCs". Tapping a neighbour greets them.
   const journeyBtn = '<button class="chip" onclick="ui.myJourney()" aria-label="Your journey">\u2728 My journey</button>';
+  let makeBtns = '';
+  try{
+    // BENCHES is a list of {zone, spot} — matching on spot alone would render
+    // the workbench in the wrong place.
+    const atBench = (L.workshop.BENCHES||[]).some(b => b.zone === zoneNow() && b.spot === here);
+    if (atBench){
+      if (!app.making){
+        makeBtns = '<button class="chip" onclick="ui.makeStart()">\u{1F528} Make something</button>'
+                 + '<button class="chip" onclick="ui.myMakes()">\u{1F528} What I have made</button>';
+      } else {
+        makeBtns = Object.keys(L.workshop.COMPONENTS).map(k=>
+          `<button class="chip" onclick="ui.addPiece('${k}')">\u{1F528} ${esc((L.workshop.COMPONENTS[k]||{}).name||k.replace('cmp_',''))}</button>`).join('')
+          + L.workshop.TITLE_WORDS.slice(0,6).map(w=>
+          `<button class="chip" onclick="ui.addWord('${w}')">\u{1F524} ${esc(w)}</button>`).join('')
+          + '<button class="chip" onclick="ui.saveMake()">\u2714 Keep it</button>';
+      }
+    }
+  }catch(e){}
   let bandBtns = '';
   try{
     const bs = L.coop.state(app.store, app.session_id);
@@ -6202,7 +6278,7 @@ function contextBar(){
   const nice = here ? here.replace('spot_','').replaceAll('_',' ') : '...';
   const modeChip = `<button class="chip" onclick="ui.toggleMode()" aria-label="movement mode">${app.moveMode==='RUN'?'\u{1F3C3} Running':'\u{1F6B6} Walking'}</button>`;
   return `<div class="ctx"><span class="where">You are at: ${esc(nice)}</span>${modeChip}
-    ${bandBtns}${thingBtns}${travelBtns}${eventBtns}${journeyBtn}${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
+    ${makeBtns}${bandBtns}${thingBtns}${travelBtns}${eventBtns}${journeyBtn}${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
   </div>`;
 }
 
