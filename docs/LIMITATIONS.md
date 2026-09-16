@@ -225,3 +225,16 @@
   the summary's head/battery-count/frozen-target to match the repository, the
   disclaimers to be present including the unexplained flake, and Findings 20 and
   21 to remain visible as OPEN.
+- FINDING 20 CORRECTED (my error, found while preparing the decision). The first
+  write-up said play continued "with no limit ever reached", implying the counter
+  RESETS. It does not: `minutesActive` already keeps a MONOTONIC HIGH-WATER MARK
+  (`Math.max(held, claimed)`) and treats an unreadable clock as granting nothing.
+  That mitigation was in the engine when the finding was written and I did not
+  notice it, so the finding read as more severe than it is.
+  The residual exposure is real but narrower: a wound-back clock cannot REDUCE
+  counted time, only stop it accruing — the counter FREEZES rather than resets,
+  and honest time resumes enforcement immediately. Because option (a) of the
+  three proposed answers is already implemented, option (c) — accept device time
+  in a declared local demo — is more defensible than the original write-up
+  suggested. The battery now pins BOTH behaviours so neither can drift.
+  I found this only because I went to BUILD the option rather than describe it.
