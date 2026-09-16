@@ -108,3 +108,21 @@ test('THE WORLD BOOK DESCRIBES THE WORLD THAT EXISTS', () => {
   assert.match(book, /NOT independently audited/i, 'the honest ceiling was softened');
   assert.match(book, /NOT tested with real\s*\n?children/i, 'the real-children limit was dropped');
 });
+
+test('THE DARK MODULES STAY ADJUDICATED, NOT JUST COUNTED', () => {
+  // Four modules are shipped with no call path, and all four are deliberate.
+  // If that set changes, the adjudication must change with it.
+  const fs = require('node:fs');
+  const reach = require('../openworld/reach.js').audit();
+  const dark = reach.rows.filter(r => r.reach === 'BUNDLED_UNREACHABLE').map(r => r.file).sort();
+  const adjudicated = ['src/core/interaction.js','src/core/ocean.js',
+                       'src/core/reality-bridge.js','src/policy/safety.js'].sort();
+  assert.deepEqual(dark, adjudicated,
+    'the dark set changed and docs/DARK-MODULE-ADJUDICATION.md no longer describes it: '
+    + dark.join(', '));
+  const doc = fs.readFileSync('docs/DARK-MODULE-ADJUDICATION.md','utf8');
+  for (const f of adjudicated)
+    assert.ok(doc.includes(f), f+' is dark but not adjudicated');
+  assert.match(doc, /Surfacing is not a numbers game/i,
+    'the reason for leaving them dark has been dropped');
+});
