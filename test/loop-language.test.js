@@ -82,6 +82,36 @@ test('GUARDIAN AUTHORITY STILL BITES ON SPEECH', () => {
   assert.ok(!/Hej/.test(last(c)), 'a rendered phrase leaked while communication was off');
 });
 
+test('EVERY LANGUAGE A CHILD CAN MEET IS COVERED BY EVERY PRESET', () => {
+  // renderPreset falls back to English SILENTLY and still reports ok:true. That
+  // is defensible for delivery — better English than nothing — but the client
+  // names the language to the child ("Saga heard 'Hej!' in Swedish"). If a guest
+  // ever spoke a language no preset covers, the child would be told a phrase was
+  // heard in a language it was never rendered into. No such guest exists today;
+  // this makes adding one impossible without also adding the phrases.
+  const pc = require('../src/policy/communication');
+  const cafe = require('../src/core/cafe');
+  const spoken = [...new Set(cafe.SYNTHETIC_GUESTS.map(g => g.lang))];
+  assert.ok(spoken.length >= 2, 'the cafe should be multilingual');
+  for (const lang of spoken)
+    for (const preset of pc.PRESETS)
+      assert.ok(preset.text[lang],
+        preset.id+' has no '+lang+' phrase, but a guest speaks it — a child would be '
+        +'told they were heard in '+lang+' when they were heard in English');
+});
+
+test('THE ENGLISH FALLBACK IS DELIVERY, NOT A TRANSLATION CLAIM', () => {
+  const pc = require('../src/policy/communication');
+  // an unsupported language still delivers — that is deliberate
+  const de = pc.renderPreset('p_hello','de');
+  assert.equal(de.ok, true, 'delivery should not fail for an unknown language');
+  assert.equal(de.text, pc.PRESETS.find(p=>p.id==='p_hello').text.en,
+    'the fallback should be the English phrase');
+  // but nothing anywhere may claim it was rendered INTO that language
+  assert.ok(!de.rendered_lang || de.rendered_lang === 'en',
+    'the fallback claims to be a language it is not');
+});
+
 test('NEGATIVE CONTROL: the detector observes the bridge going silent', () => {
   const c = childInCafe();
   c.ui.pickGuest('ply_synth_saga');
