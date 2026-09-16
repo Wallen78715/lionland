@@ -189,6 +189,43 @@ test('THE DEEP KINGDOM JOURNEY — one child, one adventure, across every system
   assert.deepEqual(c.L.npcs.relationship(S(), SID(), 'npc_lamplighter').remembers, ['bridge_mended']);
   assert.equal(zone(), 'zon_adventure_harbor');
 
+  // ---- THE CAFE AND THE WORKSHOP -------------------------------------------
+  // Caught by the coverage invariant below: both reachable, neither ever entered
+  // by this journey until now.
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_lion_cafe');
+  c.ui.setComm('PRESETS_ONLY');
+  c.ui.pickGuest('ply_synth_saga');
+  c.ui.say('p_hello');
+  spoke(c, /Saga heard/i, 'that they were understood in another language');
+  c.ui.friendsHere();
+  spoke(c, /pretend friend/i, 'who the others really are');
+  c.L.presence.joinVenue(S(), SID(), 'zon_lion_cafe');
+  c.ui.joinBand();
+  spoke(c, /Lion Caf\u00e9 Band/i, 'that a band had started');
+  c.ui.playPart('DRUM_TA');
+  c.ui.finishBand();
+  spoke(c, /was OURS/i, 'how the music ended');
+
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_creator_workshop');
+  c.ui.walk('spot_workbench');
+  c.ui.makeStart(); c.ui.addPiece('cmp_lantern'); c.ui.addWord('Golden'); c.ui.saveMake();
+  spoke(c, /You made/i, 'that they made something');
+  assert.equal(c.L.workshop.mine(S(), P()).length, 1, 'the creation was not kept');
+
+  // ---- MISSION HQ AND THE ARENA: the last two rooms ------------------------
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_mission_hq');
+  c.ui.walk('spot_big_board'); c.ui.hqBoard();
+  spoke(c, /Nothing here is a deadline/i, 'that the board is not a deadline');
+  c.ui.walk('spot_captain_desk'); c.ui.hqSuggest();
+  const suggested = c.toasts[c.toasts.length-1] || (c.app.capLine && c.app.capLine.text) || '';
+  assert.match(suggested, /ignore me entirely|that is allowed/i,
+    'Captain no longer says a child may ignore him');
+
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_movement_arena');
+  c.ui.walk('spot_arena_rings'); c.ui.useObject('obj_arena_rings','SWING');
+  spoke(c, /pleased with themselves/i, 'that the rings swung');
+  c.ui.walk('spot_arena_floor'); c.ui.arenaOffer();
+
   // ---- THE HISTORY HALL: learned by handling ------------------------------
   const history = require('../src/core/history');
   c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_history_hall');
@@ -286,4 +323,17 @@ test('NEGATIVE CONTROL: breaking one link breaks the journey', () => {
   assert.notEqual(c.app.discPanel, 'encounter', 'Lumen appeared without the bridge being mended');
   c.ui.myJourney();
   assert.match(last(c), /not yet/i, 'the journey opened without the deed');
+});
+
+test('THE JOURNEY ENTERS EVERY ZONE A CHILD CAN REACH', () => {
+  // Zones kept being added to the world and never to this journey — the Captain
+  // Stage, the Knowledge Tower and the History Hall were each found unvisited
+  // long after they were reachable. This makes that impossible to repeat.
+  const fs = require('node:fs');
+  const canon = JSON.parse(fs.readFileSync('world/world-graph.json','utf8')).zones;
+  const journeySrc = fs.readFileSync(__filename,'utf8');
+  const open = canon.filter(z => z.state === 'OPEN');
+  const missed = open.filter(z => !journeySrc.includes(z.zone_id));
+  assert.deepEqual(missed.map(z => z.zone_id), [],
+    'the canonical journey never enters: ' + missed.map(z => z.zone_id).join(', '));
 });
