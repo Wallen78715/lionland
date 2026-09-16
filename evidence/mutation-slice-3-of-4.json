@@ -1,0 +1,161 @@
+{
+  "derived_at": "2026-09-16T02:20:36.841Z",
+  "baseline": "GREEN",
+  "sandbox_excluded": {
+    "test/campaign-l-handoff.test.js": "needs git refs to confirm the frozen target",
+    "test/campaign-m-reproducible.test.js": "needs the outputs directory to package",
+    "test/evidence-integrity.test.js": "needs git to derive HEAD and tags"
+  },
+  "population": 10,
+  "tally": {
+    "KILLED": 10
+  },
+  "survivors": [],
+  "results": [
+    {
+      "target": "src/core/socialGraph.js",
+      "operator": "neq_to_eq",
+      "occurrence": 0,
+      "anchor_found": true,
+      "bytes_changed": 1,
+      "syntax_valid": true,
+      "battery_executed": true,
+      "verdict": "KILLED",
+      "pass": 394,
+      "fail": 6,
+      "batteries": 79,
+      "original_restored": true
+    },
+    {
+      "target": "src/core/socialGraph.js",
+      "operator": "neq_to_eq",
+      "occurrence": 1,
+      "anchor_found": true,
+      "bytes_changed": 1,
+      "syntax_valid": true,
+      "battery_executed": true,
+      "verdict": "KILLED",
+      "pass": 393,
+      "fail": 7,
+      "batteries": 79,
+      "original_restored": true
+    },
+    {
+      "target": "src/core/socialGraph.js",
+      "operator": "neq_to_eq",
+      "occurrence": 2,
+      "anchor_found": true,
+      "bytes_changed": 1,
+      "syntax_valid": true,
+      "battery_executed": true,
+      "verdict": "KILLED",
+      "pass": 394,
+      "fail": 6,
+      "batteries": 79,
+      "original_restored": true
+    },
+    {
+      "target": "src/core/socialGraph.js",
+      "operator": "throw_removed",
+      "occurrence": 0,
+      "anchor_found": true,
+      "bytes_changed": 11,
+      "syntax_valid": true,
+      "battery_executed": true,
+      "verdict": "KILLED",
+      "pass": 398,
+      "fail": 2,
+      "batteries": 79,
+      "original_restored": true
+    },
+    {
+      "target": "src/core/socialGraph.js",
+      "operator": "throw_removed",
+      "occurrence": 1,
+      "anchor_found": true,
+      "bytes_changed": 11,
+      "syntax_valid": true,
+      "battery_executed": true,
+      "verdict": "KILLED",
+      "pass": 398,
+      "fail": 2,
+      "batteries": 79,
+      "original_restored": true
+    },
+    {
+      "target": "src/core/socialGraph.js",
+      "operator": "throw_removed",
+      "occurrence": 2,
+      "anchor_found": true,
+      "bytes_changed": 11,
+      "syntax_valid": true,
+      "battery_executed": true,
+      "verdict": "KILLED",
+      "pass": 398,
+      "fail": 2,
+      "batteries": 79,
+      "original_restored": true
+    },
+    {
+      "target": "src/core/store.js",
+      "operator": "neq_to_eq",
+      "occurrence": 0,
+      "anchor_found": true,
+      "bytes_changed": 1,
+      "syntax_valid": true,
+      "battery_executed": true,
+      "verdict": "KILLED",
+      "pass": 383,
+      "fail": 17,
+      "batteries": 79,
+      "original_restored": true
+    },
+    {
+      "target": "src/core/store.js",
+      "operator": "throw_removed",
+      "occurrence": 0,
+      "anchor_found": true,
+      "bytes_changed": 11,
+      "syntax_valid": true,
+      "battery_executed": true,
+      "verdict": "KILLED",
+      "pass": 395,
+      "fail": 5,
+      "batteries": 79,
+      "original_restored": true
+    },
+    {
+      "target": "src/core/store.js",
+      "operator": "includes_to_startswith",
+      "occurrence": 0,
+      "anchor_found": true,
+      "bytes_changed": 2,
+      "syntax_valid": true,
+      "battery_executed": true,
+      "verdict": "KILLED",
+      "pass": 335,
+      "fail": 65,
+      "batteries": 79,
+      "original_restored": true
+    },
+    {
+      "target": "src/core/store.js",
+      "operator": "active_check_flipped",
+      "occurrence": 0,
+      "anchor_found": true,
+      "bytes_changed": 1,
+      "syntax_valid": true,
+      "battery_executed": true,
+      "verdict": "KILLED",
+      "pass": 372,
+      "fail": 28,
+      "batteries": 79,
+      "original_restored": true
+    }
+  ],
+  "slice": "3/4",
+  "slice_targets": [
+    "src/core/socialGraph.js",
+    "src/core/store.js"
+  ]
+}

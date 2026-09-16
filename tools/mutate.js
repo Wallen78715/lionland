@@ -53,13 +53,16 @@ function battery(cwd){
 function syntaxOk(file, cwd){
   return spawnSync('node',['--check',file],{cwd}).status===0;
 }
+const SLICE = process.env.LL_MUT_SLICE || '';
+const [SLICE_I, SLICE_N] = SLICE ? SLICE.split('/').map(Number) : [0, 1];
 const work = fs.mkdtempSync('/tmp/ll-mut-');
 execSync(`git archive HEAD | tar -x -C ${work}`);
 // sanity: pristine copy must be green (harness control, §068)
 const base = battery(work);
 if (base.verdict!=='SURVIVED'){ console.error('BASELINE_NOT_GREEN', base); process.exit(1); }
 const results = [];
-for (const target of TARGETS){
+const SLICE_TARGETS = SLICE ? TARGETS.filter((_, idx) => idx % SLICE_N === SLICE_I) : TARGETS;
+for (const target of SLICE_TARGETS){
   const orig = fs.readFileSync(path.join(work,target),'utf8');
   for (const [re, rep, label] of OPERATORS){
     const matches = [...orig.matchAll(re)];
@@ -83,6 +86,8 @@ for (const target of TARGETS){
 const tally = {};
 for (const r of results) tally[r.verdict]=(tally[r.verdict]||0)+1;
 const survivors = results.filter(r=>r.verdict==='SURVIVED').map(r=>`${r.target}#${r.operator}@${r.occurrence}`);
-const report = { derived_at:new Date().toISOString(), baseline:'GREEN', sandbox_excluded: battery.excluded ?? {}, population:results.length, tally, survivors, results };
-fs.writeFileSync('evidence/mutation-report.json', JSON.stringify(report,null,2));
+const report = { derived_at:new Date().toISOString(), baseline:'GREEN', sandbox_excluded: battery.excluded ?? {}, population:results.length, tally, survivors, results,
+  slice: SLICE || 'FULL', slice_targets: SLICE_TARGETS };
+const OUT = SLICE ? 'evidence/mutation-slice-' + SLICE_I + '-of-' + SLICE_N + '.json' : 'evidence/mutation-report.json';
+fs.writeFileSync(OUT, JSON.stringify(report,null,2));
 console.log(JSON.stringify({ population:results.length, tally, survivors }, null, 2));
