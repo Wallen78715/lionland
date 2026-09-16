@@ -704,6 +704,19 @@ const ui = {
     try{ const r = L.safety.myReports(app.store, app.player_id); toast(r.length ? 'You have told us about '+r.length+' thing'+(r.length===1?'':'s')+'.' : 'You have not told us about anything yet.'); }
     catch(e){ toast(friendly(e)); }
   },
+  greetNpc(id){
+    try{
+      const g = L.npcs.talk(app.store, app.session_id, id);
+      const mem = (g.remembers && g.remembers.length)
+        ? ' \u2014 ' + g.name + ' remembers: ' + g.remembers.map(r=>r.replaceAll('_',' ')).join(', ')
+        : '';
+      toast(g.name + ': \u201c' + g.says + '\u201d' + mem);
+      render();
+    }catch(e){
+      if (String(e.message).includes('NOT_HERE_RIGHT_NOW')){ toast('They are not here just now. Come back later!'); return; }
+      toast(friendly(e));
+    }
+  },
   arenaOffer(){
     try{
       const st = L.arena.state(app.store, app.session_id);
@@ -962,10 +975,18 @@ function contextBar(){
     const wheel = L.captainPresence.interactionWheel(app.store, app.session_id);
     if (wheel.available) wheelBtns = wheel.actions.map(a=>`<button class="chip" onclick="${WHEEL_RUNS[a]}">${WHEEL_LABELS[a]}</button>`).join('');
   }catch(e){}
+  // LL-WORLD-001 §5 — the kingdom is inhabited. Who is standing here belongs in
+  // the context bar alongside everything else a child can do where they stand,
+  // not behind a menu called "NPCs". Tapping a neighbour greets them.
+  let folkBtns = '';
+  try{
+    const folk = L.npcs.here(app.store, app.session_id);
+    folkBtns = folk.map(f=>`<button class="chip" onclick="ui.greetNpc('${f.npc_id}')" aria-label="Say hello to ${esc(f.name)}">\u{1F44B} ${esc(f.name)}</button>`).join('');
+  }catch(e){}
   const nice = here ? here.replace('spot_','').replaceAll('_',' ') : '...';
   const modeChip = `<button class="chip" onclick="ui.toggleMode()" aria-label="movement mode">${app.moveMode==='RUN'?'\u{1F3C3} Running':'\u{1F6B6} Walking'}</button>`;
   return `<div class="ctx"><span class="where">You are at: ${esc(nice)}</span>${modeChip}
-    ${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
+    ${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
   </div>`;
 }
 
