@@ -561,7 +561,17 @@ const ui = {
     catch(e){ toast(friendly(e)); }
   },
   capShowMe(){
-    try{ const o = L.captainPresence.invite(app.store, app.session_id); app.capLine = o; render(); }
+    // GUIDANCE runs FIRST and independently: it must not depend on Captain's
+    // presence engine succeeding, or a child asking where to go gets nothing.
+    try{
+      const g = L.captain.interact(app.store, app.session_id, 'GUIDANCE');
+      if (g && g.text) toast('\u{1F981} ' + g.text);
+    }catch(e){}
+    try{
+      const o = L.captainPresence.invite(app.store, app.session_id);
+      app.capLine = o;
+      render();
+    }
     catch(e){ toast(friendly(e)); }
   },
   capFollow(){
@@ -1149,6 +1159,10 @@ const ui = {
   startCountry(cc){
     try{
       const m = L.mission.startMission(app.store, app.session_id, 'msn_explorer_'+cc);
+      try{
+        const b = L.captain.interact(app.store, app.session_id, 'MISSION_BRIEF');
+        if (b && b.text) app.capLine = { text:b.text, expression:'CURIOUS' };
+      }catch(e){}
       if(m.already){ toast('You already explored this country!'); return; }
       app.expCC = cc; app.expBrief = m.brief; app.expState='question'; render();
     }catch(e){ toast(friendly(e)); }

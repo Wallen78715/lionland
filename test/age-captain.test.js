@@ -97,6 +97,25 @@ test('CAPTAIN CAN NEVER REPLACE THE SAFETY ACTION', () => {
   } finally { c.L.captain.interact = real; }
 });
 
+test('EVERY CAPTAIN CAPABILITY IS NOW REACHABLE, AND EACH SPEAKS PER BAND', () => {
+  const fs = require('node:fs');
+  const cap = require('../src/core/captain');
+  const app = fs.readFileSync('dist/first-playable-app.js','utf8');
+  const asked = [...app.matchAll(/L\.captain\.interact\([^,]+,[^,]+,\s*.([A-Z_]+)./g)].map(m=>m[1]);
+  for (const k of cap.CAPABILITIES)
+    assert.ok(asked.includes(k), 'the client never asks for '+k);
+  // GUIDANCE differs by band and does NOT depend on the presence engine
+  const say = age => { const c = childAged(age); const n = c.toasts.length; c.ui.capShowMe();
+    return (c.toasts.slice(n).find(x=>/\u{1F981}/u.test(x)) || ''); };
+  const early = say(5), older = say(11);
+  assert.match(early, /see what we can do/i, 'the youngest lost their guidance');
+  assert.match(older, /world map/i, 'the oldest lost their guidance');
+  assert.notEqual(early, older, 'guidance is not band-aware');
+  const seg = app.slice(app.indexOf('  capShowMe(){'), app.indexOf('  capFollow(){'));
+  assert.ok(seg.indexOf('GUIDANCE') < seg.indexOf('captainPresence.invite'),
+    'guidance must not depend on the presence engine succeeding');
+});
+
 test('AGE DIFFERENTIATION IS NOT CLAIMED BEYOND WHAT EXISTS', () => {
   // Captain language and arena routines differentiate. That is NOT a complete
   // Age & Development Policy Engine and must not be described as one.
