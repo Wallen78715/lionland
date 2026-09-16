@@ -84,6 +84,36 @@ test('THE RIGHT BEARING LANDS THE CHILD ON THE ISLAND', () => {
   assert.equal(c.L.movement.position(c.app.store, c.app.session_id), 'spot_shore');
 });
 
+test('THE ISLAND HAS SOMETHING TO DO, AND LEAVING EARLY IS EXPLAINED', () => {
+  const c = explorerAtTheHarbour();
+  c.ui.walk('spot_pier'); c.ui.openEncounter('disc_coral'); c.ui.tryDiscovery('Africa');
+  c.ui.expBoard(); c.ui.walk('spot_berth'); c.ui.expBoardShip();
+  const t0 = travel.travelState(c.app.store, c.app.session_id);
+  c.ui.expBearing(travel.ROUTES[t0.route_id].bearing); c.ui.expArrive();
+  const ex = require('../src/core/expedition');
+  assert.equal(ex.state(c.app.store, c.app.session_id).status, 'EXPLORING');
+  // leaving before finishing explains itself instead of shrugging
+  c.ui.expReturn();
+  assert.match(c.toasts[c.toasts.length-1], /stones still have something to say/i,
+    'a child was fobbed off instead of told why');
+  assert.equal(zone(c), 'zon_isle_whispers', 'the child left without finishing');
+  // the stones are a real puzzle: a wrong answer is safe and changes nothing
+  c.ui.walk('spot_stones');
+  const wrong = ex.listenToStones(c.app.store, c.app.session_id, 'WEST');
+  assert.equal(wrong.correct, false);
+  assert.ok(!/wrong|no!|incorrect/i.test(wrong.feedback), 'the stones scolded: '+wrong.feedback);
+  assert.equal(ex.state(c.app.store, c.app.session_id).status, 'EXPLORING', 'a wrong answer changed state');
+  // the right one whispers, and it ties back to the Starlight
+  const right = ex.listenToStones(c.app.store, c.app.session_id, ex.EXPEDITIONS.exp_isle_whispers.answer);
+  assert.equal(right.correct, true);
+  assert.match(right.whisper, /starlight/i, 'the island does not connect to the wider story');
+  assert.equal(ex.state(c.app.store, c.app.session_id).status, 'OBJECTIVE_DISCOVERED');
+  // and the voyage home has a voice
+  c.ui.expReturn();
+  assert.match(c.toasts[c.toasts.length-1], /carries you home/i, 'the voyage home was silent');
+  assert.equal(zone(c), 'zon_adventure_harbor', 'the child never got home');
+});
+
 test('THE PARALLEL OCEAN MODULE IS BUILT, TESTED AND DELIBERATELY UNUSED', () => {
   // src/core/ocean.js carries named routes, legs, waypoint prose and weather.
   // The shipped client does not use it. Wiring it behind the expedition would

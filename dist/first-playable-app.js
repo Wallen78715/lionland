@@ -1056,12 +1056,18 @@ const ui = {
   expReturn(){
     try{
       const r = L.expedition.returnHome(app.store, app.session_id);
+      toast('\u26F5 The Wavesong carries you home. Coral swims alongside the whole way.');
       L.world.enterZone(app.store, app.session_id, 'zon_adventure_harbor');
       L.movement.walkTo(app.store, app.session_id, 'spot_docks');
       app.screen='harbor'; app.discPanel=null; app.expNote=null;
       app.capLine = { text:r.captain, expression:'CELEBRATING' };
       render();
-    }catch(e){ toast(friendly(e)); }
+    }catch(e){
+      // §032 — "That did not work this time" tells a child nothing. The engine
+      // knows exactly why: they have not finished what they came for.
+      if (String(e.message).includes('OBJECTIVE_NOT_DONE')) { toast('Not yet \u2014 the stones still have something to say. Listen first!'); return; }
+      toast(friendly(e));
+    }
   },
   greetCaptain(){
     try{
