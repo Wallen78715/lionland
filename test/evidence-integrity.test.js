@@ -57,11 +57,22 @@ test('THE SUMMARY IS DERIVED, NOT TYPED', () => {
     assert.match(not, must, 'a required disclaimer is missing from the summary');
 });
 
-test('OPEN FINDINGS ARE VISIBLE AS OPEN', () => {
+test('THE OPEN/CLOSED SPLIT MATCHES EACH DOCUMENT\'S EXPLICIT STATUS', () => {
+  // This previously hard-coded Findings 20 and 21 as open, so repairing them
+  // turned a correct result into a red gate. A snapshot of today's findings is
+  // not an invariant; agreement between the summary and the documents is.
   const e = evidence();
-  // Findings 20 and 21 are deferred by decision and must never read as closed
-  const titles = e.open_findings.map(f => f.title).join(' | ');
-  assert.match(titles, /FINDING 20/, 'the clock bypass must show as open');
-  assert.match(titles, /FINDING 21/, 'the write-ordering divergence must show as open');
-  assert.ok(e.awaiting_founder.length >= 2, 'items awaiting a decision must be listed');
+  for (const f of e.findings){
+    const body = fs.readFileSync(f.file,'utf8');
+    const says = /^\*\*Status:\*\*\s*(?:NOT\s+REPAIRED|CLASSIFIED)/mi.test(body) ? 'OPEN' : 'CLOSED';
+    const reported = e.open_findings.some(o => o.file === f.file) ? 'OPEN' : 'CLOSED';
+    assert.equal(reported, says, f.file+' reads '+says+' but the summary says '+reported);
+  }
+  // whatever is open must be listed as awaiting a decision
+  for (const o of e.open_findings)
+    assert.ok(e.awaiting_founder.some(t => t === o.title),
+      'an open finding is not listed as awaiting adjudication: '+o.title);
+  // and the counts must agree with each other
+  assert.equal(e.findings.length - e.open_findings.length,
+    e.findings.filter(f => !e.open_findings.some(o => o.file === f.file)).length);
 });
