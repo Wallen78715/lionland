@@ -55,3 +55,15 @@ the safe default `PARENT_APPROVAL`, which requires a guardian — that is correc
 and the battery asserts it. Only a value that is *present and not a declared
 member* fails closed. My first draft conflated the two and demanded that an unset
 policy forbid friendship entirely, which would have been wrong.
+
+## An equivalent mutant, reasoned rather than chased
+Removing the explicit `if (rule === 'NONE') throw` line SURVIVES every battery —
+and correctly so. With that line gone, `NONE` falls through to the final `else`,
+which throws `FRIENDS_NOT_PERMITTED` anyway. The repair is closed by construction
+twice: once by naming NONE explicitly, and once by the catch-all that treats every
+unrecognised value as forbidden. The explicit line stays because it says what it
+means, but its removal changes no behaviour. **Recorded as EQUIVALENT rather than
+counted as a survivor.**
+
+Chasing it further would have meant weakening the catch-all to make a mutant die,
+which is the tail wagging the dog.

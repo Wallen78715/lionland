@@ -111,6 +111,19 @@ test('FINDING 27 — every declared friends value maps, and the strictest is str
   assert.throws(() => sg.requestFriend(c.app.store, 'ply_synth_saga', c.app.player_id), /FRIENDS_NOT_PERMITTED/);
   assert.equal(sg.relationship(c.app.store, c.app.player_id, 'ply_synth_saga'), 'NONE');
 
+  // AND a request that already existed before the guardian tightened the policy
+  // must not become approvable. Testing only requestFriend left approveFriend's
+  // own NONE guard uncovered, and a mutant removing it survived.
+  c = fresh('PARENT_APPROVAL');
+  sg.requestFriend(c.app.store, 'ply_synth_saga', c.app.player_id);
+  assert.equal(sg.relationship(c.app.store, c.app.player_id, 'ply_synth_saga'), 'REQUEST_PENDING');
+  c.app.store.state.links[c.app.subject_id].policy.friends = 'NONE';
+  assert.throws(() => sg.approveFriend(c.app.store, c.app.parent_id, c.app.player_id, 'ply_synth_saga'),
+    /FRIENDS_NOT_PERMITTED/, 'a pending request survived the guardian forbidding friends');
+  assert.throws(() => sg.approveFriend(c.app.store, c.app.subject_id, c.app.player_id, 'ply_synth_saga'),
+    /FRIENDS_NOT_PERMITTED/, 'the child could approve a pending request under NONE');
+  assert.notEqual(sg.relationship(c.app.store, c.app.player_id, 'ply_synth_saga'), 'APPROVED');
+
   // UNSET is not UNRECOGNISED. null and undefined mean "no policy written", and
   // fall back to the safe default of PARENT_APPROVAL — a guardian must approve.
   for (const unset of [null, undefined]){
