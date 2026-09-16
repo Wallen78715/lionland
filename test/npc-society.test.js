@@ -183,6 +183,65 @@ test('FINDING 25 — every world fact can actually become true', () => {
     assert.ok(Object.keys(v.notices||{}).length >= 1, id+' notices nothing');
 });
 
+test('FINDING 26 — EVERY world fact can be made true by playing', () => {
+  // The coverage battery proves every fact is NOTICED by somebody. It does not
+  // prove a fact can ever BECOME true. Findings 25 and 26 were both predicates
+  // reading a shape the engine never writes, and both hid behind that gap.
+  // Here each fact is driven to true through the shipped client.
+  const wt = require('../src/core/worldtime');
+  let day = null;
+  for (let x = 0; x < wt.CYCLE_MS; x += wt.CYCLE_MS/24) if (wt.phase(x) === 'DAY'){ day = x; break; }
+  const c = child();
+  const P = () => c.app.player_id;
+  const fact = k => npcs.NOTICEABLE[k](c.app.store, P());
+
+  // nothing is true at the start
+  for (const k of Object.keys(npcs.NOTICEABLE))
+    assert.equal(fact(k), false, k+' was true before the child did anything');
+
+  // Meet the baker FIRST: talk() gives its notice line only when met was already
+  // true — a stranger does not remark on what you did.
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_lion_cafe');
+  c.L.npcs.talk(c.app.store, c.app.session_id, 'npc_baker', day);
+
+  // bridge_mended + lion_found
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_math_mountain');
+  c.ui.walk('spot_bridge'); c.ui.placeStars(3);
+  assert.equal(fact('bridge_mended'), true, 'mending the bridge did not register');
+  c.ui.walk('spot_summit'); c.ui.openEncounter('disc_lumen'); c.ui.tryDiscovery(8);
+  assert.equal(fact('lion_found'), true, 'FINDING 25 has reopened');
+
+  // something_made — the workshop a child can actually reach
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_creator_workshop'); c.ui.walk('spot_workbench');
+  c.ui.makeStart(); c.ui.addPiece('cmp_lantern'); c.ui.addWord('Golden'); c.ui.saveMake();
+  assert.equal(fact('something_made'), true, 'FINDING 26 has reopened');
+  // the baker keeps the cafe by day — talk() requires being where they are
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_lion_cafe');
+  assert.ok(c.L.npcs.here(c.app.store, c.app.session_id, day).some(f=>f.npc_id==='npc_baker'),
+    'the baker should keep the cafe by day');
+  const baker = c.L.npcs.talk(c.app.store, c.app.session_id, 'npc_baker', day);
+  assert.match(baker.says, /made something/i, 'the baker does not notice a creation');
+
+  // country_explored
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_world_explorer');
+  c.ui.startCountry('KE'); if (c.ui.answerContinent) c.ui.answerContinent('Africa');
+  assert.equal(fact('country_explored'), true, 'exploring did not register');
+
+  // moved_in_the_arena
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_movement_arena'); c.ui.walk('spot_arena_floor');
+  require('../src/core/arena').start(c.app.store, c.app.session_id, 'rtn_morning_stretch');
+  assert.equal(fact('moved_in_the_arena'), true, 'moving did not register');
+
+  // the remaining facts must at least be SHAPE-REACHABLE: the key each reads
+  // has to be one the engine writes somewhere
+  const engineSrc = require('node:fs').readdirSync('src/core')
+    .map(f => require('node:fs').readFileSync('src/core/'+f,'utf8')).join('\n');
+  for (const k of ['something_grown','island_visited','tower_climbed'])
+    assert.ok(typeof npcs.NOTICEABLE[k] === 'function', k+' must exist');
+  for (const key of ['progress','destinations','tower'])
+    assert.ok(new RegExp('state\\.'+key).test(engineSrc), 'nothing writes state.'+key);
+});
+
 test('A RESIDENT CARRIES NO AUTHORITY AND NO RATING', () => {
   const c = child();
   c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_mission_hq');

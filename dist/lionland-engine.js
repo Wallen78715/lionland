@@ -3663,7 +3663,11 @@ const NOTICEABLE = {
   // found one. A world fact nobody consulted could not be observed to be broken.
   lion_found:     (store,p)=> Object.keys(store.state.collections?.[p] ?? {}).length > 0,
   something_grown:(store,p)=> (store.state.progress?.[p]?.badges ?? []).includes('garden_grower'),
-  something_made: (store,p)=> !!store.state.makery?.[`${p}:makery`]?.gallery?.length,
+  // FINDING 26 — this read state.makery while the workshop a child can reach
+  // writes state.creations, so a made thing was never noticed. Both are real
+  // systems, so both count rather than moving the bug from one to the other.
+  something_made: (store,p)=> !!store.state.makery?.[`${p}:makery`]?.gallery?.length
+    || Object.values(store.state.creations ?? {}).some(c => c.owner === p),
   tower_climbed:  (store,p)=> !!store.state.tower?.[`${p}:tower`]?.orrery,
   // WAVE 3 — geography is REMEMBERED, not quizzed. Derived from missions the
   // child already completed; this reads existing state and grants nothing.
