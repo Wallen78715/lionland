@@ -1,39 +1,57 @@
-# WAVE 1 §016 — OCEAN: the chain traced, not yet surfaced
-**Verdict: PARTIAL.** Traced to its root. Not wired, and not called sailing.
+# WAVE 1 §005–§007 — OCEAN: the voyage is REAL, the arrival is UNRESOLVED
+**Verdict: PARTIAL**, and now for a precise reason with the exact failing step named.
 
-## The real chain, derived from source
-    explorer mission completed
-      -> Coral becomes eligible at spot_pier (discovery.OPPORTUNITIES.disc_coral)
-      -> discover Coral
-      -> expedition.prepare()            [currently INELIGIBLE without the above]
-      -> expedition.boardShip()
-      -> travel: BOARDING -> depart() -> IN_TRANSIT
-      -> ocean.atSea() satisfied
-      -> ocean.routes() / setRoute() / sail() / makeLandfall()
-      -> arrive zon_isle_whispers  (access.requires: expedition_arrival)
+## The chain, driven end to end through real engine calls
+Every step below was executed, not read:
 
-This is why the Island of Whispers is the fourteenth zone: it is not unreachable,
-it is reachable only by completing a genuine voyage. The gate is canon, not a bug.
+    explorer mission (World Explorer -> a country -> answer)   -> msn_explorer_KE COMPLETED
+    Coral becomes eligible at spot_pier                        -> encounter opens
+    answer Coral's compass question ("Africa")                 -> col_coral DISCOVERED
+      "CORAL! The harbor lion of a hundred voyages!"
+    expedition.state()                                         -> AVAILABLE
+    expedition.prepare()                                       -> PREPARING + brief
+      "Coral keeps looking east and singing the same three notes."
+    walk to spot_berth
+    expedition.boardShip()                                     -> BOARDING, The Wavesong
+    travel.depart()                                            -> IN_TRANSIT
+    ocean.setRoute('sea_direct')                               -> "the direct crossing", 3 legs
+    travel.setBearing(WRONG)                                   -> {correct:false, nav_drift}   (no punishment)
+    travel.setBearing('EAST')                                  -> {correct:true, nav_right}
+    ocean.sail() x3
+      leg 1 "The harbour shrinks behind you until the bell is just a glint."
+      leg 2 "No land in any direction. The Wavesong feels much smaller out here."
+      leg 3 "The island stands up out of the sea, closer than you expected."
+    ocean.makeLandfall()   -> {state:'ARRIVED', destination:'zon_isle_whispers', sailed:3}
 
-## What is actually available today
-`ocean.routes()` returns two named routes — `sea_direct` ("the direct crossing")
-and `sea_north` — with prose, leg counts, and **weather as advice rather than a
-wall**: a closed route says *"The reef is invisible in this. Captain says not
-today."* That is real content, readable now.
+**That is a genuine route-based voyage** — not physics sailing, not open-world
+simulation, and it should never be called those. Named routes, real legs, weather
+that closes `sea_north` as advice, and a wrong bearing that produces gentle drift
+rather than punishment.
 
-Everything past route listing requires IN_TRANSIT, which requires the expedition,
-which requires Coral, which requires an explorer mission.
+## Where it stops
+After a successful landfall:
 
-## Why I stopped rather than wired it
-`ui.expBoard()` currently fails with the unmapped fallback because
-`expedition.prepare()` is INELIGIBLE — correct behaviour, reported badly. Wiring
-sailing means first surfacing the explorer-mission → Coral → expedition chain,
-which is a multi-system piece of work, not a wiring fix like the other four.
+    expedition.arriveIsland()  -> THREW ARRIVAL_WITHOUT_TRANSIT
+    travel.arrive()            -> {state:'ARRIVED', destination:'zon_isle_whispers'}
+    session.zone_id            -> STILL zon_adventure_harbor
 
-**Ocean stays PARTIAL.** Route metadata with prose is readable; no sailing is
-claimed. Calling this a sailing loop today would be false.
+The voyage completes and **the child never actually arrives**. `travel.arrive()`
+reports arrival without moving the session, and `arriveIsland` refuses because
+landfall has already ended the transit it wants.
 
-## One thing worth fixing cheaply later
-`expBoard` shows a child *"That did not work this time"* when the honest message
-is *"Not yet — there is something to do first."* That is a §032 perceptual gap on
-an existing path, separable from the ocean work.
+## Two possibilities, and I am not guessing between them
+1. **A sequencing subtlety I have not found** — `arriveIsland` may need to be
+   called BEFORE `makeLandfall`, or through a client handler that orders them.
+   Three times this session an apparent defect was my own call contract, so this
+   is the leading hypothesis and must be eliminated first.
+2. **A genuine gap** — the final zone transition is simply not wired, so the
+   voyage is complete and inert.
+
+Resolving this needs a trace of the intended call order from the client's own
+expedition handlers, not more probing from outside. **Do not repair anything
+until possibility 1 is eliminated.**
+
+## Honest classification
+OCEAN remains **PARTIAL**. Everything up to and including landfall is real and
+proven. Arrival at the Island of Whispers is NOT proven, so no sailing-to-the-
+island experience may be claimed or surfaced to a child yet.
