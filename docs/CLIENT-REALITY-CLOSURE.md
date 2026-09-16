@@ -405,3 +405,36 @@ techniques nobody had thought of before.
 **The honest reading:** techniques of the kinds already tried are no longer
 finding defects in the shipped client. That is a genuine input to a closure
 decision and it is not the same as the client being free of defects.
+
+## CLOSURE PREREQUISITES — derived, not recalled
+
+Two prerequisites were required against the REPAIRED lineage (post-`f2b2eaa`).
+Both were computed from the repository rather than from the builder's account,
+after a builder error in which findings already repaired were reported as open.
+
+**1. Quiet confirmation — SATISFIED.** Seven commits since the repair, and every
+file in every one of them classified against product paths: **zero
+product-touching commits.** Documentation, tests, tooling and evidence only.
+
+**2. Archive-only clean-room restore — PERFORMED, CLEAN.** This was ABSENT when
+derived: the last recorded restore was Campaign L against
+`LIONLAND-FAULTS-2562a72`, which predates the repair. Performed against
+`LIONLAND-CLOSURE-d635720.tar.gz` (sha256 6be19403…e731), archive only, no
+repository access, following `handoff/RESTORE.md` as written:
+
+- manifest 65/65 OK, **no unlisted files**
+- clone, checkout of the **named tag** `lionland-closure-v6.0.0-evidence`
+- frozen audit target `294ffaa` confirmed identical **by tree**
+- isolated environment: **GATE_GREEN, 415 tests, 82 batteries, repo clean**
+
+Recorded in `evidence/clean-room-restore.json`, and the dossier RE-VERIFIES that
+record against git rather than trusting it — descendant-of-repair and
+tag-resolves-to-commit are both recomputed.
+
+A checker error was caught doing so: the first verification compared an
+annotated tag object against a commit id and reported a mismatch. The record was
+right and the checker was wrong; it now resolves `tag^{commit}`.
+
+**The dossier declares nothing.** `tools/dossier.js` assembles evidence and
+computes readiness as a conjunction of its stated prerequisites. Closure is a
+Founder adjudication.

@@ -1,0 +1,35 @@
+{
+  "derived_at": "2026-09-16T02:24:35.949Z",
+  "purpose": "CLIENT REALITY-001 closure prerequisite: archive-only clean-room restore against the REPAIRED lineage (post-f2b2eaa).",
+  "archive": "LIONLAND-CLOSURE-d635720.tar.gz",
+  "archive_sha256": "6be19403728d3d4139adbf8aa4cfa5ea5e218089edd2818142593a025294e731",
+  "method": "Extracted archive only. No repository access. Followed handoff/RESTORE.md as written.",
+  "manifest": {
+    "lines_ok": 65,
+    "lines_total": 65,
+    "unlisted_files": 0,
+    "exact": true
+  },
+  "restored": {
+    "commit": "d635720",
+    "tag": "lionland-closure-v6.0.0-evidence",
+    "named_tag_checkout": true
+  },
+  "frozen_audit_target": {
+    "commit": "294ffaa",
+    "tree_matches_candidate": true
+  },
+  "gate": {
+    "tests_pass": 415,
+    "batteries": 82,
+    "repo_clean": true,
+    "verdict": "GATE_GREEN",
+    "environment": "env -i, isolated HOME"
+  },
+  "repaired_lineage": {
+    "repair_commit": "f2b2eaa",
+    "restore_is_descendant": true
+  },
+  "result": "CLEAN",
+  "caveat": "One restore, one environment (Node 22, Linux container). Not a claim about other platforms."
+}
