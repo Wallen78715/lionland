@@ -149,23 +149,35 @@ test('MOVEMENT IS NOTICED FOR HAPPENING, NEVER FOR FINISHING', () => {
 test('FINDING 25 — every world fact can actually become true', () => {
   // lion_found looked for keys 'player:lion' while collections are keyed by
   // player id directly, so it was false for every child who had ever found one.
-  // A world fact nobody consulted could not be observed to be broken.
+  //
+  // TIME IS CONTROLLED HERE. The busker is at the Captain Stage in the evening,
+  // so greeting them in the square depends on the wall clock — the third time
+  // that flake has appeared in my batteries. The engine accepts an injected
+  // `now`; only my tests ever assumed the clock.
+  const wt = require('../src/core/worldtime');
+  let dayTime = null;
+  for (let x = 0; x < wt.CYCLE_MS; x += wt.CYCLE_MS/24) if (wt.phase(x) === 'DAY'){ dayTime = x; break; }
+  assert.ok(dayTime !== null, 'the kingdom has no daytime');
   const c = child();
   c.ui.goZone('zon_captain_square');
-  c.ui.greetNpc('npc_busker');
-  const before = c.toasts[c.toasts.length-1];
+  assert.ok(c.L.npcs.here(c.app.store, c.app.session_id, dayTime).some(f => f.npc_id === 'npc_busker'),
+    'the busker should be in the square by day');
+  const before = c.L.npcs.talk(c.app.store, c.app.session_id, 'npc_busker', dayTime).says;
   assert.equal(npcs.NOTICEABLE.lion_found(c.app.store, c.app.player_id), false, 'nothing found yet');
+
   c.ui.goZone('zon_math_mountain'); c.ui.walk('spot_bridge'); c.ui.placeStars(3);
   c.ui.walk('spot_summit'); c.ui.openEncounter('disc_lumen'); c.ui.tryDiscovery(8);
   assert.equal(c.L.collection.discovered(c.app.store, c.app.player_id, 'col_lumen'), true);
   assert.equal(npcs.NOTICEABLE.lion_found(c.app.store, c.app.player_id), true,
     'FINDING 25 has reopened: a real discovery does not register');
+
   c.ui.goZone('zon_captain_square');
-  c.ui.greetNpc('npc_busker');
-  assert.notEqual(c.toasts[c.toasts.length-1], before, 'the discovery was not acknowledged');
-  assert.match(c.toasts[c.toasts.length-1], /hidden ones/i);
+  const after = c.L.npcs.talk(c.app.store, c.app.session_id, 'npc_busker', dayTime).says;
+  assert.notEqual(after, before, 'the discovery was not acknowledged');
+  assert.match(after, /hidden ones/i);
+
   // EVERY world fact must be reachable, and EVERY resident must notice something
-  for (const [f, pred] of Object.entries(npcs.NOTICEABLE))
+  for (const f of Object.keys(npcs.NOTICEABLE))
     assert.ok(Object.values(npcs.NPCS).some(v => (v.notices||{})[f]), 'nobody notices '+f);
   for (const [id, v] of Object.entries(npcs.NPCS))
     assert.ok(Object.keys(v.notices||{}).length >= 1, id+' notices nothing');
