@@ -189,6 +189,25 @@ test('THE DEEP KINGDOM JOURNEY — one child, one adventure, across every system
   assert.deepEqual(c.L.npcs.relationship(S(), SID(), 'npc_lamplighter').remembers, ['bridge_mended']);
   assert.equal(zone(), 'zon_adventure_harbor');
 
+  // ---- THE HISTORY HALL: learned by handling ------------------------------
+  const history = require('../src/core/history');
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_history_hall');
+  const bread = history.ROOMS.rm_oven;
+  c.ui.walk(bread.spot);
+  for (const id of Object.keys(bread.handleables)){
+    const held = history.handle(S(), SID(), id);
+    assert.ok(held.says && held.says.length > 15, id+' said nothing to the child');
+    // every claim a child is told carries its provenance at top level, and the
+    // hall says plainly how sure it is
+    assert.ok(history.PROVENANCE.includes(held.provenance),
+      'a child was told an unlabelled historical claim');
+    assert.equal(held.certain, held.provenance === 'HISTORICAL_FACT',
+      'the hall misreports how certain it is about '+id);
+  }
+  const understood = history.reflect(S(), SID(), 'und_bread');
+  assert.equal(understood.understood, true, 'handling everything taught nothing');
+  assert.match(understood.line, /your whole day was built around/i);
+
   // ---- THE KNOWLEDGE TOWER: climbed to the top ---------------------------
   // Six floors, three ways up each (a riddle, a mechanism, or simply looking),
   // five artifacts and an orrery at the summit. The journey had never climbed it.
