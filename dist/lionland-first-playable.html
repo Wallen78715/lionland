@@ -5656,7 +5656,14 @@ const ui = {
     try{
       const r = L.discovery.attempt(app.store, app.session_id, app.discOpp || 'disc_lumen', v);
       if(!r.correct){ app.discFizzle=true; toast(r.feedback); render(); setTimeout(()=>{app.discFizzle=false; render();},450); return; }
-      app.discPanel='done'; render();
+      // §032 — AN INVISIBLE SUCCESSFUL TRANSITION IS AN EXPERIENCE DEFECT.
+      // Discovering a lion changed authoritative state and said nothing at all;
+      // the engine had captain_reaction written for exactly this moment and the
+      // client discarded it.
+      app.discPanel='done';
+      const who = (L.collection.LIONS && L.collection.LIONS[r.grant && r.grant.lion_id]) || null;
+      toast('\u2728 ' + (r.captain_reaction || 'You found someone!') + (who && who.name ? '  \u00b7  You found ' + who.name + '.' : ''));
+      render();
     }catch(e){ toast(friendly(e)); }
   },
   closeDiscovery(){ app.discPanel=null; render(); },
