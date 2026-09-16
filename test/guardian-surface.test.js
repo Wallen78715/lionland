@@ -103,3 +103,32 @@ test('ONLY THE LINKED GUARDIAN MAY CHANGE ANYTHING', () => {
   assert.throws(() => parentAuthority.setPolicy(c.app.store, 'par_someone_else',
     c.app.subject_id, { communication:'OFF' }), /UNAUTHORIZED/);
 });
+
+test('NO ACTIVITY VISIBILITY EXISTS, AND THAT IS ON PURPOSE', () => {
+  // A parent sees controls and session state only. Whether they should see what
+  // their child did is a Founder decision, recorded in
+  // docs/GUARDIAN-VISIBILITY-QUESTION.md and deliberately not answered here.
+  //
+  // If it is ever built, this test should fail and be replaced by one asserting
+  // whichever option was chosen — that failure is the point.
+  const fs = require('node:fs');
+  const page = html(guardianTab());
+  for (const leak of [/places you have visited/i, /missions completed/i,
+                      /badges earned/i, /time spent/i, /minutes played/i,
+                      /most visited/i, /usually plays/i])
+    assert.ok(!leak.test(page),
+      'activity visibility appeared without the question being answered: '+leak);
+  assert.ok(fs.existsSync('docs/GUARDIAN-VISIBILITY-QUESTION.md'),
+    'the visibility question is no longer recorded');
+});
+
+test('IF IT IS EVER BUILT, IT MAY NOT BECOME A PROFILE', () => {
+  // The material is captainMemory, which is deeds and never traits. Whatever is
+  // decided, this constraint holds — it already holds everywhere else.
+  const cm = require('../src/core/captain-memory.js');
+  assert.deepEqual(cm.CLASSES,
+    ['PLACES_DISCOVERED','MISSIONS_COMPLETED','BADGES_EARNED','LIONS_DISCOVERED'],
+    'the memory classes changed; the visibility question must be re-read');
+  const src = require('node:fs').readFileSync('src/core/captain-memory.js','utf8');
+  assert.match(src, /No behavioral profiling/i, 'the promise not to profile is gone');
+});
