@@ -114,6 +114,36 @@ test('THE ISLAND HAS SOMETHING TO DO, AND LEAVING EARLY IS EXPLAINED', () => {
   assert.equal(zone(c), 'zon_adventure_harbor', 'the child never got home');
 });
 
+test('OBJECT ECOLOGY — the island gives a real possession, carried home', () => {
+  // §021/§022: the deepest chain in the world. Explore a country, meet Coral,
+  // sail, find the tidepool, earn the shell, bring it home. Nothing authored —
+  // this chain already existed and is proven here so it cannot quietly break.
+  const inv = require('../src/core/inventory');
+  const ex = require('../src/core/expedition');
+  const c = explorerAtTheHarbour();
+  assert.deepEqual(inv.owned(c.app.store, c.app.player_id), [], 'the child starts with nothing');
+  c.ui.walk('spot_pier'); c.ui.openEncounter('disc_coral'); c.ui.tryDiscovery('Africa');
+  c.ui.expBoard(); c.ui.walk('spot_berth'); c.ui.expBoardShip();
+  const t0 = travel.travelState(c.app.store, c.app.session_id);
+  c.ui.expBearing(travel.ROUTES[t0.route_id].bearing); c.ui.expArrive();
+  // the tidepool is OPTIONAL depth, and it gives something real
+  c.ui.walk('spot_tidepool'); c.ui.expTidepool();
+  assert.match(c.toasts[c.toasts.length-1], /spiral shell/i, 'the tidepool gave nothing');
+  const badges = () => c.app.store.state.progress[c.app.player_id]?.badges ?? [];
+  assert.ok(badges().includes('shell_of_one_note'), 'the find was not recorded');
+  assert.deepEqual(inv.owned(c.app.store, c.app.player_id).map(i=>i.item_id), ['itm_shell_of_one_note'],
+    'the shell did not become a possession');
+  // finish and sail home — the possession comes with you
+  c.ui.walk('spot_stones');
+  ex.listenToStones(c.app.store, c.app.session_id, ex.EXPEDITIONS.exp_isle_whispers.answer);
+  c.ui.expReturn();
+  assert.equal(zone(c), 'zon_adventure_harbor');
+  assert.ok(badges().includes('island_listener'), 'finishing the island earned nothing');
+  c.ui.myThings();
+  assert.match(c.toasts[c.toasts.length-1], /Shell of One Note/i,
+    'the child cannot see what they brought home');
+});
+
 test('THE PARALLEL OCEAN MODULE IS BUILT, TESTED AND DELIBERATELY UNUSED', () => {
   // src/core/ocean.js carries named routes, legs, waypoint prose and weather.
   // The shipped client does not use it. Wiring it behind the expedition would
