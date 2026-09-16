@@ -103,6 +103,24 @@ test('THE HALL SAYS PLAINLY WHEN NOBODY KNOWS', () => {
   }
 });
 
+test('A CHILD IS SHOWN THE PROVENANCE MIX, NOT JUST TOLD FACTS', () => {
+  // "What is known, and how" counts the hall's own claims by kind and shows a
+  // CHILD the breakdown. Teaching that knowledge comes in kinds is the point of
+  // the room, and it had a button no test ever pressed.
+  const c = childInTheHall();
+  c.ui.walk('spot_evidence_table');
+  c.ui.hhClaims();
+  const shown = c.toasts[c.toasts.length-1] || '';
+  assert.match(shown, /historical fact/i, 'fact is not counted for the child');
+  assert.match(shown, /reconstruction/i, 'reconstruction is not owned up to');
+  assert.match(shown, /interpretation/i, 'interpretation is not owned up to');
+  // the counts must match the engine's actual claims, not a hand-written summary
+  const claims = history.claims();
+  const facts = claims.filter(x => x.provenance === 'HISTORICAL_FACT').length;
+  assert.ok(new RegExp(facts + '\\s+historical fact').test(shown),
+    'the count shown to a child does not match the hall: expected '+facts);
+});
+
 test('THE HALL NEVER SCORES A CHILD', () => {
   const c = childInTheHall();
   const room = history.ROOMS.rm_oven;

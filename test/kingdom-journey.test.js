@@ -189,6 +189,21 @@ test('THE DEEP KINGDOM JOURNEY — one child, one adventure, across every system
   assert.deepEqual(c.L.npcs.relationship(S(), SID(), 'npc_lamplighter').remembers, ['bridge_mended']);
   assert.equal(zone(), 'zon_adventure_harbor');
 
+  // ---- THE SMALL THINGS: a bell, a well, a map table -----------------------
+  // Spots carrying actions that no battery had ever walked to.
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_adventure_harbor');
+  c.ui.walk('spot_bell'); c.ui.ringBell();
+  spoke(c, /DONNNG/i, 'that the harbour bell rang');
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_world_explorer');
+  c.ui.walk('spot_map_table'); c.ui.useObject('obj_explorer_maptable','READ');
+  spoke(c, /paw-print/i, 'what the map table shows');
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_health_garden');
+  c.ui.walk('spot_well');
+  assert.equal(c.L.movement.position(S(), SID()), 'spot_well', 'the well is unreachable');
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_knowledge_tower');
+  c.ui.walk('spot_tower_hall');
+  assert.equal(c.L.movement.position(S(), SID()), 'spot_tower_hall', 'the Turning Hall is unreachable');
+
   // ---- MEET EVERY INHABITANT ----------------------------------------------
   // Residents kept being added without anyone ever greeting them. Each is met
   // where and WHEN they actually are: presence is time-routed, so the hour is
@@ -272,6 +287,14 @@ test('THE DEEP KINGDOM JOURNEY — one child, one adventure, across every system
     assert.equal(held.certain, held.provenance === 'HISTORICAL_FACT',
       'the hall misreports how certain it is about '+id);
   }
+  // "What is known, and how" — the hall shows a CHILD its own provenance mix
+  c.ui.walk('spot_evidence_table');
+  c.ui.hhClaims();
+  const known = c.toasts[c.toasts.length-1];
+  assert.match(known, /historical fact/i, 'the hall no longer tells a child what is fact');
+  assert.match(known, /reconstruction|interpretation/i,
+    'the hall no longer admits what is reconstructed or interpreted');
+  c.ui.walk(bread.spot);
   const understood = history.reflect(S(), SID(), 'und_bread');
   assert.equal(understood.understood, true, 'handling everything taught nothing');
   assert.match(understood.line, /your whole day was built around/i);
@@ -389,3 +412,21 @@ test('EVERY DECLARED ITEM IS EARNABLE, AND THE JOURNEY EARNS THEM ALL', () => {
 // and the scan reported all nine as unmet. That is the fourth time a source scan
 // has been the wrong instrument in this programme. Completeness is now asserted
 // at RUNTIME inside the journey itself, against the engine's own roster.
+
+test('EVERY SPOT THAT CARRIES AN ACTION IS WALKED TO BY SOME BATTERY', () => {
+  // Content hides at spots nobody visits — the island tidepool and the History
+  // Hall's evidence table were both found by accident. Derived from the shipped
+  // client's own action table.
+  const fs = require('node:fs');
+  const app = fs.readFileSync('dist/first-playable-app.js','utf8');
+  const table = app.slice(app.indexOf('const SPOTACTIONS'), app.indexOf('function contextBar'));
+  const spots = [...table.matchAll(/(spot_[a-z_]+):\s*\[/g)].map(m => m[1]);
+  const tests = fs.readdirSync('test').filter(f => f.endsWith('.test.js'))
+    .map(f => fs.readFileSync('test/'+f,'utf8')).join('\n');
+  const never = spots.filter(s => !tests.includes(s));
+  // Doors and gates are pure navigation and carry no content of their own.
+  const NAVIGATION = never.filter(s => /_door|_gate|_doors|trailhead/.test(s));
+  const contentful = never.filter(s => !NAVIGATION.includes(s));
+  assert.deepEqual(contentful, [],
+    'content sits at spots no battery visits: ' + contentful.join(', '));
+});
