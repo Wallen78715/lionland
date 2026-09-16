@@ -235,11 +235,43 @@ test('FINDING 26 — EVERY world fact can be made true by playing', () => {
   // the remaining facts must at least be SHAPE-REACHABLE: the key each reads
   // has to be one the engine writes somewhere
   const engineSrc = require('node:fs').readdirSync('src/core')
-    .map(f => require('node:fs').readFileSync('src/core/'+f,'utf8')).join('\n');
-  for (const k of ['something_grown','island_visited','tower_climbed'])
+    .map(f => require('node:fs').readFileSync('src/core/'+f,'utf8')).join(String.fromCharCode(10));
+  for (const k of ['something_grown','island_visited','tower_climbed','brought_something_back'])
     assert.ok(typeof npcs.NOTICEABLE[k] === 'function', k+' must exist');
   for (const key of ['progress','destinations','tower'])
     assert.ok(new RegExp('state\\.'+key).test(engineSrc), 'nothing writes state.'+key);
+});
+
+test('WAVE 6 — the harbour keeper recognises what came back from his harbour', () => {
+  // The ONE object connection that is already true in the fiction. Nothing is
+  // GATED on it: recognition, not a lock.
+  const travel = require('../src/core/travel');
+  const ex = require('../src/core/expedition');
+  const wt = require('../src/core/worldtime');
+  let day = null;
+  for (let x = 0; x < wt.CYCLE_MS; x += wt.CYCLE_MS/24) if (wt.phase(x) === 'DAY'){ day = x; break; }
+  const c = child();
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_world_explorer');
+  c.ui.startCountry('KE'); if (c.ui.answerContinent) c.ui.answerContinent('Africa');
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_adventure_harbor');
+  const before = c.L.npcs.talk(c.app.store, c.app.session_id, 'npc_keeper', day).says;
+  assert.ok(!/shell/i.test(before), 'the keeper mentions a shell before there is one');
+  c.ui.walk('spot_pier'); c.ui.openEncounter('disc_coral'); c.ui.tryDiscovery('Africa');
+  c.ui.expBoard(); c.ui.walk('spot_berth'); c.ui.expBoardShip();
+  const t0 = travel.travelState(c.app.store, c.app.session_id);
+  c.ui.expBearing(travel.ROUTES[t0.route_id].bearing); c.ui.expArrive();
+  c.ui.walk('spot_tidepool'); c.ui.expTidepool();
+  c.ui.walk('spot_stones');
+  ex.listenToStones(c.app.store, c.app.session_id, ex.EXPEDITIONS.exp_isle_whispers.answer);
+  c.ui.expReturn();
+  const after = c.L.npcs.talk(c.app.store, c.app.session_id, 'npc_keeper', day).says;
+  assert.match(after, /came back with a shell/i, 'the keeper did not recognise the shell');
+  assert.notEqual(after, before);
+  // NOTHING IS GATED ON CARRYING IT — the shell is recognition, not a key
+  const engines = require('node:fs').readdirSync('src/core')
+    .map(f => require('node:fs').readFileSync('src/core/'+f,'utf8')).join(String.fromCharCode(10));
+  assert.ok(!/ownsItem\([^)]*itm_shell/.test(engines),
+    'something now gates play on carrying the shell');
 });
 
 test('A RESIDENT CARRIES NO AUTHORITY AND NO RATING', () => {

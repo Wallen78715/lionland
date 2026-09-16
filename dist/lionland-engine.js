@@ -3689,7 +3689,13 @@ const NOTICEABLE = {
   // Movement is noticed for HAPPENING, never for finishing. The arena praises
   // stopping — "Stopping when you want to is part of it" — so the world fact
   // must not require completion, or the resident would quietly contradict it.
-  moved_in_the_arena:(store,p)=> !!store.state.arena?.[`${p}:arena`]
+  moved_in_the_arena:(store,p)=> !!store.state.arena?.[`${p}:arena`],
+  // WAVE 6 — the ONE object connection that is already true in the fiction: the
+  // Shell of One Note comes from the island, and the island is reached only by
+  // sailing from Odd Jansen's harbour. He sent you out; you came back with
+  // something. This is not a key-and-lock mechanic — nothing is gated on it.
+  brought_something_back:(store,p)=>
+    (store.state.progress?.[p]?.badges ?? []).includes('shell_of_one_note')
 };
 const NPCS = {
   // WAVE 3 — LION LAND NATIVE residents for zones that were empty at every hour.
@@ -3726,7 +3732,7 @@ const NPCS = {
     home:'zon_adventure_harbor', job:'keeps the harbour ropes and the bell',
     routine:{ MORNING:'zon_adventure_harbor', DAY:'zon_adventure_harbor', EVENING:'zon_adventure_harbor', NIGHT:'zon_adventure_harbor' },
     greet:'Tide is doing what tides do. Bell needs polishing. Always does.',
-    notices:{ island_visited:'You have been out past the headland. Not many have. How were the stones?' } },
+    notices:{ brought_something_back:'You came back with a shell from out there. Not many do. Keep it somewhere safe.', island_visited:'You have been out past the headland. Not many have. How were the stones?' } },
   npc_lamplighter:{ provenance:'LION_LAND_NATIVE', npc_id:'npc_lamplighter', name:'Mo the lamplighter', cls:'NPC',
     home:'zon_captain_square', job:'lights the square at dusk',
     routine:{ MORNING:'zon_lion_gate', DAY:'zon_captain_square', EVENING:'zon_captain_square', NIGHT:'zon_lion_gate' },
