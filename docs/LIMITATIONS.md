@@ -209,3 +209,19 @@
   moved frozen target. The decision table is tested exhaustively, and the script
   is asserted to exit non-zero on refusal and never to tag before deciding.
   Releases now go through it instead of hand-chained shell.
+- EVIDENCE GENERATOR added (tools/evidence.js), deriving the status summary FROM
+  THE REPOSITORY rather than from recollection. It found two real defects on its
+  first run, one of them its own:
+  (1) it matched /REPAIRED/ INSIDE "NOT REPAIRED", so every open finding was
+      reported CLOSED — a negation read as an affirmation, in the one instrument
+      whose job is to say what is still open. Closure is now decided by an
+      explicit isClosed() that handles negation, tested behaviourally.
+  (2) FINDING 17's document still said "NOT REPAIRED" four releases AFTER the
+      repair shipped, with the code, the regression battery and the release tag
+      all present. A document nobody re-reads drifts silently, and a stale
+      finding doc is a false claim about the product's state.
+  test/evidence-integrity.test.js now requires every finding to carry a Status
+  line, every finding claimed REPAIRED to name a regression battery that EXISTS,
+  the summary's head/battery-count/frozen-target to match the repository, the
+  disclaimers to be present including the unexplained flake, and Findings 20 and
+  21 to remain visible as OPEN.

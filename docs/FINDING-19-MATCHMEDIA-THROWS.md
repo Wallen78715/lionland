@@ -49,3 +49,8 @@ answer must behave like the first.
 
 Three mutants killed: remove the try/catch, claim reduced motion on failure,
 reintroduce an unguarded inline call.
+
+Regression: test/campaign-c-runtime.test.js — it drives the real client under a
+matchMedia that throws an Error, throws a string, and returns nothing, and
+distinguishes no-preference from a stated preference by whether the arrival
+animates.

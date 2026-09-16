@@ -1,6 +1,13 @@
 # FINDING 17 — newExplorer leaves the previous child's session addressable
 **Campaign:** 10 (quiet-soak / adversarial observation, Founder-authorized)
-**Status:** CLASSIFIED — NOT REPAIRED. Repair requires separate authorization.
+**Status:** REPAIRED (Founder-authorized) at tag lionland-repair-v3.7.0-finding17.
+Atomic releaseChildAuthority() plus a structural action guard; 9/9 mutants killed
+through the real client path. Regression: test/finding17-authority.test.js.
+
+This line said "NOT REPAIRED" for four releases AFTER the repair shipped. The
+evidence generator caught it, which is the only reason it is right now — a
+document nobody re-reads drifts silently, and a stale finding doc is a false
+claim about the product's state.
 **Class:** identity substitution at the client (child-facing)
 **Severity:** high — actions on one screen mutate a different child's world
 
