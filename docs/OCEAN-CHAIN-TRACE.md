@@ -1,5 +1,6 @@
-# WAVE 1 §005–§007 — OCEAN: the voyage is REAL, the arrival is UNRESOLVED
-**Verdict: PARTIAL**, and now for a precise reason with the exact failing step named.
+# WAVE 1 §005–§007 — OCEAN: RESOLVED. The child arrives.
+**Verdict: the voyage is real AND the arrival works.** Possibility 1 was correct:
+it was my call contract, for the fourth time this session.
 
 ## The chain, driven end to end through real engine calls
 Every step below was executed, not read:
@@ -39,19 +40,47 @@ The voyage completes and **the child never actually arrives**. `travel.arrive()`
 reports arrival without moving the session, and `arriveIsland` refuses because
 landfall has already ended the transit it wants.
 
-## Two possibilities, and I am not guessing between them
-1. **A sequencing subtlety I have not found** — `arriveIsland` may need to be
-   called BEFORE `makeLandfall`, or through a client handler that orders them.
-   Three times this session an apparent defect was my own call contract, so this
-   is the leading hypothesis and must be eliminated first.
-2. **A genuine gap** — the final zone transition is simply not wired, so the
-   voyage is complete and inert.
+## RESOLVED — possibility 1, as suspected
 
-Resolving this needs a trace of the intended call order from the client's own
-expedition handlers, not more probing from outside. **Do not repair anything
-until possibility 1 is eliminated.**
+The client's own sequence is:
+
+    expBoardShip  -> expedition.boardShip() + travel.depart()
+    expBearing    -> travel.setBearing()
+    expArrive     -> expedition.arriveIsland()
+                     + world.enterZone('zon_isle_whispers')
+                     + movement.walkTo('spot_shore')
+
+**It never calls `ocean.sail()` or `ocean.makeLandfall()` at all.** My landfall
+call consumed the transit that `arriveIsland` needed, so the refusal was correct
+and my sequence was wrong.
+
+Driven the client's way, the whole voyage completes:
+
+    expedition board -> board The Wavesong -> IN_TRANSIT on rt_isle_whispers
+    wrong bearing -> "Coral circles the ship slowly, tail flat. Hmm... the water
+                      says otherwise."   (gentle, never punishment)
+    right bearing -> arrive
+    session.zone_id = zon_isle_whispers   screen = island
+
+**The fourteenth zone is reached by completing a genuine voyage.** That is what
+its canon `access.requires: ["expedition_arrival"]` always meant.
+
+## Two voyage implementations exist — this matters
+`src/core/ocean.js` (setRoute / sail / makeLandfall, with named routes, three
+legs, waypoint prose and weather) is a SECOND, PARALLEL implementation that the
+shipped client does not use. The same shape as `langbridge` beside
+`renderPreset`: real, tested machinery running alongside the path actually taken.
+
+**Neither should be wired into the other without a decision.** Surfacing
+`ocean.js` behind the expedition would create two authorities for one voyage.
+That is a Founder/governance call, not a builder's, and it is recorded here
+rather than acted on.
 
 ## Honest classification
-OCEAN remains **PARTIAL**. Everything up to and including landfall is real and
-proven. Arrival at the Island of Whispers is NOT proven, so no sailing-to-the-
-island experience may be claimed or surfaced to a child yet.
+OCEAN: the expedition voyage is **child-reachable and complete**. The parallel
+`ocean.js` route machinery is **BUILT, TESTED, UNUSED** — and deliberately left
+that way.
+
+## The chain that gets you there
+See the executed trace above. Prerequisites are real: an explorer mission, then
+Coral, then the expedition. Nothing is skippable.
