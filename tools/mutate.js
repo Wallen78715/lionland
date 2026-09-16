@@ -26,8 +26,19 @@ function battery(cwd){
   // would have killed was scored SURVIVED or passed silently. The list is now
   // DERIVED FROM DISK, one path per argument, so it cannot drift again.
   const fs2 = require('fs'), p2 = require('path');
+  // Batteries that require REPOSITORY CONTEXT the isolated sandbox does not have
+  // (git refs, packaging, the outputs directory). Excluded EXPLICITLY, by name,
+  // with a reason, and recorded in the report — never dropped silently. They run
+  // in the full gate, which is where they belong.
+  const SANDBOX_EXCLUDED = {
+    'test/campaign-l-handoff.test.js': 'needs git refs to confirm the frozen target',
+    'test/campaign-m-reproducible.test.js': 'needs the outputs directory to package',
+    'test/evidence-integrity.test.js': 'needs git to derive HEAD and tags'
+  };
   const batteries = fs2.readdirSync(p2.join(cwd,'test'))
-    .filter(f => f.endsWith('.test.js')).map(f => 'test/'+f).sort();
+    .filter(f => f.endsWith('.test.js')).map(f => 'test/'+f)
+    .filter(f => !SANDBOX_EXCLUDED[f]).sort();
+  battery.excluded = SANDBOX_EXCLUDED;
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT; delete env.NODE_OPTIONS;
   const r = spawnSync('node', ['--test', ...batteries], { cwd, encoding:'utf8', timeout:270000, env });
@@ -72,6 +83,6 @@ for (const target of TARGETS){
 const tally = {};
 for (const r of results) tally[r.verdict]=(tally[r.verdict]||0)+1;
 const survivors = results.filter(r=>r.verdict==='SURVIVED').map(r=>`${r.target}#${r.operator}@${r.occurrence}`);
-const report = { derived_at:new Date().toISOString(), baseline:'GREEN', population:results.length, tally, survivors, results };
+const report = { derived_at:new Date().toISOString(), baseline:'GREEN', sandbox_excluded: battery.excluded ?? {}, population:results.length, tally, survivors, results };
 fs.writeFileSync('evidence/mutation-report.json', JSON.stringify(report,null,2));
 console.log(JSON.stringify({ population:results.length, tally, survivors }, null, 2));

@@ -381,3 +381,27 @@ A recon note worth keeping: my first pass reported ZERO live regions and looked
 like a serious finding. It was searching the JS; the markup lives in the HTML
 shell. Verified before reporting — the habit five prohibition-as-violation
 errors paid for.
+
+## The discovery curve — derived, and what it does NOT prove
+
+`tools/evidence.js` now derives, from the Campaign line each finding document
+carries, which campaign last produced a documented finding and how many have run
+since. It is the evidence a closure decision needs and the evidence a builder is
+least likely to volunteer: **whether more looking is still buying anything.**
+
+At this commit: **last documented finding at Campaign K; three campaigns since
+(L, M, N).** Of those three, L found two DOCUMENTATION defects, M and N found
+nothing at all. The last finding that changed the shipped client's behaviour was
+FINDING 20, at Campaign H — five campaigns ago.
+
+**What this does not prove.** The count covers documented findings only. The
+sixteen earlier findings live in LIMITATIONS.md without per-campaign attribution
+and are not counted, so the curve UNDERSTATES early discovery and must not be
+read as a complete history. A flattening curve is also exactly what a programme
+running out of *imagination* looks like, not only one running out of defects —
+campaigns H and K both found things after several clean runs, and both used
+techniques nobody had thought of before.
+
+**The honest reading:** techniques of the kinds already tried are no longer
+finding defects in the shipped client. That is a genuine input to a closure
+decision and it is not the same as the client being free of defects.

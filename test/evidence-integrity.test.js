@@ -76,3 +76,19 @@ test('THE OPEN/CLOSED SPLIT MATCHES EACH DOCUMENT\'S EXPLICIT STATUS', () => {
   assert.equal(e.findings.length - e.open_findings.length,
     e.findings.filter(f => !e.open_findings.some(o => o.file === f.file)).length);
 });
+
+test('THE DISCOVERY CURVE IS DERIVED AND HONEST ABOUT ITS LIMITS', () => {
+  const e = evidence();
+  assert.ok(e.discovery, 'the summary must report whether more looking is still buying anything');
+  assert.ok(e.discovery.last_campaign_to_document_a_finding, 'no last-finding campaign identified');
+  assert.ok(Array.isArray(e.discovery.campaigns_since));
+  // it must count DOCUMENTED findings only, and say so — the early findings live
+  // in LIMITATIONS.md without per-campaign attribution and cannot be counted here
+  assert.match(e.discovery.caveat, /DOCUMENTED findings only/);
+  assert.match(e.discovery.caveat, /understates early discovery/);
+  assert.match(e.discovery.caveat, /not be read as a complete history/);
+  // every documented finding must be attributed to a campaign
+  const attributed = Object.values(e.discovery.documented_findings_by_campaign).flat().length;
+  assert.equal(attributed, e.findings.length,
+    'a finding document carries no Campaign line: '+attributed+' attributed of '+e.findings.length);
+});
