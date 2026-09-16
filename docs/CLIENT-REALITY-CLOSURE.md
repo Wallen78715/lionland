@@ -359,3 +359,25 @@ One near-miss worth recording: a first pass searched the package for the writer
 username as well as the path, and reported three hits. All three were the
 ordinary word "root" — in "roots", "rooted" and prose. The writer path itself
 appears zero times. Checked before reporting rather than after.
+
+| N — operability without a pointer | keyboard reachability, key activation, live announcement | **clean** |
+
+Campaign B proved colour is never the only channel. It never proved the interface
+can be OPERATED without a pointer, and a world that can be seen but not reached
+is no better than one that cannot be seen.
+
+Found already correct, and now locked:
+- **78 of 80 controls are real `<button>` elements.** The two that are not are
+  SVG groups carrying `role="button"`, `tabindex="0"` and an `aria-label`.
+- **Those two are also ACTIVATABLE by key.** tabindex makes a thing REACHABLE; it
+  does not make it OPERABLE, and an SVG group with role=button and no key handler
+  is a control a keyboard user can land on and never press. Both have keydown
+  handlers, and the walk control accepts Space as well as Enter — which is what a
+  switch device sends.
+- **The toast is `role="status" aria-live="polite"`.** Without a live region, a
+  screen-reader user is played a silent film while the world talks.
+
+A recon note worth keeping: my first pass reported ZERO live regions and looked
+like a serious finding. It was searching the JS; the markup lives in the HTML
+shell. Verified before reporting — the habit five prohibition-as-violation
+errors paid for.
