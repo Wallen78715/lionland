@@ -704,6 +704,36 @@ const ui = {
     try{ const r = L.safety.myReports(app.store, app.player_id); toast(r.length ? 'You have told us about '+r.length+' thing'+(r.length===1?'':'s')+'.' : 'You have not told us about anything yet.'); }
     catch(e){ toast(friendly(e)); }
   },
+  joinEvent(id){
+    // LL-WORLD-002 §011 — The Lion Lantern Moment is ALWAYS_AVAILABLE_NO_FOMO:
+    // no clock window, no countdown, no last chance. Missing it is impossible,
+    // and that is the design. The client must never imply scarcity.
+    try{
+      const j = L.worldevents.join(app.store, app.session_id, id);
+      app.eventJoined = id;
+      toast('\u{1F3EE} ' + j.invite);
+      render();
+    }catch(e){
+      if (String(e.message).includes('WRONG_ZONE_FOR_EVENT')) { toast('That is happening somewhere else. Have a look around the kingdom!'); return; }
+      if (String(e.message).includes('TOO_FAR_AWAY')) { toast('Walk a little closer first!'); return; }
+      toast(friendly(e));
+    }
+  },
+  joinInEvent(){
+    try{
+      const b = L.worldevents.participate(app.store, app.session_id);
+      toast('\u{1F3EE} ' + b.beat);
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  leaveEvent(){
+    try{
+      const l = L.worldevents.leave(app.store, app.session_id);
+      app.eventJoined = null;
+      toast(l.close || 'You slip away quietly.');
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
   myJourney(){
     // LL-WORLD-001 §6 — a child can see the journey they are on. The quest
     // engine PROJECTS The Secret of the Starlight; authority stays in the
@@ -987,6 +1017,7 @@ for (const __fn of CHILD_WORLD_ACTIONS){
 /* ---------- context bar: what can I do where I stand? ---------- */
 const WHEEL_LABELS = { TALK:'\u{1F4AC} Talk', HELP:'\u{1F43E} Help', SHOW_ME:'\u2728 Show me something', FOLLOW:'\u{1F463} Follow Captain', GOODBYE:'\u{1F44B} Goodbye' };
 const WHEEL_RUNS = { TALK:"ui.capTalk()", HELP:"ui.paw()", SHOW_ME:"ui.capShowMe()", FOLLOW:"ui.capFollow()", GOODBYE:"ui.capBye()" };
+function zoneNow(){ try{ return app.store.state.sessions[app.session_id].zone_id; }catch(e){ return null; } }
 function contextBar(){
   const here = pos();
   let acts = (SPOTACTIONS[here]||[]).filter(a=>!a.when || a.when());
@@ -999,6 +1030,19 @@ function contextBar(){
   // the context bar alongside everything else a child can do where they stand,
   // not behind a menu called "NPCs". Tapping a neighbour greets them.
   const journeyBtn = '<button class="chip" onclick="ui.myJourney()" aria-label="Your journey">\u2728 My journey</button>';
+  let eventBtns = '';
+  try{
+    const st = L.worldevents.state(app.store, app.session_id);
+    if (st && st.stage === 'JOINED')
+      eventBtns = '<button class="chip" onclick="ui.joinInEvent()">\u{1F3EE} Lift your lantern</button>'
+                + '<button class="chip" onclick="ui.leaveEvent()">\u{1F44B} Slip away</button>';
+    else if (st && st.stage === 'PARTICIPATED')
+      eventBtns = '<button class="chip" onclick="ui.leaveEvent()">\u{1F44B} Head home</button>';
+    else
+      eventBtns = L.worldevents.available(app.store, app.session_id)
+        .filter(e => L.worldevents.EVENTS[e.event_id] && L.worldevents.EVENTS[e.event_id].zone_id === zoneNow())
+        .map(e=>`<button class="chip" onclick="ui.joinEvent('${e.event_id}')">\u{1F3EE} ${esc(e.title)}</button>`).join('');
+  }catch(e){}
   let folkBtns = '';
   try{
     const folk = L.npcs.here(app.store, app.session_id);
@@ -1007,7 +1051,7 @@ function contextBar(){
   const nice = here ? here.replace('spot_','').replaceAll('_',' ') : '...';
   const modeChip = `<button class="chip" onclick="ui.toggleMode()" aria-label="movement mode">${app.moveMode==='RUN'?'\u{1F3C3} Running':'\u{1F6B6} Walking'}</button>`;
   return `<div class="ctx"><span class="where">You are at: ${esc(nice)}</span>${modeChip}
-    ${journeyBtn}${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
+    ${eventBtns}${journeyBtn}${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
   </div>`;
 }
 
