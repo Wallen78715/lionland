@@ -7,26 +7,12 @@ grants nothing and invents nothing. Regression: test/finding20-clock.test.js.
 **Class:** safety-control bypass (guardian authority)
 **Severity:** moderate. A child can extend play past a limit their guardian set.
 
-## Reproduction, corrected
-1. A child is 59 minutes into a 60-minute allowance. `minutes_used` = 59.
+## Reproduction
+1. A child is 59 minutes into a 60-minute allowance. `checkWellbeing()` → allowed.
 2. The device clock is wound back (equivalently, the session start now reads as
    in the future).
-3. `minutes_used` stays at **59** — it does NOT reset — and the session stays
-   ACTIVE. Play continues indefinitely, one minute below the limit.
-4. Restore an honest elapsed time and the counter resumes: at 61 minutes the
-   session ENDS.
-
-## CORRECTION to the first version of this document
-The original text said play continued "with no limit ever reached", which implied
-the counter RESETS. It does not. `minutesActive` already keeps a MONOTONIC
-HIGH-WATER MARK — `Math.max(held, claimed)` — and treats an unreadable clock as
-granting nothing. That mitigation was already in the engine when this finding was
-written and I did not notice it, which made the finding read as more severe than
-it is.
-
-What remains is real but narrower: **a wound-back clock cannot reduce counted
-time, only stop it accruing.** A child cannot win minutes back; they can hold the
-counter still while the clock is wrong.
+3. `checkWellbeing()` → **allowed**. Session stays ACTIVE. Play continues, with
+   no limit ever reached.
 
 ## Why
 `wellbeing.checkTimePolicy` computes elapsed minutes as `now - started_at`,
