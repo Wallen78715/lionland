@@ -225,3 +225,21 @@
   the summary's head/battery-count/frozen-target to match the repository, the
   disclaimers to be present including the unexplained flake, and Findings 20 and
   21 to remain visible as OPEN.
+- BUILDER ERROR, SERIOUS (self-reported): for several consecutive checkpoints I
+  told the Founder that FINDINGS 20 and 21 were OPEN and awaiting a decision.
+  They were not. Both were authorized and REPAIRED in commit f2b2eaa, with
+  dedicated regression batteries (test/finding20-clock.test.js,
+  test/finding21-write-order.test.js), mutation results, and a regression the
+  repair itself introduced and caught. The write path is persist-then-apply and
+  the monotonic high-water mark IS the Finding 20 repair.
+  That work sits in a portion of the conversation that was compacted away. I
+  asserted the findings were open FROM RECOLLECTION without checking the
+  repository — the exact failure the evidence generator exists to prevent, and I
+  built that generator two checkpoints earlier and then did not consult it.
+  Worse, I then "corrected" Finding 20's document to claim the high-water mark
+  was PRE-EXISTING and that I had missed it. It was not pre-existing: it was the
+  repair. That commit (6c2e3b3) has been reverted; the documents state the truth
+  again and the evidence generator reports 4 findings, 0 open.
+  THE LESSON IS NOT "READ MORE CAREFULLY". A builder's memory of its own work is
+  not evidence. The repository is. Every status claim in a report must come from
+  tools/evidence.js, not from what the builder believes happened.
