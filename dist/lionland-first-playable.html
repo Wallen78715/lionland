@@ -5192,7 +5192,12 @@ function friendly(err){
   if (m.includes('UNKNOWN_SESSION') || m.includes('NO_SESSION')) return 'Let us get you into the world first!';
   if (m.includes('INVALID_POLICY_VALUE') || m.includes('UNKNOWN_POLICY_KEY')) return 'That setting is not one Lion Land knows. Nothing was changed.';
   if (m.includes('UNAUTHORIZED')) return 'Only the grown-up who set this up can change it.';
-  if (m.includes('UNKNOWN_GUEST') || m.includes('UNKNOWN_PRESET')) return 'That friend is not here right now. Tap someone at the table!';
+  // Same class as FINDINGS 29 and 30: one message for two causes, false for one.
+  // A missing PHRASE is not a missing FRIEND. Not child-reachable today (presets
+  // come from buttons), so this is a latent mismatch rather than a live defect —
+  // fixed here rather than left for the day a preset is ever passed by name.
+  if (m.includes('UNKNOWN_PRESET')) return 'That way of saying it is not ready yet. Try another!';
+  if (m.includes('UNKNOWN_GUEST')) return 'That friend is not here right now. Tap someone at the table!';
   if (m.includes('NOT_HERE') || m.includes('WRONG_ZONE')) return 'Not from here \u2014 try it where it lives!';
   if (m.includes('ALREADY')) return 'That is already done. Nothing to worry about!';
   return 'That did not work this time. Nothing is broken \u2014 try something else!';

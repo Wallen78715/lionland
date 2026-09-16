@@ -150,6 +150,23 @@ test('ONLY THE EMOTES-ONLY CASE INVITES A WAVE', () => {
   assert.match(seg, /quiet square/i, 'a wave under OFF no longer goes to a quiet square');
 });
 
+test('A MISSING PHRASE IS NOT A MISSING FRIEND', () => {
+  // Third instance of the FINDING 29/30 class, caught in the same audit: one
+  // message for two causes. Not child-reachable today because presets come from
+  // buttons, so this was fixed as a latent mismatch rather than recorded as a
+  // finding — the distinction between a defect that EXISTS and one that is one
+  // plausible edit away.
+  const c = childInCafe();
+  c.ui.pickGuest('ply_not_a_guest');
+  let n = c.toasts.length; c.ui.say('p_hello');
+  assert.match(c.toasts.slice(n)[0] || '', /friend is not here/i);
+  c.ui.pickGuest('ply_synth_saga');
+  n = c.toasts.length; c.ui.say('p_not_a_preset');
+  const said = c.toasts.slice(n)[0] || '';
+  assert.match(said, /way of saying it/i, 'a missing phrase still blames the friend: '+said);
+  assert.ok(!/friend is not here/i.test(said), 'a present friend was reported absent');
+});
+
 test('NEGATIVE CONTROL: the detector observes the bridge going silent', () => {
   const c = childInCafe();
   c.ui.pickGuest('ply_synth_saga');
