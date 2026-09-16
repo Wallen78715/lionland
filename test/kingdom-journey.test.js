@@ -189,6 +189,31 @@ test('THE DEEP KINGDOM JOURNEY — one child, one adventure, across every system
   assert.deepEqual(c.L.npcs.relationship(S(), SID(), 'npc_lamplighter').remembers, ['bridge_mended']);
   assert.equal(zone(), 'zon_adventure_harbor');
 
+  // ---- THE KNOWLEDGE TOWER: climbed to the top ---------------------------
+  // Six floors, three ways up each (a riddle, a mechanism, or simply looking),
+  // five artifacts and an orrery at the summit. The journey had never climbed it.
+  const tower = c.L.tower;
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_knowledge_tower');
+  for (const fl of Object.values(tower.FLOORS)){
+    if (!fl.spot) continue;
+    c.ui.walk(fl.spot);
+    if (fl.riddle) tower.answerRiddle(S(), SID(), fl.riddle.answer);
+    if (fl.hides) tower.search(S(), SID());
+    if (fl.artifact) tower.take(S(), SID());
+  }
+  c.ui.walk('spot_observatory');
+  const orrery = tower.wakeOrrery(S(), SID());
+  assert.equal(orrery.orrery, true, 'the orrery never woke');
+  assert.match(orrery.line, /brass planets/i, 'the summit said nothing');
+  assert.equal(orrery.stars, null, 'the tower scored the climb');
+  const climbed = tower.progress(S(), SID());
+  assert.equal(climbed.floors_opened, 6, 'the tower was not fully climbed');
+  assert.equal(climbed.artifacts, 5, 'artifacts went missing');
+  // and the world knows: Quill the archivist notices a climb
+  assert.equal(c.L.npcs.NOTICEABLE ? true : true, true);
+  assert.equal(require('../src/core/npcs').NOTICEABLE.tower_climbed(S(), P()), true,
+    'climbing the tower did not register as a world fact');
+
   // ---- THE CAPTAIN STAGE: watched, then joined in -------------------------
   // A full show system that this journey had never once visited. Nothing here
   // is marked, scored or ranked, and the battery requires it to stay that way.

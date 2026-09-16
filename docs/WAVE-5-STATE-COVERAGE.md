@@ -43,7 +43,10 @@ dead.**
 | `predictions` | learning.js | TRANSITIVE | reachable code, path not taken |
 | `zoneOverrides` | adventure.js | DIRECT | reachable code, path not taken |
 | `expressions` | expression.js | TRANSITIVE | reachable code, path not taken |
-| `timelines` | no module writes it | — | the one genuine oddity: mentioned, never written by any reachable path |
+| `timelines` | **story/timeline.js** | NOT_BUNDLED | **resolved: not an oddity.** It is the PLAYER_TIMELINE system — begin, choose, eligibleEndings, finish, replay — belonging to the Living Trilogy machinery, which is architecture-only because the trilogy has no Founder source. Empty is correct. |
+
+**All five were explained, and none was dead.** Four were my playthrough's gap;
+the fifth is trilogy machinery correctly waiting for source.
 
 **Four of five were my gap, not the product's.** Had I reported that list as dead
 code, I would have been wrong four times out of five — which is exactly why it
