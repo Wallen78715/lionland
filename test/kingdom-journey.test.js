@@ -189,6 +189,32 @@ test('THE DEEP KINGDOM JOURNEY — one child, one adventure, across every system
   assert.deepEqual(c.L.npcs.relationship(S(), SID(), 'npc_lamplighter').remembers, ['bridge_mended']);
   assert.equal(zone(), 'zon_adventure_harbor');
 
+  // ---- THE CAPTAIN STAGE: watched, then joined in -------------------------
+  // A full show system that this journey had never once visited. Nothing here
+  // is marked, scored or ranked, and the battery requires it to stay that way.
+  const stage = c.L.stage;
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_captain_stage');
+  const show = Object.keys(stage.SHOWS)[0];
+  const part = stage.SHOWS[show].parts[0];
+  c.ui.walk('spot_seats');
+  const watched = stage.watch(S(), SID(), show);
+  assert.ok(watched.watching && watched.about, 'the showbill said nothing');
+  c.ui.walk('spot_stage');
+  const up = stage.stepUp(S(), SID(), show, part);
+  assert.equal(up.part, part);
+  assert.ok(up.doing && up.doing.length > 5, 'the child was not told what their part is');
+  const done = stage.perform(S(), SID());
+  assert.ok(done.audience && done.audience.length > 20, 'the house said nothing');
+  const down = stage.stepDown(S(), SID());
+  assert.match(down.captain, /Watching is a proper job too/i,
+    'leaving the stage must be as welcome as joining it');
+  // NOTHING IS MARKED
+  for (const k of ['score','rating','rank']) assert.equal(up[k], null, 'stepUp carries '+k);
+  assert.equal(done.applause_count, null, 'applause was counted');
+  assert.equal(down.penalty, null, 'leaving the stage carried a penalty');
+  assert.match(up.note, /Nobody is marking this/i);
+  assert.deepEqual(stage.state(S(), SID()).parts_taken, [part]);
+
   // every single thing the child was told was a sentence, never a code
   for (const t of c.toasts){
     assert.ok(!/[A-Z]{3,}_[A-Z_]{2,}/.test(t), 'an engine code reached a child: '+t);
