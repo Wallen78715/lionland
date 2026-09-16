@@ -5714,6 +5714,26 @@ const ui = {
     try{ const r = L.safety.myReports(app.store, app.player_id); toast(r.length ? 'You have told us about '+r.length+' thing'+(r.length===1?'':'s')+'.' : 'You have not told us about anything yet.'); }
     catch(e){ toast(friendly(e)); }
   },
+  myJourney(){
+    // LL-WORLD-001 §6 — a child can see the journey they are on. The quest
+    // engine PROJECTS The Secret of the Starlight; authority stays in the
+    // adventure engine and nothing is started from here. Fixture quests carry
+    // availability TEST_FIXTURE_ONLY and are never offered to a child.
+    try{
+      const cat = L.quest.catalogue(app.store, app.session_id);
+      if (!cat.length){ toast('No journeys yet. Explore and one will find you!'); return; }
+      const lines = cat.map(q=>{
+        const st = L.quest.state(app.store, app.session_id, q.quest_id);
+        if (st.status === 'INELIGIBLE') return q.title + ' \u2014 not yet. Something must happen first.';
+        if (st.status === 'AVAILABLE')  return q.title + ' \u2014 ready to begin!';
+        if (st.status === 'STARTED')    return q.title + ' \u2014 you are at: ' + String(st.stage||'').replace('stg_','').replaceAll('_',' ');
+        if (st.status === 'COMPLETED')  return q.title + ' \u2014 finished. Well done!';
+        return q.title;
+      });
+      toast('\u2728 ' + lines.join('  \u00b7  '));
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
   greetNpc(id){
     try{
       const g = L.npcs.talk(app.store, app.session_id, id);
@@ -5988,6 +6008,7 @@ function contextBar(){
   // LL-WORLD-001 §5 — the kingdom is inhabited. Who is standing here belongs in
   // the context bar alongside everything else a child can do where they stand,
   // not behind a menu called "NPCs". Tapping a neighbour greets them.
+  const journeyBtn = '<button class="chip" onclick="ui.myJourney()" aria-label="Your journey">\u2728 My journey</button>';
   let folkBtns = '';
   try{
     const folk = L.npcs.here(app.store, app.session_id);
@@ -5996,7 +6017,7 @@ function contextBar(){
   const nice = here ? here.replace('spot_','').replaceAll('_',' ') : '...';
   const modeChip = `<button class="chip" onclick="ui.toggleMode()" aria-label="movement mode">${app.moveMode==='RUN'?'\u{1F3C3} Running':'\u{1F6B6} Walking'}</button>`;
   return `<div class="ctx"><span class="where">You are at: ${esc(nice)}</span>${modeChip}
-    ${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
+    ${journeyBtn}${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
   </div>`;
 }
 

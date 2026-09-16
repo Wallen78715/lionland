@@ -44,3 +44,13 @@ the TOAST rather than the spoken line (the toast carries a "remembers:" suffix,
 so it differed even when the neighbour said the identical words), and I read the
 sibling's memory AFTER greeting (which creates an entry, masking a cross-child
 leak). Both closed.
+
+## A fragility in this battery, found by the quest work
+The first version hardcoded `npc_lamplighter` as present in the square. **The
+kingdom keeps a clock**: he lights the square at dusk and stands at the gate at
+night. The battery passed when it was written and failed hours later — the same
+wall-clock flake class as the timing budgets, wearing a different coat.
+
+Presence is now derived from the world (`whoIsHere`), and the one test that needs
+a specific neighbour controls the hour explicitly via `worldtime.phase`. The
+engine already accepted an injected `now`; only my test assumed the wall clock.
