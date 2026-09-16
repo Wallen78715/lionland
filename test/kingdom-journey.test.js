@@ -44,6 +44,16 @@ test('THE DEEP KINGDOM JOURNEY — one child, one adventure, across every system
   const neighbour = folk[0];
   c.ui.greetNpc(neighbour.npc_id);
   assert.ok(last(c).includes(neighbour.name), 'the neighbour did not speak');
+  // Meet Mo the lamplighter now, so that later he can notice what changed.
+  // talk() gives its notice line only when `met` was already true: a stranger
+  // does not remark on your deeds, which is exactly right.
+  const wt = require('../src/core/worldtime');
+  let dusk = null;
+  for (let x = 0; x < wt.CYCLE_MS; x += wt.CYCLE_MS/24) if (wt.phase(x) === 'EVENING'){ dusk = x; break; }
+  assert.ok(dusk !== null, 'the kingdom has no dusk');
+  const firstMeeting = c.L.npcs.talk(S(), SID(), 'npc_lamplighter', dusk);
+  assert.equal(c.L.npcs.relationship(S(), SID(), 'npc_lamplighter').met, true,
+    'the child did not actually meet Mo');
 
   // ---- PURPOSE ------------------------------------------------------------
   c.ui.myJourney();
@@ -84,12 +94,11 @@ test('THE DEEP KINGDOM JOURNEY — one child, one adventure, across every system
 
   // ---- RETURN, AND BE REMEMBERED ------------------------------------------
   c.ui.goZone('zon_captain_square');
-  const dusk = (() => { const wt = require('../src/core/worldtime');
-    for (let t = 0; t < wt.CYCLE_MS; t += wt.CYCLE_MS/24) if (wt.phase(t) === 'EVENING') return t;
-    throw new Error('no dusk'); })();
   const remembered = c.L.npcs.talk(S(), SID(), 'npc_lamplighter', dusk);
   assert.match(remembered.says, /bridge is shining again/i,
     'the world did not acknowledge what the child did');
+  assert.notEqual(remembered.says, firstMeeting.says,
+    'Mo said exactly what he said before the child changed anything');
   assert.deepEqual(c.L.npcs.relationship(S(), SID(), 'npc_lamplighter').remembers, ['bridge_mended']);
 
   // ---- A MOMENT WITH EVERYONE ---------------------------------------------
