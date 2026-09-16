@@ -1099,7 +1099,20 @@ const ui = {
     if(!app.cafeGuest){ toast('Tap a friend first!'); return; }
     try{
       const r = L.cafe.sendPreset(app.store, app.session_id, presetId, app.cafeGuest);
-      app.lastBubble = r; render();
+      app.lastBubble = r;
+      // §013 — the language bridge was already working and completely invisible.
+      // The cafe renders a preset into the LISTENER'S language through the
+      // governed phrasebook; the child was never told. Being understood in
+      // someone else's language is the whole point of the moment.
+      const LANGNAME = { en:'English', sv:'Swedish', ar:'Arabic', es:'Spanish', fr:'French', de:'German' };
+      const lang = r.receiver_language;
+      const mine = (L.policy && L.policy.communication && L.policy.communication.renderPreset)
+        ? (L.policy.communication.renderPreset(presetId, 'en').text || '') : '';
+      if (lang && lang !== 'en' && r.rendered_text)
+        toast('\u{1F4AC} You said it \u2014 ' + r.delivered_to + ' heard \u201c' + r.rendered_text + '\u201d in ' + (LANGNAME[lang] || lang) + '.');
+      else if (r.rendered_text)
+        toast('\u{1F4AC} ' + r.delivered_to + ' heard \u201c' + r.rendered_text + '\u201d.');
+      render();
     }catch(e){ toast(friendly(e)); }
   },
   emote(){
