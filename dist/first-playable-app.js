@@ -839,7 +839,23 @@ const ui = {
     const place = (raw && raw.length <= 40 && /^[\p{L}\p{N} '\u2019-]+$/u.test(raw)) ? raw : 'That place';
     toast(status==='COMING_SOON' ? place+' is still being built \u2014 coming soon!' : place+' is locked right now.');
   },
-  mapGo(zid,status,name){ if(status==='OPEN'||status==='DISCOVERED'){ ui.goZone(zid); } else ui.tryLocked(name,status); },
+  // FINDING 22 — the client used to decide admission itself, comparing a
+  // UI-supplied status string against 'OPEN'/'DISCOVERED'. worldMap() emits
+  // 'AVAILABLE', so seven canonically OPEN zones were refused with locked.
+  // THE CLIENT MUST NOT RE-IMPLEMENT ADMISSION. It asks the engine, which owns
+  // the decision and throws ZONE_NOT_OPEN when a zone really is closed. This
+  // kills the class: any zone that is OPEN in canon becomes navigable, and any
+  // zone that is not is refused by the authority that owns that fact.
+  mapGo(zid,status,name){
+    if (!childAuthorityCoherent()){ toast('Let us make your lion first!'); return; }
+    try {
+      L.world.enterZone(app.store, app.session_id, zid);
+      ui.goZone(zid);
+    } catch(e) {
+      if (String(e.message).includes('ZONE_NOT_OPEN')) { ui.tryLocked(name, status); return; }
+      toast(friendly(e));
+    }
+  },
   setSquareView(v){ app.squareView=v; render(); },
   startCountry(cc){
     try{

@@ -1,6 +1,7 @@
 # FINDING 22 — seven OPEN zones have no child-reachable path
 **Campaign:** LL-STATUS-001 (master status census, observational)
-**Status:** CLASSIFIED — NOT REPAIRED. Recorded per §29; repair not authorized.
+**Status:** REPAIRED under LL-WORLD-001 §2 (Founder-authorized as the first
+controlled repair of that programme). Regression: test/world-reachability.test.js.
 **Class:** CREATED != PLAYABLE, applied to world content
 **Severity:** high for product reality; zero for safety or isolation
 
@@ -48,3 +49,43 @@ child can reach behaves incorrectly. This is a content-reachability defect.
 - `dist/first-playable-app.js` — `mapGo`, and the seven goZone literals
 - `worldMap()` status vocabulary (`AVAILABLE`) vs `mapGo`'s accepted set
   (`OPEN`, `DISCOVERED`)
+
+
+---
+
+## THE REPAIR (LL-WORLD-001 §2)
+
+Not seven buttons. **The client no longer decides admission at all.**
+
+`mapGo` used to compare a UI-supplied status string against its own idea of
+`OPEN`/`DISCOVERED`. It now asks `L.world.enterZone` — the authority that owns
+the fact — and converts a `ZONE_NOT_OPEN` refusal into a kind message. Any zone
+that is OPEN in canon becomes navigable; any zone that is not is refused by the
+engine. **That kills the class rather than today's seven instances.**
+
+## Result, measured by driving the shipped client
+
+- **13 of 14 OPEN zones are now reachable by a child from the map.**
+- The fourteenth, the Island of Whispers, is correctly refused: canon gives it
+  `access.requires: ["expedition_arrival"]`. It is not unreachable — it is
+  reachable only the way canon intends, by ship. Surfacing that journey is
+  LL-WORLD-001 §9.
+- `zon_science_lab` (COMING_SOON) remains correctly refused.
+
+## The invariant, and why the battery is not a tautology
+Population comes from `world/world-graph.json` — the canon DATA file.
+Reachability is measured by DRIVING THE CLIENT. Deleting a route in the client
+cannot delete the test population, which is what makes this a detector rather
+than a restatement of the implementation.
+
+A classification error of mine on the first run is worth recording: I treated
+every `access.requires` alike, which lumped the 13 zones gated on `entered_gate`
+(satisfied the moment a child arrives) together with the one gated on
+`expedition_arrival`. That would have hidden precisely the defect this battery
+exists to catch.
+
+## Mutation: 7/7 KILLED
+revert to client-side admission (the original defect) · remove the navigation
+handler · drop one OPEN zone from the map · UI claims success while the engine
+refuses · bypass authoritative admission with client-only navigation · make a
+journey-gated zone tappable · reinterpret COMING_SOON as enterable.
