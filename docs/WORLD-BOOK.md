@@ -133,7 +133,7 @@ placeholder artwork says it is placeholder artwork.
 
 ## The honest ceiling
 All of the above is **FOUNDATIONAL / BUILDER-VERIFIED**: built for real, tested
-by its builder — 116 batteries, hundreds of recorded mutation attacks, full
+by its builder — 117 batteries, hundreds of recorded mutation attacks, full
 restore proofs, and 58 of 101 engine modules a child can actually reach. It is NOT production, NOT certified, NOT independently audited, NOT
 reviewed by educators or child-safety professionals, and NOT tested with real
 children. Those words belong to other people, later. Until then this is a

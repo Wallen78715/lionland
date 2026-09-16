@@ -76,3 +76,82 @@ test('COLLECTION-SHAPED CONSTANTS ARE DOCUMENTED BY SHAPE, NOT GUESSED', () => {
   assert.ok(Array.isArray(co.PARTS) && co.PARTS.every(x => typeof x === 'string'),
     'PARTS is a flat enum of strings');
 });
+
+// ── UI → ENGINE ARGUMENT SHAPE ────────────────────────────────────────────────
+// Founder directive after Wave 6: "future waves should explicitly test UI →
+// adapter → engine argument shape, not merely whether each layer works
+// independently."
+//
+// Six call-signature failures in this programme, and every one had the same
+// structure: each layer worked, and the JOIN between them was wrong.
+//
+//   presence.joinVenue   — venue id omitted          -> false NO for co-op
+//   socialGraph.request  — session id for player id  -> false NO for social
+//   workshop.BENCHES     — matched spot, not zone+spot
+//   expedition/ocean     — landfall called before arriveIsland
+//   session end          — mutated transition, client uses parentTerminate
+//   parentAuthority.set  — (key,value) for a PATCH   -> OFF landed as PRESETS_ONLY
+//
+// The last one reached a released build. It is the reason this section exists.
+
+test('EVERY ENGINE CALL THE CLIENT MAKES USES THE ENGINE\u2019S OWN SIGNATURE', () => {
+  const app = fs.readFileSync('dist/first-playable-app.js','utf8')
+    .replace(/\/\*[\s\S]*?\*\//g,' ').split('\n').map(l => l.replace(/\/\/.*$/,'')).join('\n');
+  // bundle key -> source file, so a call through L.<key> can be checked against
+  // the function it actually reaches
+  const bundle = fs.readFileSync('tools/bundle.js','utf8');
+  const keyToFile = {};
+  for (const m of bundle.matchAll(/^\s+(\w+):\s*__require\([^,]+,\s*'\.\/([^']+)'\)/gm))
+    keyToFile[m[1]] = m[2];
+
+  const problems = [];
+  for (const call of app.matchAll(/L\.(\w+)\.(\w+)\s*\(/g)){
+    const [, key, fn] = call;
+    const file = keyToFile[key];
+    if (!file || !fs.existsSync(file)) continue;
+    const src = fs.readFileSync(file,'utf8');
+    const def = src.match(new RegExp('function\\s+'+fn+'\\s*\\(([^)]*)\\)'));
+    if (!def) continue;                       // not a plain function export
+    // A DESTRUCTURED parameter is ONE parameter. Splitting on every comma turned
+    // `(store, { displayName, age })` into three and produced two false
+    // positives on the first run — the fifth time an instrument of mine has
+    // reported a defect that was its own.
+    const params = def[1]
+      .replace(/\{[^}]*\}/g, 'OBJ')
+      .split(',').map(s => s.trim()).filter(Boolean);
+    // count the arguments the client passes at this call site
+    const idx = call.index + call[0].length;
+    let depth = 1, i = idx, args = 1, inStr = null;
+    for (; i < app.length && depth > 0 && i - idx < 600; i++){
+      const ch = app[i];
+      if (inStr){ if (ch === inStr && app[i-1] !== '\\') inStr = null; continue; }
+      if (ch === "'" || ch === '"' || ch === '`'){ inStr = ch; continue; }
+      if ('([{'.includes(ch)) depth++;
+      else if (')]}'.includes(ch)) depth--;
+      else if (ch === ',' && depth === 1) args++;
+    }
+    if (depth !== 0) continue;                // unparsed; skip rather than guess
+    if (app.slice(idx, i).trim() === ')' || app.slice(idx, i-1).trim() === '') args = 0;
+    // A parameter is OPTIONAL if it has a default OR the body falls back on it
+    // with ?? or ||. `invite(store, session_id, journey_id)` does the latter —
+    // `journey_id ?? pickJourney(...)` — and counting it required was this
+    // instrument's third false positive in one run.
+    const body = src.slice(src.indexOf(def[0]), src.indexOf(def[0]) + 1200);
+    const optional = p => p.includes('=')
+      || new RegExp('\\b'+p.replace('OBJ','')+'\\s*(\\?\\?|\\|\\|)').test(body);
+    const required = params.filter(p => p && !optional(p)).length;
+    if (args > params.length || args < required)
+      problems.push(`L.${key}.${fn}(...) passes ${args}, ${file} declares (${params.join(', ')})`);
+  }
+  assert.deepEqual(problems, [],
+    'the client calls the engine with the wrong argument shape:\n  ' + problems.join('\n  '));
+});
+
+test('A PATCH-TAKING FUNCTION IS NEVER CALLED WITH KEY AND VALUE', () => {
+  // The exact shape of the sixth failure: setPolicy takes a patch OBJECT.
+  const app = fs.readFileSync('dist/first-playable-app.js','utf8');
+  for (const m of app.matchAll(/L\.parent\.setPolicy\(([^;]*?)\);/g)){
+    assert.match(m[1], /\{[^}]*\}/,
+      'setPolicy was called without a patch object: '+m[1].slice(0,70));
+  }
+});
