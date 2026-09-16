@@ -128,3 +128,42 @@ test('AGE DIFFERENTIATION IS NOT CLAIMED BEYOND WHAT EXISTS', () => {
   assert.ok(early.reading && early.navigation && early.missionComplexity,
     'the band record should still declare its full intent');
 });
+
+test('THE SAME PUZZLE IS A DIFFERENT QUESTION FOR A DIFFERENT CHILD', () => {
+  // The Star Bridge is addition for the youngest, subtraction in the middle and
+  // multiplication for the oldest — the same bridge, the same story, three
+  // pieces of mathematics. This was missed by a static audit that asked only
+  // "who reads missionComplexity?" and found nobody.
+  const cat = require('../src/core/activities-catalog');
+  const act = cat.ACTIVITIES ? Object.values(cat.ACTIVITIES).find(a => a.activity_id === 'act_star_bridge') : null;
+  const src = require('node:fs').readFileSync('src/core/activities-catalog.js','utf8');
+  assert.match(src, /prompt_by_band/, 'the banded prompts are gone');
+  assert.match(src, /answer_by_band/, 'the banded answers are gone');
+  // three distinct prompts, and the oldest is not the youngest's sum
+  const answers = src.match(/answer_by_band:\{([^}]*)\}/);
+  assert.ok(answers, 'the banded answers are unreadable');
+  assert.match(answers[1], /EARLY:\s*3/);
+  assert.match(answers[1], /MIDDLE:\s*3/);
+  assert.match(answers[1], /OLDER:\s*12/,
+    'the oldest band no longer gets its own question');
+  const prompts = src.match(/prompt_by_band:\{([^}]*)\}/);
+  assert.match(prompts[1], /2 stars, then 1 more/i, 'the youngest lost their addition');
+  assert.match(prompts[1], /How many more stars/i, 'the middle band lost their subtraction');
+  assert.match(prompts[1], /arches/i, 'the oldest lost their multiplication');
+});
+
+test('AND A CHILD IS ASKED THE QUESTION THEIR BAND IS ASKED', () => {
+  const solve = (age, stars) => {
+    const c = loadClient();
+    c.ui.newExplorer();
+    c.document.getElementById('nameIn').value = 'Nova';
+    c.ui.setAge(age); c.ui.thisIsMyLion(); c.ui.skipArrival();
+    c.ui.walk('spot_gate'); c.ui.useObject('obj_gate_doors','OPEN');
+    c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_math_mountain');
+    c.ui.walk('spot_bridge'); c.ui.placeStars(stars);
+    return c.L.objects.objectState(c.app.store, c.app.player_id, 'obj_star_bridge');
+  };
+  assert.equal(solve(9, 3), 'REPAIRED', 'the middle band can no longer solve its own puzzle');
+  assert.equal(solve(11, 12), 'REPAIRED', 'the oldest band can no longer solve its own puzzle');
+  assert.equal(solve(11, 3), 'BROKEN', 'the oldest band is being asked the middle band\u2019s question');
+});
