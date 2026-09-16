@@ -201,3 +201,11 @@
   RECURSIVE GATE-IN-TEST. That exact defect class was root-caused earlier in this
   programme and I reintroduced it. It is now asserted from the script's TEXT and
   exercised on a fixture package instead.
+- RELEASE GUARD added (tools/release.js) so a red-gate release is IMPOSSIBLE
+  rather than merely against the rules. Its decision is a pure exported function
+  refusing on: a failing suite, an UNREADABLE suite result (absence of a count is
+  not absence of failures — the exact shape of my failure), a dirty repository,
+  fewer than three gate runs, any non-green verdict, an unreadable verdict, and a
+  moved frozen target. The decision table is tested exhaustively, and the script
+  is asserted to exit non-zero on refusal and never to tag before deciding.
+  Releases now go through it instead of hand-chained shell.
