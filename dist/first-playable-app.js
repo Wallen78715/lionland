@@ -711,6 +711,45 @@ const ui = {
     try{ const r = L.safety.myReports(app.store, app.player_id); toast(r.length ? 'You have told us about '+r.length+' thing'+(r.length===1?'':'s')+'.' : 'You have not told us about anything yet.'); }
     catch(e){ toast(friendly(e)); }
   },
+  joinBand(){
+    // LL-SUPERBUILD §015 — the cafe is a DECLARED social venue. A child joins
+    // the venue first (which names its companions as pretend friends), then the
+    // shared activity. Contribution parts are a governed enum: no text rides here.
+    try{
+      if (!L.presence.isPresent(app.store, app.session_id)){
+        const j = L.presence.joinVenue(app.store, app.session_id, zoneNow());
+        toast('\u{1F3B5} ' + j.notice);
+      }
+      const s = L.coop.start(app.store, app.session_id);
+      app.band = true;
+      toast('\u{1F3B5} ' + s.started + ' \u2014 ' + s.participants + ' playing. ' + s.captain);
+      render();
+    }catch(e){
+      if (String(e.message).includes('NOT_A_SOCIAL_VENUE')) { toast('This is not a place for playing together. Try the Lion Caf\u00e9!'); return; }
+      if (String(e.message).includes('SOCIAL_OFF')) { toast('Your grown-up has playing-together switched off for now.'); return; }
+      toast(friendly(e));
+    }
+  },
+  playPart(part){
+    try{
+      const r = L.coop.contribute(app.store, app.session_id, part);
+      toast('\u{1F3B5} You play ' + String(r.contributed).replaceAll('_',' ').toLowerCase() + '!');
+      const t2 = L.coop.syntheticTurn(app.store, app.session_id);
+      if (t2 && t2.by) toast('\u{1F3B5} ' + t2.by + ' answers with ' + String(t2.contributed).replaceAll('_',' ').toLowerCase() + '.');
+      render();
+    }catch(e){
+      if (String(e.message).includes('UNKNOWN_PART')) { toast('That is not one of the sounds. Pick one of ours!'); return; }
+      toast(friendly(e));
+    }
+  },
+  finishBand(){
+    try{
+      const f = L.coop.finish(app.store, app.session_id);
+      app.band = false;
+      toast('\u{1F3B5} ' + f.captain);
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
   myThings(){
     // LL-WORLD-FINAL-001 §008 — possession, not a list. Items are EARNED: the
     // engine derives ownership from badges a child actually earned, so nothing
@@ -1094,6 +1133,16 @@ function contextBar(){
   // the context bar alongside everything else a child can do where they stand,
   // not behind a menu called "NPCs". Tapping a neighbour greets them.
   const journeyBtn = '<button class="chip" onclick="ui.myJourney()" aria-label="Your journey">\u2728 My journey</button>';
+  let bandBtns = '';
+  try{
+    const bs = L.coop.state(app.store, app.session_id);
+    if (bs && bs.activity_id){
+      bandBtns = L.coop.PARTS.map(p=>`<button class="chip" onclick="ui.playPart('${p}')">\u{1F3B5} ${esc(String(p).replaceAll('_',' ').toLowerCase())}</button>`).join('')
+        + '<button class="chip" onclick="ui.finishBand()">\u{1F44F} Finish together</button>';
+    } else if (L.presence.VENUES && L.presence.VENUES[zoneNow()]) {
+      bandBtns = '<button class="chip" onclick="ui.joinBand()" aria-label="Play together">\u{1F3B5} Play together</button>';
+    }
+  }catch(e){}
   let thingBtns = '<button class="chip" onclick="ui.myThings()" aria-label="Things you have">\u{1F9FA} My things</button>';
   try{
     if (Array.isArray(app.things) && app.things.length){
@@ -1130,7 +1179,7 @@ function contextBar(){
   const nice = here ? here.replace('spot_','').replaceAll('_',' ') : '...';
   const modeChip = `<button class="chip" onclick="ui.toggleMode()" aria-label="movement mode">${app.moveMode==='RUN'?'\u{1F3C3} Running':'\u{1F6B6} Walking'}</button>`;
   return `<div class="ctx"><span class="where">You are at: ${esc(nice)}</span>${modeChip}
-    ${thingBtns}${travelBtns}${eventBtns}${journeyBtn}${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
+    ${bandBtns}${thingBtns}${travelBtns}${eventBtns}${journeyBtn}${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
   </div>`;
 }
 

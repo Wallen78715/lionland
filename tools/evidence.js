@@ -28,7 +28,7 @@ const campaigns = fs.existsSync('docs/CLIENT-REALITY-CLOSURE.md')
 // carries, against the ordered list of campaigns actually run. It is the
 // evidence a closure decision needs and the evidence a builder is least likely
 // to volunteer: whether more looking is still buying anything.
-const CAMPAIGN_ORDER = ['1','2','3','4','5','6','7','8','9','10','F','A','B','C','D','E','G','H','I','J','K','L','M','N'];
+const CAMPAIGN_ORDER = ['1','2','3','4','5','6','7','8','9','10','F','A','B','C','D','E','G','H','I','J','K','L','M','N','W1'];
 function discovery(findings){
   const byCampaign = {};
   for (const f of findings){
