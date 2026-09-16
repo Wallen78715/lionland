@@ -25,18 +25,40 @@ the apple tree, sink into the café's big chair. Free play pays nothing at all,
 on purpose. Everything else you can see is scenery, and it's listed as scenery.
 
 ## The places
-Lion Gate · Captain Square · Math Mountain and the Star Bridge · The Wonder Lab
-(opened by the child's own adventure) · World Explorer · Lion Café ·
-Adventure Harbor · The Island of Whispers (only reachable by ship) ·
-The Health Garden. Six more are marked coming soon and are genuinely not built.
+Fourteen places are open and a child can walk into thirteen of them straight
+away: Lion Gate · Captain Square · Math Mountain and the Star Bridge · World
+Explorer · Lion Café · Adventure Harbor · The Health Garden · Knowledge Tower ·
+History Hall · Mission HQ · Movement Arena · Captain Stage · Creator Workshop.
+
+The fourteenth, **The Island of Whispers, is reached only by sailing there** —
+explore a country, meet Coral at the pier, board The Wavesong, set a bearing,
+and land. That is not a locked door; it is a voyage. One place, The Wonder Lab,
+is marked coming soon and is genuinely not built.
+
+The Knowledge Tower has six floors and three ways up each — a riddle, a
+mechanism, or simply looking around — so no single skill decides who reaches the
+orrery at the top.
 
 ## The characters
 CAPTAIN COMMANDER keeps a day: sunrise at the fountain, stargazing at night.
 He knows only what truly happened, leads walks, encourages, celebrates — and
-cannot grant anything by talking. LUMEN, the Star Lion, is found at the summit.
-CORAL, the harbour lion, surfaces only for children who have genuinely explored
-a country. BOREAS is a silhouette and a rumour, deliberately unbuilt — and a
-whole test exists purely to keep him that way.
+cannot grant anything by talking. He speaks differently to a five-year-old than
+to an eleven-year-old, because the age bands say he should. Every word he says
+is written down in advance: there is no live AI behind him and none is claimed.
+
+NINE INHABITANTS keep their own hours and their own jobs. Fennel bakes. Mo
+lights the square at dusk and stands at the gate at night. Wren tends the
+garden, Quill keeps the archive, Odd Jansen keeps the harbour ropes and the
+bell, a busker plays three chords badly and happily. Pim keeps the mission
+board, Bramble sets out the running lanes, Juniper draws the countries
+explorers describe. They notice what a child has actually done — mend the Star
+Bridge and Mo says the bridge is shining again — and what they remember is a
+list of deeds, never a score.
+
+LUMEN, the Star Lion, is found at the summit. CORAL, the harbour lion, surfaces
+only for children who have genuinely explored a country. BOREAS is a silhouette
+and a rumour, deliberately unbuilt — and a whole test exists purely to keep him
+that way.
 
 ## Playing with others — the honest version
 The Café has other lions in it. **They are pretend friends.** The app says so
@@ -91,10 +113,28 @@ another Anthropic-unrelated product. HealthKidz, CyberKidz, Captain TV,
 Hollywood Zero, Cinematic Mind and Whitebox are separate worlds and nothing
 crosses between them.
 
+## Two promises the world keeps
+Two properties are tested across every part of the world at once, so that no
+single change can quietly erode them.
+
+**It never pressures a child.** Nothing is scored, rated or ranked. Being away
+is never punished — an unwatered plant just waits. There is no countdown, no
+last chance, no streak, no shop and no money. Stopping is always as welcome as
+starting: the arena says stopping when you want to is part of it, the stage says
+watching is a proper job too, and a child can put the game down anywhere,
+including halfway across the sea.
+
+**It never tells a child something untrue.** When a child asks for help, they
+are told their report is saved and will be looked at — and nothing more, because
+nothing more has happened yet. The history room labels every claim as fact,
+interpretation or reconstruction, and says "nobody knows" out loud when nobody
+knows. Captain never claims to see, hear or remember more than he does. The
+placeholder artwork says it is placeholder artwork.
+
 ## The honest ceiling
 All of the above is **FOUNDATIONAL / BUILDER-VERIFIED**: built for real, tested
-by its builder — 103 batteries, 134 recorded mutation attacks, full restore
-proofs. It is NOT production, NOT certified, NOT independently audited, NOT
+by its builder — 115 batteries, hundreds of recorded mutation attacks, full
+restore proofs, and 58 of 101 engine modules a child can actually reach. It is NOT production, NOT certified, NOT independently audited, NOT
 reviewed by educators or child-safety professionals, and NOT tested with real
 children. Those words belong to other people, later. Until then this is a
 world that works, honestly described.

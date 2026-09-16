@@ -75,3 +75,36 @@ test('EVIDENCE SURVIVES A CLEAN-ROOM RESTORE — via the bundle, by design', () 
   assert.ok(fs.readdirSync('docs').filter(f => /^FINDING-/.test(f)).length >= 10,
     'the findings record has been thinned');
 });
+
+test('THE WORLD BOOK IS CURRENT, BECAUSE IT SPEAKS IN THE PRESENT TENSE', () => {
+  // WORLD-BOOK.md is the one document written for a parent, a reviewer or a
+  // non-technical reader, and it says "What Lion Land is right now". A dated
+  // checkpoint may hold old numbers; this one may not.
+  const fs = require('node:fs');
+  const book = fs.readFileSync('docs/WORLD-BOOK.md','utf8');
+  const batteries = fs.readdirSync('test').filter(f => f.endsWith('.test.js')).length;
+  const reach = require('../openworld/reach.js').audit();
+  const stated = (book.match(/(\d+) batteries/) || [])[1];
+  assert.ok(stated, 'the World Book no longer states a battery count');
+  assert.equal(Number(stated), batteries,
+    'the World Book says '+stated+' batteries; there are '+batteries);
+  const modules = book.match(/(\d+) of (\d+) engine modules/);
+  assert.ok(modules, 'the World Book no longer says how much of the engine is reachable');
+  assert.equal(Number(modules[1]), reach.client_reachable);
+  assert.equal(Number(modules[2]), reach.total);
+});
+
+test('THE WORLD BOOK DESCRIBES THE WORLD THAT EXISTS', () => {
+  const fs = require('node:fs');
+  const book = fs.readFileSync('docs/WORLD-BOOK.md','utf8');
+  // places a child can now reach that the book once did not mention
+  for (const place of ['Knowledge Tower','History Hall','Mission HQ',
+                       'Movement Arena','Captain Stage','Creator Workshop'])
+    assert.ok(book.includes(place), 'the World Book never mentions '+place);
+  // and the two floors, which a parent should be told about
+  assert.match(book, /never pressures a child/i, 'the no-coercion promise is not described');
+  assert.match(book, /never tells a child something untrue/i, 'the truthfulness promise is not described');
+  // the ceiling must survive all of it
+  assert.match(book, /NOT independently audited/i, 'the honest ceiling was softened');
+  assert.match(book, /NOT tested with real\s*\n?children/i, 'the real-children limit was dropped');
+});
