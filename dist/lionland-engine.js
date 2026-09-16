@@ -1103,6 +1103,10 @@ const key = (a,b) => [a,b].sort().join('|');
 function relationship(store, a, b) { return store.state.social[key(a,b)]?.state ?? 'NONE'; }
 function requestFriend(store, from_player, to_player) {
   if (from_player === to_player) throw new Error('SELF_FRIEND_FORBIDDEN');
+  // FINDING 27 — if the receiver's guardian forbids friends, no request stands.
+  const rcv = store.state.players?.[to_player];
+  const rule = rcv ? (store.state.links?.[rcv.subject_id]?.policy?.friends ?? 'PARENT_APPROVAL') : 'PARENT_APPROVAL';
+  if (rule !== 'PARENT_APPROVAL' && rule !== 'OPEN') throw new Error('FRIENDS_NOT_PERMITTED');
   const k = key(from_player,to_player);
   const cur = store.state.social[k]?.state ?? 'NONE';
   if (cur === 'BLOCKED') throw new Error('BLOCKED_RELATIONSHIP');
@@ -1116,11 +1120,20 @@ function approveFriend(store, approving_actor, receiver_player, requester_player
   if ((store.state.social[k]?.state ?? 'NONE') !== 'REQUEST_PENDING') throw new Error('NO_PENDING_REQUEST');
   const receiver = store.state.players[receiver_player];
   const link = store.state.links[receiver.subject_id];
-  const needsParent = (link?.policy?.friends ?? 'PARENT_APPROVAL') === 'PARENT_APPROVAL';
-  if (needsParent) {
+  // FINDING 27 — this handled only PARENT_APPROVAL, so 'NONE' fell through to a
+  // branch that let the CHILD approve. A guardian tightening the control made it
+  // looser. Every declared value now maps, and anything unrecognised is NONE:
+  // an unknown safety setting must narrow authority, never widen it.
+  const rule = link?.policy?.friends ?? 'PARENT_APPROVAL';
+  if (rule === 'NONE') throw new Error('FRIENDS_NOT_PERMITTED');
+  if (rule === 'PARENT_APPROVAL') {
     if (approving_actor !== link.parent_id) throw new Error('UNAUTHORIZED: parent approval required'); // §051
-  } else if (approving_actor !== receiver.subject_id && approving_actor !== link?.parent_id) {
-    throw new Error('UNAUTHORIZED');
+  } else if (rule === 'OPEN') {
+    if (approving_actor !== receiver.subject_id && approving_actor !== link?.parent_id) {
+      throw new Error('UNAUTHORIZED');
+    }
+  } else {
+    throw new Error('FRIENDS_NOT_PERMITTED'); // unrecognised value fails closed
   }
   store.emit('SOCIAL_EVENT', k, approving_actor, { pair_key:k, state:'APPROVED' });
   return 'APPROVED';

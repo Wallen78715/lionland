@@ -86,6 +86,56 @@ test('ISOLATION — a sibling inherits no relationships', () => {
     'a sibling inherited a friendship');
 });
 
+test('FINDING 27 — every declared friends value maps, and the strictest is strictest', () => {
+  // friends:'NONE' used to make needsParent FALSE, dropping into a branch that
+  // let the CHILD approve. A guardian tightening the control made it looser.
+  const sg = require('../src/core/socialGraph');
+  const fresh = rule => {
+    const c = childInCafe();
+    c.app.store.state.links[c.app.subject_id].policy.friends = rule;
+    return c;
+  };
+  // PARENT_APPROVAL — only the guardian
+  let c = fresh('PARENT_APPROVAL');
+  sg.requestFriend(c.app.store, 'ply_synth_saga', c.app.player_id);
+  assert.throws(() => sg.approveFriend(c.app.store, c.app.subject_id, c.app.player_id, 'ply_synth_saga'), /UNAUTHORIZED/);
+  assert.equal(sg.approveFriend(c.app.store, c.app.parent_id, c.app.player_id, 'ply_synth_saga'), 'APPROVED');
+
+  // OPEN — the child may approve
+  c = fresh('OPEN');
+  sg.requestFriend(c.app.store, 'ply_synth_saga', c.app.player_id);
+  assert.equal(sg.approveFriend(c.app.store, c.app.subject_id, c.app.player_id, 'ply_synth_saga'), 'APPROVED');
+
+  // NONE — nothing at all, not even a request
+  c = fresh('NONE');
+  assert.throws(() => sg.requestFriend(c.app.store, 'ply_synth_saga', c.app.player_id), /FRIENDS_NOT_PERMITTED/);
+  assert.equal(sg.relationship(c.app.store, c.app.player_id, 'ply_synth_saga'), 'NONE');
+
+  // UNSET is not UNRECOGNISED. null and undefined mean "no policy written", and
+  // fall back to the safe default of PARENT_APPROVAL — a guardian must approve.
+  for (const unset of [null, undefined]){
+    const u = fresh(unset);
+    sg.requestFriend(u.app.store, 'ply_synth_saga', u.app.player_id);
+    assert.throws(() => sg.approveFriend(u.app.store, u.app.subject_id, u.app.player_id, 'ply_synth_saga'),
+      /UNAUTHORIZED/, 'an unset policy let the child self-approve');
+  }
+  // anything RECOGNISABLE-BUT-WRONG fails CLOSED, never open
+  for (const junk of ['SOMETHING_NEW', '', 'open', 42]){
+    const j = fresh(junk);
+    assert.throws(() => sg.requestFriend(j.app.store, 'ply_synth_saga', j.app.player_id),
+      /FRIENDS_NOT_PERMITTED/, 'an unrecognised friends value widened authority: '+JSON.stringify(junk));
+  }
+
+  // and the strictest declared value must be at least as strict as the default
+  const strict = fresh('NONE'), dflt = fresh('PARENT_APPROVAL');
+  let strictAllows = true;
+  try { sg.requestFriend(strict.app.store, 'ply_synth_saga', strict.app.player_id); } catch(e){ strictAllows = false; }
+  let defaultAllows = true;
+  try { sg.requestFriend(dflt.app.store, 'ply_synth_saga', dflt.app.player_id); } catch(e){ defaultAllows = false; }
+  assert.ok(!(strictAllows && !defaultAllows), 'NONE is looser than PARENT_APPROVAL');
+  assert.equal(strictAllows, false, 'NONE permits a friend request');
+});
+
 test('NEGATIVE CONTROL: the detector observes approval being bypassed', () => {
   const c = childInCafe();
   c.ui.askToBeFriends('ply_synth_saga');
