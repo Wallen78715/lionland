@@ -1,0 +1,121 @@
+{
+  "derived_at": "2026-09-16T02:53:09.952Z",
+  "note": "Strongest evidence per subsystem. Not aggregated into a single PROVEN label.",
+  "subsystems": [
+    {
+      "system": "identity & session authority",
+      "proof": [
+        "UNIT",
+        "INTEGRATION",
+        "MUTATION",
+        "CLIENT_REALITY",
+        "CONCURRENCY",
+        "HOSTILE"
+      ],
+      "pointer": "test/finding17-authority.test.js, test/campaign-d-concurrency.test.js"
+    },
+    {
+      "system": "guardian policy & enforcement",
+      "proof": [
+        "UNIT",
+        "MUTATION",
+        "CLIENT_REALITY",
+        "CONCURRENCY"
+      ],
+      "pointer": "test/campaign-d-concurrency.test.js, test/ui-integrity.test.js"
+    },
+    {
+      "system": "child safety surface",
+      "proof": [
+        "CLIENT_REALITY",
+        "HOSTILE"
+      ],
+      "pointer": "test/client-reality.test.js"
+    },
+    {
+      "system": "wellbeing time policy",
+      "proof": [
+        "UNIT",
+        "MUTATION",
+        "CLIENT_REALITY",
+        "TEMPORAL"
+      ],
+      "pointer": "test/finding20-clock.test.js, test/campaign-h-temporal.test.js"
+    },
+    {
+      "system": "event store / write ordering",
+      "proof": [
+        "UNIT",
+        "FAULT_INJECTION",
+        "MUTATION"
+      ],
+      "pointer": "test/finding21-write-order.test.js, test/campaign-k-faults.test.js"
+    },
+    {
+      "system": "client operability & accessibility",
+      "proof": [
+        "ACCESSIBILITY",
+        "CLIENT_REALITY"
+      ],
+      "pointer": "test/campaign-n-operability.test.js, test/campaign-b-perceptual.test.js"
+    },
+    {
+      "system": "degraded runtime behaviour",
+      "proof": [
+        "RUNTIME_MATRIX",
+        "HOSTILE"
+      ],
+      "pointer": "test/campaign-c-runtime.test.js"
+    },
+    {
+      "system": "build & evidence chain",
+      "proof": [
+        "REPRODUCIBILITY",
+        "CLEAN_ROOM",
+        "ARCHIVE_FORENSICS"
+      ],
+      "pointer": "test/campaign-m-reproducible.test.js, evidence/clean-room-restore.json"
+    },
+    {
+      "system": "zone reachability",
+      "proof": [
+        "NONE"
+      ],
+      "pointer": "FINDING 22 \u2014 never tested from a child route"
+    },
+    {
+      "system": "High Halls content",
+      "proof": [
+        "UNIT",
+        "ENGINE_ONLY"
+      ],
+      "pointer": "engine batteries only; no reachable client path"
+    },
+    {
+      "system": "X-LAB experiments (16)",
+      "proof": [
+        "UNIT",
+        "MUTATION"
+      ],
+      "pointer": "attacked in isolation; NOT_BUNDLED, never client-reachable"
+    },
+    {
+      "system": "persistence (client)",
+      "proof": [
+        "NONE"
+      ],
+      "pointer": "not implemented"
+    },
+    {
+      "system": "multiplayer",
+      "proof": [
+        "NONE"
+      ],
+      "pointer": "local multi-session only"
+    }
+  ],
+  "_historical_snapshot": {
+    "derived_at": "27a4c01",
+    "note": "Superseded by later waves. Current counts come from openworld/reach.js and tools/evidence.js."
+  }
+}

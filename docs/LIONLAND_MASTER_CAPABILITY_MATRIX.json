@@ -1,0 +1,1008 @@
+{
+  "_historical_snapshot": {
+    "derived_at": "27a4c01",
+    "note": "Superseded by later waves. Current counts come from openworld/reach.js and tools/evidence.js."
+  },
+  "modules": [
+    {
+      "file": "creation/expansion.js",
+      "id": "expansion",
+      "area": "creation",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "creation/fabric.js",
+      "id": "fabric",
+      "area": "creation",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "openworld/atlas.js",
+      "id": "atlas",
+      "area": "openworld",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "openworld/census.js",
+      "id": "census",
+      "area": "openworld",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "openworld/chains.js",
+      "id": "chains",
+      "area": "openworld",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "openworld/claims.js",
+      "id": "claims",
+      "area": "openworld",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "openworld/depth.js",
+      "id": "depth",
+      "area": "openworld",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "openworld/graphcheck.js",
+      "id": "graphcheck",
+      "area": "openworld",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "openworld/reaction.js",
+      "id": "reaction",
+      "area": "openworld",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "openworld/transitions.js",
+      "id": "transitions",
+      "area": "openworld",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "platform/couch.js",
+      "id": "couch",
+      "area": "platform",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "platform/devices.js",
+      "id": "devices",
+      "area": "platform",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "platform/input.js",
+      "id": "input",
+      "area": "platform",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "platform/lifecycle.js",
+      "id": "lifecycle",
+      "area": "platform",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "platform/platform.js",
+      "id": "platform",
+      "area": "platform",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "platform/save.js",
+      "id": "save",
+      "area": "platform",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "platform/simulator.js",
+      "id": "simulator",
+      "area": "platform",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "src/core/activities-catalog.js",
+      "id": "activities-catalog",
+      "area": "src/core",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": true,
+      "reach": "TRANSITIVE",
+      "tested": true
+    },
+    {
+      "file": "src/core/adventure.js",
+      "id": "adventure",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/ambient.js",
+      "id": "ambient",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/arena.js",
+      "id": "arena",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/arrival.js",
+      "id": "arrival",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": true,
+      "reach": "TRANSITIVE",
+      "tested": true
+    },
+    {
+      "file": "src/core/avatar.js",
+      "id": "avatar",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/cafe.js",
+      "id": "cafe",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/captain-asset.js",
+      "id": "captain-asset",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/captain-memory.js",
+      "id": "captain-memory",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/captain-presence.js",
+      "id": "captain-presence",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/captain.js",
+      "id": "captain",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/characters.js",
+      "id": "characters",
+      "area": "src/core",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "src/core/collection.js",
+      "id": "collection",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/communication.js",
+      "id": "communication",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "BUNDLED_UNREACHABLE",
+      "tested": true
+    },
+    {
+      "file": "src/core/companions.js",
+      "id": "companions",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/coop.js",
+      "id": "coop",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "BUNDLED_UNREACHABLE",
+      "tested": true
+    },
+    {
+      "file": "src/core/discovery.js",
+      "id": "discovery",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/driver-fs.js",
+      "id": "driver-fs",
+      "area": "src/core",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": true,
+      "reach": "TRANSITIVE",
+      "tested": true
+    },
+    {
+      "file": "src/core/driver-memory.js",
+      "id": "driver-memory",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/education.js",
+      "id": "education",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": true,
+      "reach": "TRANSITIVE",
+      "tested": true
+    },
+    {
+      "file": "src/core/entry.js",
+      "id": "entry",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/events.js",
+      "id": "events",
+      "area": "src/core",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "src/core/expedition.js",
+      "id": "expedition",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/expression.js",
+      "id": "expression",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": true,
+      "reach": "TRANSITIVE",
+      "tested": true
+    },
+    {
+      "file": "src/core/garden.js",
+      "id": "garden",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/history.js",
+      "id": "history",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/hq.js",
+      "id": "hq",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/identity.js",
+      "id": "identity",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/interact.js",
+      "id": "interact",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/interaction.js",
+      "id": "interaction",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "BUNDLED_UNREACHABLE",
+      "tested": true
+    },
+    {
+      "file": "src/core/inventory.js",
+      "id": "inventory",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "BUNDLED_UNREACHABLE",
+      "tested": true
+    },
+    {
+      "file": "src/core/langbridge.js",
+      "id": "langbridge",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "BUNDLED_UNREACHABLE",
+      "tested": true
+    },
+    {
+      "file": "src/core/learning.js",
+      "id": "learning",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": true,
+      "reach": "TRANSITIVE",
+      "tested": true
+    },
+    {
+      "file": "src/core/makery.js",
+      "id": "makery",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/mission.js",
+      "id": "mission",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/moderation.js",
+      "id": "moderation",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/movement.js",
+      "id": "movement",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/naming.js",
+      "id": "naming",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/npcs.js",
+      "id": "npcs",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "BUNDLED_UNREACHABLE",
+      "tested": true
+    },
+    {
+      "file": "src/core/objects.js",
+      "id": "objects",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/ocean.js",
+      "id": "ocean",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "BUNDLED_UNREACHABLE",
+      "tested": true
+    },
+    {
+      "file": "src/core/parentAuthority.js",
+      "id": "parentAuthority",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/presence.js",
+      "id": "presence",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/quest.js",
+      "id": "quest",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "BUNDLED_UNREACHABLE",
+      "tested": true
+    },
+    {
+      "file": "src/core/reality-bridge.js",
+      "id": "reality-bridge",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "BUNDLED_UNREACHABLE",
+      "tested": true
+    },
+    {
+      "file": "src/core/recommend.js",
+      "id": "recommend",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/safety.js",
+      "id": "safety",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/session.js",
+      "id": "session",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/socialGraph.js",
+      "id": "socialGraph",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "BUNDLED_UNREACHABLE",
+      "tested": true
+    },
+    {
+      "file": "src/core/stage.js",
+      "id": "stage",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/store.js",
+      "id": "store",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/tower.js",
+      "id": "tower",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/transport.js",
+      "id": "transport",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "BUNDLED_UNREACHABLE",
+      "tested": true
+    },
+    {
+      "file": "src/core/travel.js",
+      "id": "travel",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/wardrobe.js",
+      "id": "wardrobe",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/wellbeing.js",
+      "id": "wellbeing",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/workshop.js",
+      "id": "workshop",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "BUNDLED_UNREACHABLE",
+      "tested": true
+    },
+    {
+      "file": "src/core/worldevents.js",
+      "id": "worldevents",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "BUNDLED_UNREACHABLE",
+      "tested": true
+    },
+    {
+      "file": "src/core/worldgraph.js",
+      "id": "worldgraph",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/worldspace.js",
+      "id": "worldspace",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/core/worldtime.js",
+      "id": "worldtime",
+      "area": "src/core",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/policy/agebands.js",
+      "id": "agebands",
+      "area": "src/policy",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": true,
+      "reach": "TRANSITIVE",
+      "tested": false
+    },
+    {
+      "file": "src/policy/communication.js",
+      "id": "communication",
+      "area": "src/policy",
+      "bundled": true,
+      "client_entry": true,
+      "client_reachable": true,
+      "reach": "DIRECT",
+      "tested": true
+    },
+    {
+      "file": "src/policy/safety.js",
+      "id": "safety",
+      "area": "src/policy",
+      "bundled": true,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "BUNDLED_UNREACHABLE",
+      "tested": true
+    },
+    {
+      "file": "story/canon.js",
+      "id": "canon",
+      "area": "story",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "story/graph.js",
+      "id": "graph",
+      "area": "story",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "story/timeline.js",
+      "id": "timeline",
+      "area": "story",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/algebra.js",
+      "id": "algebra",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/arbiter.js",
+      "id": "arbiter",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/attention.js",
+      "id": "attention",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/captain.js",
+      "id": "captain",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/causality.js",
+      "id": "causality",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/dreaming.js",
+      "id": "dreaming",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/environment.js",
+      "id": "environment",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/genome.js",
+      "id": "genome",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/history.js",
+      "id": "history",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/knowledge.js",
+      "id": "knowledge",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/motion.js",
+      "id": "motion",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/propagation.js",
+      "id": "propagation",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/registry.js",
+      "id": "registry",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/scene.js",
+      "id": "scene",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/scheduler.js",
+      "id": "scheduler",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    },
+    {
+      "file": "xlab/society.js",
+      "id": "society",
+      "area": "xlab",
+      "bundled": false,
+      "client_entry": false,
+      "client_reachable": false,
+      "reach": "NOT_BUNDLED",
+      "tested": true
+    }
+  ]
+}

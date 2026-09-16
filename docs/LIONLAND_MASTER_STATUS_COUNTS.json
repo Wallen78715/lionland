@@ -1,0 +1,56 @@
+{
+  "derived_at": "2026-09-16T02:51:47.441Z",
+  "head": "27a4c01512afcb31e2ac7fd633f34d255fa4a6b6",
+  "head_short": "27a4c01",
+  "tree": "d146ae6cda0f9667dcf0c5930981d152e6706b91",
+  "worktree": "DIRTY",
+  "tags_total": 84,
+  "modules": {
+    "total": 100,
+    "client_reachable": 48,
+    "direct": 41,
+    "transitive": 7,
+    "bundled_unreachable": 14,
+    "not_bundled": 38,
+    "tested": 99
+  },
+  "zones": {
+    "total": 15,
+    "open": 14,
+    "coming_soon": 1,
+    "child_reachable": 7,
+    "open_but_unreachable": [
+      "zon_knowledge_tower",
+      "zon_history_hall",
+      "zon_movement_arena",
+      "zon_creator_workshop",
+      "zon_mission_hq",
+      "zon_captain_stage",
+      "zon_isle_whispers"
+    ]
+  },
+  "founder_source_slots": {
+    "trilogy": 3,
+    "history_era": 3,
+    "note": "Distinct slots. An earlier count of 6 and 4 was raw grep occurrences, not slots."
+  },
+  "evidence": {
+    "batteries": 83,
+    "tests_pass": 421,
+    "gate": "GATE_GREEN",
+    "findings_recorded": 5,
+    "findings_open_before_this_census": 0,
+    "findings_opened_by_this_census": 1,
+    "clean_room": "PERFORMED CLEAN (evidence/clean-room-restore.json)",
+    "client_reality_001": "CLOSED at 27a4c01 (Founder-adjudicated)"
+  },
+  "corrections_during_census": [
+    "flat bundle-key regex let a NESTED policy block overwrite core entries, reporting the child safety engine as unreachable \u2014 fixed with a nested-aware parser",
+    "basename matching mapped duplicate filenames (captain, communication, history, safety) to the wrong area \u2014 fixed with exact-path mapping",
+    "constructor-style exports (new L.Store) were missed by a call-only regex \u2014 fixed"
+  ],
+  "_historical_snapshot": {
+    "derived_at": "27a4c01",
+    "note": "Superseded by later waves. Current counts come from openworld/reach.js and tools/evidence.js."
+  }
+}
