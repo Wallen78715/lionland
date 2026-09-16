@@ -147,6 +147,48 @@ test('THE DEEP KINGDOM JOURNEY — one child, one adventure, across every system
   assert.equal(c.L.inventory.owned(S(), P()).length, 1);
   assert.deepEqual(c.L.npcs.relationship(S(), SID(), 'npc_lamplighter').remembers, ['bridge_mended']);
 
+  // ---- WAVE 2: THE VOYAGE, AND SOMETHING BROUGHT HOME --------------------
+  // The journey no longer ends at the Knowledge Tower. It now composes the
+  // mission, discovery, expedition, travel, badge and inventory engines into a
+  // single continuous arc, and the child comes back carrying something.
+  const travel2 = require('../src/core/travel');
+  const ex2 = require('../src/core/expedition');
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_world_explorer');
+  c.ui.startCountry('KE'); if (c.ui.answerContinent) c.ui.answerContinent('Africa');
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_adventure_harbor');
+  c.ui.walk('spot_pier');
+  c.ui.openEncounter('disc_coral');
+  assert.equal(c.app.discPanel, 'encounter', 'Coral did not surface for an explorer');
+  c.ui.tryDiscovery('Africa');
+  spoke(c, /CORAL/i, 'who they met at the water');
+  c.ui.expBoard();
+  c.ui.walk('spot_berth'); c.ui.expBoardShip();
+  const voyage = travel2.travelState(S(), SID());
+  assert.equal(voyage.state, 'IN_TRANSIT', 'the ship never sailed');
+  c.ui.expBearing(travel2.ROUTES[voyage.route_id].bearing);
+  c.ui.expArrive();
+  assert.equal(zone(), 'zon_isle_whispers', 'the child never reached the island');
+  // something to do there, and something to take home
+  c.ui.walk('spot_tidepool'); c.ui.expTidepool();
+  spoke(c, /spiral shell/i, 'what they found in the tidepool');
+  c.ui.walk('spot_stones');
+  const stones = ex2.listenToStones(S(), SID(), ex2.EXPEDITIONS.exp_isle_whispers.answer);
+  assert.equal(stones.correct, true);
+  assert.match(stones.whisper, /starlight/i, 'the island does not speak to the wider story');
+  c.ui.expReturn();
+  spoke(c, /carries you home/i, 'the voyage home');
+  assert.equal(zone(), 'zon_adventure_harbor', 'the child never got home');
+  // the world still holds EVERYTHING, across every system touched
+  assert.equal(c.L.objects.objectState(S(), P(), 'obj_star_bridge'), 'REPAIRED');
+  assert.equal(c.L.collection.discovered(S(), P(), 'col_lumen'), true);
+  assert.equal(c.L.collection.discovered(S(), P(), 'col_coral'), true);
+  assert.equal(c.L.quest.state(S(), SID(), 'qst_starlight').status, 'STARTED');
+  const carried = c.L.inventory.owned(S(), P()).map(i => i.item_id);
+  assert.ok(carried.includes('itm_garden_basket'), 'the basket was lost');
+  assert.ok(carried.includes('itm_shell_of_one_note'), 'the shell was lost');
+  assert.deepEqual(c.L.npcs.relationship(S(), SID(), 'npc_lamplighter').remembers, ['bridge_mended']);
+  assert.equal(zone(), 'zon_adventure_harbor');
+
   // every single thing the child was told was a sentence, never a code
   for (const t of c.toasts){
     assert.ok(!/[A-Z]{3,}_[A-Z_]{2,}/.test(t), 'an engine code reached a child: '+t);
@@ -154,7 +196,9 @@ test('THE DEEP KINGDOM JOURNEY — one child, one adventure, across every system
   }
   // A floor against a world that goes quiet, not a target. Each step above
   // already asserts its own message; this only catches a silent regression.
-  assert.ok(c.toasts.length >= 15, 'the world barely spoke: '+c.toasts.length);
+  // MEASURED, not guessed: the pre-Wave-2 journey produced 19 things said to the
+  // child; with the voyage it produces 22. The floor records the deepening.
+  assert.ok(c.toasts.length >= 21, 'the journey got shallower: '+c.toasts.length);
 });
 
 test('NEGATIVE CONTROL: breaking one link breaks the journey', () => {
