@@ -3866,7 +3866,11 @@ const NOTICEABLE = {
   // WAVE 3 — geography is REMEMBERED, not quizzed. Derived from missions the
   // child already completed; this reads existing state and grants nothing.
   country_explored:(store,p)=> Object.entries(store.state.missions ?? {})
-    .some(([k,v]) => k.startsWith(p+':msn_explorer_') && v.status === 'COMPLETED')
+    .some(([k,v]) => k.startsWith(p+':msn_explorer_') && v.status === 'COMPLETED'),
+  // Movement is noticed for HAPPENING, never for finishing. The arena praises
+  // stopping — "Stopping when you want to is part of it" — so the world fact
+  // must not require completion, or the resident would quietly contradict it.
+  moved_in_the_arena:(store,p)=> !!store.state.arena?.[`${p}:arena`]
 };
 const NPCS = {
   // WAVE 3 — LION LAND NATIVE residents for zones that were empty at every hour.
@@ -3884,7 +3888,8 @@ const NPCS = {
     job:'sets out the running lanes',
     routine:{ MORNING:'zon_movement_arena', DAY:'zon_movement_arena', EVENING:'zon_movement_arena', NIGHT:'zon_movement_arena' },
     greet:'Stretch first, then go as fast or as slow as you like. Both count.',
-    notices:{ something_grown:'Growing something takes the same patience as running does. I noticed.' } },
+    notices:{ moved_in_the_arena:'You moved today. However much you did was the right amount.',
+              something_grown:'Growing something takes the same patience as running does. I noticed.' } },
   npc_cartographer: { provenance:'LION_LAND_NATIVE',
     npc_id:'npc_cartographer', home:'zon_world_explorer', name:'Juniper the mapmaker', cls:'NPC',
     job:'draws the countries as explorers describe them',

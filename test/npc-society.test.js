@@ -119,6 +119,33 @@ test('LEARNING IS REMEMBERED, NOT QUIZZED — the mapmaker keeps your geography'
     'greeting the mapmaker granted something');
 });
 
+test('MOVEMENT IS NOTICED FOR HAPPENING, NEVER FOR FINISHING', () => {
+  const arena = require('../src/core/arena');
+  const c = child();
+  c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_movement_arena');
+  c.ui.greetNpc('npc_coach');
+  const before = c.toasts[c.toasts.length-1];
+  assert.match(before, /as fast or as slow/i, 'the arena keeper did not greet');
+  // start a routine and STOP EARLY — the arena praises stopping, so the world
+  // fact must not require completion or the resident contradicts the engine
+  c.ui.walk('spot_arena_floor');
+  arena.start(c.app.store, c.app.session_id, 'rtn_morning_stretch');
+  const stopped = arena.stop(c.app.store, c.app.session_id);
+  assert.equal(stopped.stopped, true);
+  assert.match(stopped.captain, /Stopping when you want to is part of it/i,
+    'the engine no longer praises stopping');
+  c.ui.greetNpc('npc_coach');
+  const after = c.toasts[c.toasts.length-1];
+  assert.notEqual(after, before, 'stopping early was not noticed');
+  assert.match(after, /right amount/i, 'the child was not reassured');
+  // nothing in the praise implies more would have been better
+  assert.ok(!/should|try harder|next time|almost|nearly|finish/i.test(after),
+    'movement praise implied a shortfall: '+after);
+  // and it granted nothing
+  assert.deepEqual(c.app.store.state.progress[c.app.player_id]?.badges ?? [], [],
+    'moving granted a reward');
+});
+
 test('A RESIDENT CARRIES NO AUTHORITY AND NO RATING', () => {
   const c = child();
   c.ui.goZone('zon_captain_square'); c.ui.goZone('zon_mission_hq');
