@@ -1237,6 +1237,23 @@ const ui = {
       }catch(e){}
     }catch(e){ toast(friendly(e)); }
   },
+  togglePolicy(key){
+    // FINDING 31 — these controls existed in the engine with no widget at all.
+    try{
+      const cur = (app.store.state.links[app.subject_id]||{}).policy?.[key];
+      // setPolicy takes a PATCH OBJECT, not (key, value)
+      L.parent.setPolicy(app.store, app.parent_id, app.subject_id, { [key]: cur === false });
+      toast('Saved: ' + key + ' ' + (cur === false ? 'on' : 'off'));
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  setPolicy(key, value){
+    try{
+      L.parent.setPolicy(app.store, app.parent_id, app.subject_id, { [key]: value });
+      toast('Saved: ' + key + ' \u2014 ' + String(value).replaceAll('_',' ').toLowerCase());
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
   setComm(v){
     try{ L.parent.setPolicy(app.store, app.parent_id, app.subject_id, { communication:v }); toast('Saved: '+String(v).replaceAll('_',' ').toLowerCase()); render(); }
     catch(e){ toast(friendly(e)); }
@@ -1927,7 +1944,15 @@ function viewParent(){
       <button class="quiet" onclick="ui.togglePlay()">${p.play?'On \u2014 turn off':'Off \u2014 turn on'}</button></div>
     <div class="parentrow"><span><span class="pl">Chat in Lion Caf\u00e9</span><br><span class="ps">What ${esc(app.name)} may send</span></span>
       <select onchange="ui.setComm(this.value)" aria-label="Chat level">
-        ${['EMOTES_ONLY','PRESETS_ONLY','STRUCTURED_MESSAGES'].map(v=>`<option value="${v}" ${p.communication===v?'selected':''}>${v.replaceAll('_',' ').toLowerCase()}</option>`).join('')}
+        ${L.parent.POLICY_VALUES.communication.map(v=>`<option value="${v}" ${p.communication===v?'selected':''}>${v==='OFF'?'off \u2014 no chatting':v.replaceAll('_',' ').toLowerCase()}</option>`).join('')}
+      </select></div>
+    <div class="parentrow"><span><span class="pl">Playing with others</span><br><span class="ps">Bands and shared activities</span></span>
+      <button class="quiet" onclick="ui.togglePolicy('social')">${p.social===false?'Off \u2014 turn on':'On \u2014 turn off'}</button></div>
+    <div class="parentrow"><span><span class="pl">Gatherings</span><br><span class="ps">Lantern moments and world events</span></span>
+      <button class="quiet" onclick="ui.togglePolicy('events')">${p.events===false?'Off \u2014 turn on':'On \u2014 turn off'}</button></div>
+    <div class="parentrow"><span><span class="pl">Friends</span><br><span class="ps">Who may say yes to a new friend</span></span>
+      <select onchange="ui.setPolicy('friends', this.value)" aria-label="Friends">
+        ${L.parent.POLICY_VALUES.friends.map(v=>`<option value="${v}" ${(p.friends??'PARENT_APPROVAL')===v?'selected':''}>${v==='NONE'?'none \u2014 no friends':v==='PARENT_APPROVAL'?'a grown-up says yes':'open'}</option>`).join('')}
       </select></div>
     <div class="parentrow"><span><span class="pl">Session</span><br><span class="ps">Now: ${st||'none'}</span></span>
       ${st==='ACTIVE'? `<button class="quiet" onclick="ui.endSession()">End now</button>` : `<button class="quiet" onclick="ui.restart()">Start play</button>`}</div>

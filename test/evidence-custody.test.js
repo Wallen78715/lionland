@@ -80,6 +80,10 @@ test('THE WORLD BOOK IS CURRENT, BECAUSE IT SPEAKS IN THE PRESENT TENSE', () => 
   // WORLD-BOOK.md is the one document written for a parent, a reviewer or a
   // non-technical reader, and it says "What Lion Land is right now". A dated
   // checkpoint may hold old numbers; this one may not.
+  //
+  // THE COUPLING IS DELIBERATE: adding a battery makes this fail until the book
+  // is updated. That friction is the guarantee — the alternative is a document
+  // that drifts quietly, which is exactly how it reached 103 when there were 115.
   const fs = require('node:fs');
   const book = fs.readFileSync('docs/WORLD-BOOK.md','utf8');
   const batteries = fs.readdirSync('test').filter(f => f.endsWith('.test.js')).length;
