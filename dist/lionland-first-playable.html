@@ -6134,7 +6134,17 @@ const ui = {
     try{
       const mem = L.captainMemory.memoryLine(app.store, app.session_id);
       const g = L.captain.interact(app.store, app.session_id, 'GREETING');
-      toast(mem || g.text);
+      // WAVE 4 — the band policy declares captainLanguage for each age band, and
+      // captain.interact honours it: a five-year-old gets "Hello, little lion!"
+      // where an eleven-year-old gets "Big adventures are waiting for you."
+      // A memory line that is NOT age-aware was masking that entirely. Where the
+      // band asks for simple language, the band's own words win.
+      let simple = false;
+      try {
+        const band = L.agebands.bandForAge(app.age);
+        simple = (L.agebands.BANDS[band] || {}).captainLanguage === 'simple';
+      } catch(e){}
+      toast(simple ? g.text : (mem || g.text));
     }catch(e){ toast(friendly(e)); }
   },
   wish(){ toast('You toss a pebble... the fountain sparkles! \u2728'); },
