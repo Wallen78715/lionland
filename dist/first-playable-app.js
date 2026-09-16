@@ -67,7 +67,14 @@ function prefersReducedMotion(){
 function friendly(err){
   const m = err.message||'';
   if(m.includes('ZONE_NOT_OPEN')) return 'This place is still being built. Coming soon means coming soon!';
-  if(m.includes('ACCESS_REQUIREMENT')) return 'Walk through Lion Gate first!';
+  if(m.includes('ACCESS_REQUIREMENT')){
+    // FINDING 30 — thirteen zones need the gate; the island needs a VOYAGE. The
+    // engine says which in its own error text ("arrive by ship") and this threw
+    // it away, telling a child to walk through a gate they had already walked
+    // through. A refusal should say what would actually help.
+    if (/ship|sail|sea|expedition/i.test(m)) return 'That island is out at sea. You will need to sail there!';
+    return 'Walk through Lion Gate first!';
+  }
   if(m.includes('SESSION_NOT_ACTIVE')) return 'Playtime is paused. A grown-up can start it again.';
   if(m.includes('COMMUNICATION_MODE')){
     // FINDING 29 — one engine error, two different guardian settings. Saying
@@ -86,8 +93,6 @@ function friendly(err){
   // child must be able to make sense of, so it gets plain words and a way on.
   // (Found by audit: UNKNOWN_GUEST reached the screen verbatim.)
   if (m.includes('UNKNOWN_SESSION') || m.includes('NO_SESSION')) return 'Let us get you into the world first!';
-  if (m.includes('INVALID_POLICY_VALUE') || m.includes('UNKNOWN_POLICY_KEY')) return 'That setting is not one Lion Land knows. Nothing was changed.';
-  if (m.includes('UNKNOWN_SESSION') || m.includes('NO_SESSION')) return 'Let us make your lion first!';
   if (m.includes('INVALID_POLICY_VALUE') || m.includes('UNKNOWN_POLICY_KEY')) return 'That setting is not one Lion Land knows. Nothing was changed.';
   if (m.includes('UNAUTHORIZED')) return 'Only the grown-up who set this up can change it.';
   if (m.includes('UNKNOWN_GUEST') || m.includes('UNKNOWN_PRESET')) return 'That friend is not here right now. Tap someone at the table!';

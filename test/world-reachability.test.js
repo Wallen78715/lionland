@@ -102,6 +102,47 @@ test('ADMISSION IS DECIDED BY THE ENGINE, NOT RE-IMPLEMENTED IN THE CLIENT', () 
   assert.match(mapGo, /ZONE_NOT_OPEN/, 'and must handle the engine\u2019s refusal');
 });
 
+test('FINDING 30 — a refusal says what would actually help', () => {
+  // Thirteen zones need the gate; the island needs a VOYAGE. One message for
+  // both told a child to walk through a gate they had already walked through.
+  const c = childInWorld();
+  const map = c.L.world.worldMap(c.app.store, c.app.session_id);
+  const list = Array.isArray(map) ? map : (map.places || map.zones || []);
+  const isle = list.find(p => p.zone_id === 'zon_isle_whispers');
+  const n = c.toasts.length;
+  c.ui.mapGo(isle.zone_id, isle.status, isle.name);
+  const said = c.toasts.slice(n)[0] || '';
+  assert.match(said, /sail|sea/i, 'the island refusal does not mention sailing: '+said);
+  assert.ok(!/walk through Lion Gate/i.test(said),
+    'a child was told to walk through a gate they had already walked through');
+  // the gate case still says the gate
+  const fresh = loadClient();
+  fresh.ui.newExplorer();
+  fresh.document.getElementById('nameIn').value = 'Nova';
+  fresh.ui.setAge(9); fresh.ui.thisIsMyLion(); fresh.ui.skipArrival();
+  const m2 = fresh.L.world.worldMap(fresh.app.store, fresh.app.session_id);
+  const l2 = Array.isArray(m2) ? m2 : (m2.places || m2.zones || []);
+  const tower = l2.find(p => p.zone_id === 'zon_knowledge_tower');
+  const k = fresh.toasts.length;
+  fresh.ui.mapGo(tower.zone_id, tower.status, tower.name);
+  const gateSaid = fresh.toasts.slice(k)[0] || '';
+  if (gateSaid) assert.ok(!/sail|sea/i.test(gateSaid),
+    'a land zone refusal now talks about sailing: '+gateSaid);
+});
+
+test('THE ERROR MAPPER HAS NO DEAD BRANCHES', () => {
+  // friendly() carried duplicated tests whose second copy was unreachable — and
+  // for the session pair the two messages DIFFERED, so somebody intended two
+  // situations to read differently and one silently could not.
+  const fs = require('node:fs');
+  const src = fs.readFileSync('dist/first-playable-app.js','utf8');
+  const fn = src.slice(src.indexOf('function friendly'), src.indexOf('function friendly') + 2500);
+  const codes = [...fn.matchAll(/m\.includes\('([A-Z_]+)'\)/g)].map(x => x[1]);
+  const seen = new Set(), dupes = [];
+  for (const c of codes){ if (seen.has(c)) dupes.push(c); seen.add(c); }
+  assert.deepEqual(dupes, [], 'unreachable duplicate branches in friendly(): '+dupes.join(', '));
+});
+
 test('NEGATIVE CONTROL: the detector observes a route being taken away', () => {
   // If the map stops offering a zone, the detector must fail rather than pass.
   const c = childInWorld();
