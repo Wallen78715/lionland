@@ -5714,6 +5714,37 @@ const ui = {
     try{ const r = L.safety.myReports(app.store, app.player_id); toast(r.length ? 'You have told us about '+r.length+' thing'+(r.length===1?'':'s')+'.' : 'You have not told us about anything yet.'); }
     catch(e){ toast(friendly(e)); }
   },
+  myThings(){
+    // LL-WORLD-FINAL-001 §008 — possession, not a list. Items are EARNED: the
+    // engine derives ownership from badges a child actually earned, so nothing
+    // here can be minted by the client.
+    try{
+      const own = L.inventory.owned(app.store, app.player_id);
+      const raw = L.inventory.held(app.store, app.session_id);
+      const heldId = raw && (raw.item_id || raw.holding || (typeof raw === 'string' ? raw : null));
+      const heldItem = heldId ? own.find(i=>i.item_id === heldId) : null;
+      app.things = own;
+      if (!own.length){ toast('Your paws are empty for now. Things come from what you do!'); render(); return; }
+      toast('\u{1F9FA} You have: ' + own.map(i=>i.name).join(', ')
+        + (heldItem ? '  \u00b7  carrying the ' + heldItem.name : ''));
+      render();
+    }catch(e){ toast(friendly(e)); }
+  },
+  holdThing(id){
+    try{
+      const h = L.inventory.hold(app.store, app.session_id, id);
+      toast('\u{1F43E} ' + (h.line || 'You pick it up.'));
+      render();
+    }catch(e){
+      if (String(e.message).includes('ITEM_NOT_OWNED')) { toast('That is not yours to carry yet.'); return; }
+      if (String(e.message).includes('ITEM_NOT_HOLDABLE')) { toast('That one stays safe at home.'); return; }
+      toast(friendly(e));
+    }
+  },
+  dropThing(){
+    try{ const d = L.inventory.drop(app.store, app.session_id); toast(d.line || 'You set it down.'); render(); }
+    catch(e){ toast(friendly(e)); }
+  },
   showTravel(){
     // LL-WORLD-002 §013 — the kingdom is connected space. Departures come from
     // the authoritative transport graph: WALK for neighbouring places, the TRAM
@@ -6066,6 +6097,16 @@ function contextBar(){
   // the context bar alongside everything else a child can do where they stand,
   // not behind a menu called "NPCs". Tapping a neighbour greets them.
   const journeyBtn = '<button class="chip" onclick="ui.myJourney()" aria-label="Your journey">\u2728 My journey</button>';
+  let thingBtns = '<button class="chip" onclick="ui.myThings()" aria-label="Things you have">\u{1F9FA} My things</button>';
+  try{
+    if (Array.isArray(app.things) && app.things.length){
+      const rawHeld = L.inventory.held(app.store, app.session_id);
+      const holding = rawHeld && (rawHeld.item_id || rawHeld.holding || (typeof rawHeld === 'string' ? rawHeld : null));
+      thingBtns += app.things.filter(i=>i.holdable).map(i=>
+        `<button class="chip" onclick="ui.holdThing('${i.item_id}')">\u{1F43E} Carry the ${esc(i.name)}</button>`).join('');
+      if (holding) thingBtns += '<button class="chip" onclick="ui.dropThing()">\u{1F44B} Put it down</button>';
+    }
+  }catch(e){}
   let travelBtns = '<button class="chip" onclick="ui.showTravel()" aria-label="Ways to travel">\u{1F68B} Travel</button>';
   try{
     if (Array.isArray(app.travel) && app.travel.length)
@@ -6092,7 +6133,7 @@ function contextBar(){
   const nice = here ? here.replace('spot_','').replaceAll('_',' ') : '...';
   const modeChip = `<button class="chip" onclick="ui.toggleMode()" aria-label="movement mode">${app.moveMode==='RUN'?'\u{1F3C3} Running':'\u{1F6B6} Walking'}</button>`;
   return `<div class="ctx"><span class="where">You are at: ${esc(nice)}</span>${modeChip}
-    ${travelBtns}${eventBtns}${journeyBtn}${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
+    ${thingBtns}${travelBtns}${eventBtns}${journeyBtn}${folkBtns}${wheelBtns || acts.map(a=>`<button class="chip" onclick="${a.run}">${a.label}</button>`).join('') || '<span class="soft">Tap a glowing circle to walk.</span>'}
   </div>`;
 }
 
