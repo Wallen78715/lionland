@@ -1194,6 +1194,13 @@ const ui = {
     try{
       const r = L.moderation.fileReport(app.store, app.session_id, app.player_id, { category:'CHILD_HELP_REQUEST' });
       toast(r.child_message);
+      // WAVE 4 — SAFETY_COMPANION is band-aware and the client had never asked
+      // for it. The authoritative report is filed FIRST and unconditionally;
+      // Captain's reassurance is added after, and can never replace it.
+      try{
+        const s = L.captain.interact(app.store, app.session_id, 'SAFETY_COMPANION');
+        if (s && s.text) toast('\u{1F981} ' + s.text);
+      }catch(e){}
     }catch(e){ toast(friendly(e)); }
   },
   setComm(v){

@@ -65,6 +65,38 @@ test('THE SIMPLE BAND IS NEVER OVERRIDDEN BY A NON-AGE-AWARE LINE', () => {
     'a returning five-year-old lost their simple greeting');
 });
 
+test('THE SAFETY COMPANION SPEAKS IN THE CHILD\u2019S OWN BAND — AFTER the report', () => {
+  for (const [age, rx] of [[5, /press the paw button/i], [11, /any time/i]]){
+    const c = childAged(age);
+    const n = c.toasts.length;
+    c.ui.paw();
+    const said = c.toasts.slice(n);
+    // THE AUTHORITATIVE REPORT COMES FIRST AND UNCONDITIONALLY
+    assert.match(said[0] || '', /report is saved/i,
+      'the report must be confirmed before anything else');
+    assert.ok(said.length >= 2, 'Captain did not reassure a '+age+'-year-old');
+    assert.match(said[1], rx, 'the wrong band\u2019s safety words at age '+age);
+  }
+  // the two bands really differ
+  const c5 = childAged(5), c11 = childAged(11);
+  let n = c5.toasts.length; c5.ui.paw(); const early = c5.toasts.slice(n)[1];
+  n = c11.toasts.length; c11.ui.paw(); const older = c11.toasts.slice(n)[1];
+  assert.notEqual(early, older, 'every child hears the same safety words');
+});
+
+test('CAPTAIN CAN NEVER REPLACE THE SAFETY ACTION', () => {
+  // If Captain's line fails, the report must still be filed and confirmed.
+  const c = childAged(8);
+  const real = c.L.captain.interact;
+  try {
+    c.L.captain.interact = () => { throw new Error('CAPTAIN_UNAVAILABLE'); };
+    const n = c.toasts.length;
+    c.ui.paw();
+    assert.match(c.toasts.slice(n)[0] || '', /report is saved/i,
+      'a failing Captain suppressed the safety confirmation');
+  } finally { c.L.captain.interact = real; }
+});
+
 test('AGE DIFFERENTIATION IS NOT CLAIMED BEYOND WHAT EXISTS', () => {
   // Captain language and arena routines differentiate. That is NOT a complete
   // Age & Development Policy Engine and must not be described as one.
