@@ -33,9 +33,25 @@ Several are **correctly** empty:
   this run did not take.
 - `ocean` belongs to the parallel voyage implementation deliberately left unused.
 
-What remains genuinely unexamined: `predictions`, `timelines`, `zoneOverrides`,
-`expressions`, `stage`. Those are candidates for a future look — **candidates,
-not findings.**
+What remained genuinely unexamined: `predictions`, `timelines`, `zoneOverrides`,
+`expressions`, `stage`. **I followed up, and the caution was warranted: none is
+dead.**
+
+| namespace | owner | reach | verdict |
+|---|---|---|---|
+| `stage` | stage.js | **DIRECT** | **reachable and playable** — `watch()` works from the seats and records `shows_seen`. My playthrough simply never visited the Captain Stage. |
+| `predictions` | learning.js | TRANSITIVE | reachable code, path not taken |
+| `zoneOverrides` | adventure.js | DIRECT | reachable code, path not taken |
+| `expressions` | expression.js | TRANSITIVE | reachable code, path not taken |
+| `timelines` | no module writes it | — | the one genuine oddity: mentioned, never written by any reachable path |
+
+**Four of five were my gap, not the product's.** Had I reported that list as dead
+code, I would have been wrong four times out of five — which is exactly why it
+was filed as an observation.
+
+The Captain Stage is worth noting positively: a full show system — a showbill,
+watching from the seats, stepping up, taking a part from a closed word list — that
+the deep kingdom journey has never once visited.
 
 ## The lesson worth keeping
 Every real defect this programme found was found by **driving the shipped client
