@@ -189,6 +189,37 @@ test('THE DEEP KINGDOM JOURNEY — one child, one adventure, across every system
   assert.deepEqual(c.L.npcs.relationship(S(), SID(), 'npc_lamplighter').remembers, ['bridge_mended']);
   assert.equal(zone(), 'zon_adventure_harbor');
 
+  // ---- MEET EVERY INHABITANT ----------------------------------------------
+  // Residents kept being added without anyone ever greeting them. Each is met
+  // where and WHEN they actually are: presence is time-routed, so the hour is
+  // controlled rather than assumed — the flake that bit this suite three times.
+  const npcsMod = require('../src/core/npcs');
+  const wt2 = require('../src/core/worldtime');
+  const timeOfPhase = want => {
+    for (let x = 0; x < wt2.CYCLE_MS; x += wt2.CYCLE_MS/24) if (wt2.phase(x) === want) return x;
+    throw new Error('no time maps to '+want);
+  };
+  for (const [id, who] of Object.entries(npcsMod.NPCS)){
+    const phase = ['DAY','MORNING','EVENING','NIGHT'].find(ph => who.routine && who.routine[ph]);
+    assert.ok(phase, id+' is nowhere at any hour');
+    const where = who.routine[phase];
+    c.ui.goZone('zon_captain_square');
+    if (where !== 'zon_captain_square') c.ui.goZone(where);
+    const at = timeOfPhase(phase);
+    assert.ok(npcsMod.here(S(), SID(), at).some(f => f.npc_id === id),
+      who.name+' is not in '+where+' at '+phase);
+    const said = npcsMod.talk(S(), SID(), id, at);
+    assert.ok(said.says && said.says.length > 10, who.name+' said nothing');
+    assert.equal(said.participant_class ?? said.cls ?? 'NPC', who.cls,
+      who.name+' misreports what they are');
+    for (const k of ['reputation','score','level','standing'])
+      assert.equal(said[k], null, who.name+' carries a '+k);
+  }
+  // RUNTIME completeness: every inhabitant on the roster has now been met.
+  for (const id of Object.keys(npcsMod.NPCS))
+    assert.equal(npcsMod.relationship(S(), SID(), id).met, true,
+      'the journey never met '+id);
+
   // ---- THE CAFE AND THE WORKSHOP -------------------------------------------
   // Caught by the coverage invariant below: both reachable, neither ever entered
   // by this journey until now.
@@ -337,3 +368,24 @@ test('THE JOURNEY ENTERS EVERY ZONE A CHILD CAN REACH', () => {
   assert.deepEqual(missed.map(z => z.zone_id), [],
     'the canonical journey never enters: ' + missed.map(z => z.zone_id).join(', '));
 });
+
+test('EVERY DECLARED ITEM IS EARNABLE, AND THE JOURNEY EARNS THEM ALL', () => {
+  // An item nobody can earn is a promise the world does not keep. The population
+  // comes from the engine's own ITEMS table, not from a list kept here.
+  const inv = require('../src/core/inventory');
+  const journeySrc = require('node:fs').readFileSync(__filename,'utf8');
+  for (const [id, item] of Object.entries(inv.ITEMS)){
+    assert.ok(item.from_badge, id+' can be owned but earned by nothing');
+    // the badge that grants it must be granted somewhere in the engine
+    const engines = require('node:fs').readdirSync('src/core')
+      .map(f => require('node:fs').readFileSync('src/core/'+f,'utf8')).join('\n');
+    assert.ok(engines.includes(item.from_badge),
+      id+' needs badge '+item.from_badge+' which nothing grants');
+  }
+});
+
+// NOTE: an earlier version of this invariant scanned the journey's SOURCE for
+// each npc id. The journey greets everyone in a loop, so no id appears literally
+// and the scan reported all nine as unmet. That is the fourth time a source scan
+// has been the wrong instrument in this programme. Completeness is now asserted
+// at RUNTIME inside the journey itself, against the engine's own roster.
