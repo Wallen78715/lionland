@@ -337,3 +337,25 @@ file it names exists, that the manifest location is stated, that a named-tag
 checkout is instructed, that the frozen-target instruction is TRUE right now,
 that a failure instruction exists, and that the disclaimers are present. A
 document that drifts from the product now fails a battery.
+
+| M — build reproducibility | build twice, package twice, compare | **clean** |
+
+Every SHA published in this programme assumes the same source produces the same
+artifact. If it did not, the evidence chain would be weaker than claimed and
+nobody would notice, because a differing hash looks like an ordinary change.
+
+- **Two builds of the same source are byte-identical** across all three shipped
+  artifacts.
+- **No build time, hostname or writer path is embedded** — the usual reasons a
+  build stops being reproducible, and each would also leak something about the
+  machine that made it.
+- **The manifest is identical for the same commit.** A package is a tar so its
+  bytes legitimately differ (mtimes); what must not differ is the manifest,
+  because the identities it records ARE the evidence.
+- **Negative control:** a changed source really does change the hash, so the
+  reproducibility assertion is measuring something rather than passing vacuously.
+
+One near-miss worth recording: a first pass searched the package for the writer
+username as well as the path, and reported three hits. All three were the
+ordinary word "root" — in "roots", "rooted" and prose. The writer path itself
+appears zero times. Checked before reporting rather than after.
