@@ -13,11 +13,24 @@ const socialGraph = require('./socialGraph');
 const TIERS = ['OFF','EMOTES','PRESETS']; // parent-governed, ascending capability
 // derives from the ONE existing parent policy authority (links[subject].policy):
 // social:false => OFF; communication EMOTES_ONLY => EMOTES; else PRESETS.
+// FINDING 23 — this failed OPEN. It recognised social===false and EMOTES_ONLY,
+// then returned the MOST PERMISSIVE tier for everything else, including the
+// value 'OFF'. A guardian who switched communication off still got PRESETS.
+//
+// The vocabulary is closed and declared in parentAuthority.POLICY_VALUES. Every
+// recognised value maps explicitly, and anything unrecognised returns OFF:
+// an unknown safety setting must NARROW authority, never widen it.
+const TIER_BY_POLICY = {
+  OFF:'OFF',
+  EMOTES_ONLY:'EMOTES',
+  PRESETS_ONLY:'PRESETS',
+  PRESETS_AND_PHRASES:'PRESETS',
+  STRUCTURED_MESSAGES:'PRESETS'
+};
 function tierOf(store, subject_id){
   const pol = store.state.links[subject_id]?.policy;
   if (!pol || pol.social === false) return 'OFF';
-  if (pol.communication === 'EMOTES_ONLY') return 'EMOTES';
-  return 'PRESETS';
+  return TIER_BY_POLICY[pol.communication] ?? 'OFF';
 }
 function tierAllows(tier, kind){
   if (tier === 'OFF') return false;
@@ -61,4 +74,4 @@ function send(store, session_id, msg){
     : null;
   return { delivered, reply };
 }
-module.exports = { TIERS, tierOf, tierAllows, send };
+module.exports = { TIER_BY_POLICY, TIERS, tierOf, tierAllows, send };

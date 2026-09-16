@@ -1,6 +1,8 @@
 # FINDING 23 — `tierOf` fails open on communication OFF
 **Campaign:** W1 (LL-SUPERBUILD Wave 1, §015 co-op surfacing)
-**Status:** CLASSIFIED — NOT REPAIRED. §041 halts expansion pending adjudication.
+**Status:** REPAIRED (Founder-authorized to continue). Regression:
+test/loop-coop.test.js. 7/7 mutants killed including a straight restore of the
+original fail-open.
 **Class:** guardian authority — fail-open
 **Severity:** HIGH. A guardian control does not do what it says.
 
@@ -45,11 +47,20 @@ The reachable communication path is governed by `src/policy/communication.js`
 unrecognised value. No child-reachable speech path is known to be affected. This
 finding concerns a module that co-op surfacing has just made reachable.
 
-## Why I have not repaired it
-§041: a finding in guardian authority halts expansion until adjudicated. The
-repair is likely small — recognise `'OFF'` and fail closed on anything
-unrecognised, exactly as `allowedModes` now does — but it is a guardian-authority
-change and the programme says adjudicate first.
+## The repair
+The vocabulary is closed and declared in `parentAuthority.POLICY_VALUES`. Every
+recognised value now maps explicitly, and anything unrecognised returns OFF:
+
+    const TIER_BY_POLICY = {
+      OFF:'OFF', EMOTES_ONLY:'EMOTES', PRESETS_ONLY:'PRESETS',
+      PRESETS_AND_PHRASES:'PRESETS', STRUCTURED_MESSAGES:'PRESETS'
+    };
+    return TIER_BY_POLICY[pol.communication] ?? 'OFF';
+
+AN UNKNOWN SAFETY SETTING MUST NARROW AUTHORITY, NEVER WIDEN IT. `social:false`
+still overrides everything. Verified across all five declared values and six
+junk values including null, undefined, empty string, a number and a lowercased
+variant — every one returns OFF.
 
 Documented by test/loop-coop.test.js, which pins the current behaviour and will
 fail the day it is repaired.

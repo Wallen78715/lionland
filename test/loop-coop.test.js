@@ -71,19 +71,39 @@ test('CAPTAIN COMPLETES IT, AND THE CHILD PERCEIVES THE END', () => {
   assert.ok(!/[A-Z]{3,}_[A-Z_]{2,}/.test(last(c)));
 });
 
-test('KNOWN FINDING 23 — communication OFF does NOT stop co-op', () => {
-  // See docs/FINDING-23-TIEROF-FAILS-OPEN.md. tierOf recognises social===false
-  // and EMOTES_ONLY, then falls through to PRESETS for everything else —
-  // INCLUDING the value OFF. This documents the defect so it cannot vanish, and
-  // will FAIL the day it is repaired, which is the point.
+test('GUARDIAN AUTHORITY — communication OFF means no band (FINDING 23 repaired)', () => {
+  const cm = require('../src/core/communication');
   const c = childInCafe();
   c.ui.setComm('OFF');
-  assert.equal(c.app.store.state.links[c.app.subject_id].policy.communication, 'OFF');
-  assert.equal(c.L.communication ? c.L.communication.tierOf(c.app.store, c.app.subject_id) : 'PRESETS', 'PRESETS',
-    'FINDING 23 may be repaired — update this test and the finding doc');
-  // the guardian path that IS child-reachable fails closed correctly
-  const allowed = require('../src/policy/communication').allowedModes('OLDER','GOVERNED_COMMUNICATION',{communication:'OFF'},'NORMAL');
-  assert.deepEqual(allowed, [], 'the reachable communication policy must still fail closed');
+  assert.equal(cm.tierOf(c.app.store, c.app.subject_id), 'OFF',
+    'FINDING 23: tierOf must recognise OFF');
+  c.ui.joinBand();
+  assert.match(last(c), /switched off/i, 'a guardian setting did not stop co-op');
+  assert.equal(c.L.coop.state(c.app.store, c.app.session_id), null);
+});
+
+test('EVERY DECLARED POLICY VALUE MAPS, AND ANYTHING ELSE FAILS CLOSED', () => {
+  const cm = require('../src/core/communication');
+  const parentA = require('../src/core/parentAuthority');
+  const c = childInCafe();
+  const pol = c.app.store.state.links[c.app.subject_id].policy;
+  // every value the guardian may legitimately set has an explicit tier
+  for (const v of parentA.POLICY_VALUES.communication){
+    pol.communication = v;
+    const tier = cm.tierOf(c.app.store, c.app.subject_id);
+    assert.ok(['OFF','EMOTES','PRESETS'].includes(tier), v+' produced no tier');
+    if (v === 'OFF') assert.equal(tier, 'OFF');
+    if (v === 'EMOTES_ONLY') assert.equal(tier, 'EMOTES');
+  }
+  // anything unrecognised NARROWS authority rather than widening it
+  for (const junk of ['SOMETHING_NEW','', null, undefined, 'presets_only', 42]){
+    pol.communication = junk;
+    assert.equal(cm.tierOf(c.app.store, c.app.subject_id), 'OFF',
+      'an unrecognised setting widened authority: '+JSON.stringify(junk));
+  }
+  // and social:false still overrides everything
+  pol.communication = 'STRUCTURED_MESSAGES'; pol.social = false;
+  assert.equal(cm.tierOf(c.app.store, c.app.subject_id), 'OFF');
 });
 
 test('ISOLATION — a sibling does not inherit the band', () => {
